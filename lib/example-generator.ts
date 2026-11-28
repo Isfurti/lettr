@@ -14,7 +14,8 @@ export type BriefCheck = { ok: true; brief: string } | { ok: false; error: strin
 
 /** What was typed must read like a job: short, with real words, no pasted blocks. */
 export function checkBrief(raw: unknown): BriefCheck {
-  const brief = String(raw ?? "").replace(/\s+/g, " ").trim();
+  // Quotes and backticks are dropped so the brief can't close the quoted block it sits in inside the prompt.
+  const brief = String(raw ?? "").replace(/["`]/g, " ").replace(/\s+/g, " ").trim();
   if (brief.length < BRIEF_MIN) return { ok: false, error: "Type a job, like “Business Analyst, 12 years, healthcare, Denver”." };
   if (brief.length > BRIEF_MAX) return { ok: false, error: `Keep it under ${BRIEF_MAX} characters: a job, years, field and city is plenty.` };
   if (!/[a-z]{3}/i.test(brief)) return { ok: false, error: "Type a job title in words, like “nurse, 5 years, London”." };
@@ -74,12 +75,19 @@ const SLUG = (s: string) => s.toLowerCase().replace(/[^a-z]+/g, ".").replace(/^\
 
 export class SampleError extends Error {}
 
+/** Employers the brief names ("SDE at Infosys"): a sample must not put a real company on a made-up person. */
+export function namedEmployers(brief: string): string[] {
+  return [...brief.matchAll(/\b(?:at|for|with|from|@)\s+([A-Z][\w&.'-]{2,})/g)].map((m) => m[1]);
+}
+
+const MADE_UP_EMPLOYER = "Brightfield Group";
+
 /**
  * Makes a parsed model answer safe to show: contact details replaced with
  * placeholders, empty entries dropped, and an error if too little came back
  * to be a real example. Never returns half a resume.
  */
-export function cleanSample(r: ResumeData): ResumeData {
+export function cleanSample(r: ResumeData, brief = ""): ResumeData {
   const name = r.contact.fullName?.trim();
   const jobs = r.experience.filter((e) => e.role?.trim() && e.company?.trim());
   const withBullets = jobs.filter((e) => e.bullets.filter((b) => b.trim()).length >= 2);
@@ -87,6 +95,7 @@ export function cleanSample(r: ResumeData): ResumeData {
     throw new SampleError("Couldn't build a complete example from that. Try again, or change the job a little.");
   }
   const handle = SLUG(name) || "name";
+  const named = namedEmployers(brief);
   return {
     ...r,
     contact: {
@@ -97,7 +106,7 @@ export function cleanSample(r: ResumeData): ResumeData {
       linkedin: "",
       website: "",
     },
-    experience: jobs.slice(0, 5).map((e) => ({ ...e, bullets: e.bullets.map((b) => b.trim()).filter(Boolean).slice(0, 6) })),
+    experience: jobs.slice(0, 5).map((e) => ({ ...e, company: named.some((n) => e.company.toLowerCase().includes(n.toLowerCase())) ? MADE_UP_EMPLOYER : e.company, bullets: e.bullets.map((b) => b.trim()).filter(Boolean).slice(0, 6) })),
     education: r.education.filter((e) => (e.school?.trim() || e.degree?.trim())).slice(0, 3),
     skills: r.skills.map((s) => s.trim()).filter(Boolean).slice(0, 14),
     projects: r.projects?.slice(0, 3),

@@ -579,19 +579,25 @@ For projects, put the tools or tech used in "tech" and any bullet points in "bul
  * A complete made-up resume for the "Generate an example" box. One cheap call, nothing about a real
  * person goes in: only the typed brief. See lib/example-generator.ts for the checks around it.
  */
+export class ExampleAfterModelError extends PublicError {
+  constructor(message: string, readonly model: ModelId, readonly usage: TokenUsage) {
+    super(message);
+  }
+}
+
 export async function generateExampleResume(brief: string): Promise<AiResult<ResumeData>> {
   const { text, usage } = await complete(MODEL_FAST, 3000, buildExamplePrompt(brief));
+  // From here on the model has run and been paid for: any failure carries its usage so the caller can count it.
   let parsed: unknown;
   try {
     parsed = JSON.parse(text.replace(/```json|```/g, "").trim());
   } catch {
-    throw new PublicError("Couldn't build an example this time. Try again in a moment.");
+    throw new ExampleAfterModelError("Couldn't build an example this time. Try again in a moment.", MODEL_FAST, usage);
   }
   try {
-    return { value: cleanSample(normalizeExtractedResume(parsed)), model: MODEL_FAST, usage };
+    return { value: cleanSample(normalizeExtractedResume(parsed), brief), model: MODEL_FAST, usage };
   } catch (e) {
-    if (e instanceof SampleError) throw new PublicError(e.message);
-    throw e;
+    throw new ExampleAfterModelError(e instanceof SampleError ? e.message : "Couldn't build an example this time. Try again in a moment.", MODEL_FAST, usage);
   }
 }
 

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { EMPTY_SECTIONS, HEADLINE_MAX, ABOUT_MAX, INPUT_CAPS, LINKEDIN_TIPS, scoreProfile, type LinkedInSections } from "@/lib/linkedin";
 import { MARKET_IDS } from "@/lib/market";
+import { UploadNote } from "@/components/PrivacyNote";
 
 const BTN = "inline-flex items-center justify-center min-h-11 px-4 rounded-full text-sm font-bold disabled:opacity-60";
 const COUNTRY_NAMES: Record<string, string> = { IN: "India", US: "United States", UK: "United Kingdom", EU: "Europe", GULF: "Gulf countries" };
@@ -168,6 +169,7 @@ export function LinkedInOptimizer({
           </label>
         </div>
         <p className="text-xs text-slate">On LinkedIn: open your profile, choose More, then Save to PDF. Your pasted text and your file are used for this request only and are not saved.</p>
+        <UploadNote />
         {note && <p role="status" className="text-sm font-bold">{note}</p>}
 
         <label className="block"><span className="text-sm font-bold">Headline</span>

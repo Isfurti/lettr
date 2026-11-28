@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { auth } from "@/lib/auth";
-import { generateExampleResume } from "@/lib/ai";
+import { ExampleAfterModelError, generateExampleResume } from "@/lib/ai";
 import { trackAiUsage } from "@/lib/ai-usage";
 import { anonymousClientKey } from "@/lib/client-key";
 import { checkDailyAiCap } from "@/lib/daily-caps";
@@ -51,7 +51,11 @@ export async function POST(req: Request) {
     await trackAiUsage({ userId, feature: "example", model, usage });
     return NextResponse.json({ resume: value, template: exampleTemplate(checked.brief) });
   } catch (err) {
-    if (guestKey) {
+    if (err instanceof ExampleAfterModelError) {
+      // The model already ran and was paid for, so this try counts: no refund, and it is logged.
+      await trackAiUsage({ userId, feature: "example", model: err.model, usage: err.usage });
+    } else if (guestKey) {
+      // The call itself failed before any model output: give the try back.
       await refundRateLimit(guestKey, "guest-example");
       await refundRateLimit("guest-example:all", "guest-example-global");
     } else if (userId) {

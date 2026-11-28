@@ -20,15 +20,14 @@ const STYLES: { id: StyleFilter; label: string }[] = [
 
 function Chips<T extends string>({ label, value, onChange, items }: { label: string; value: T; onChange: (v: T) => void; items: { id: T; label: string }[] }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-1 p-1 bg-white border-2 border-rule rounded-full">
+    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 p-1 bg-white border-2 border-rule rounded-full">
       {items.map((i) => {
         const on = i.id === value;
         return (
           <button
             key={i.id}
             type="button"
-            role="radio"
-            aria-checked={on}
+            aria-pressed={on}
             onClick={() => onChange(i.id)}
             className={`min-h-10 px-4 rounded-full text-sm font-bold ${on ? "bg-ink text-white" : "text-ink hover:bg-sand"}`}
           >

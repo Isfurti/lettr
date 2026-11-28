@@ -1,5 +1,5 @@
 import type { ExperienceEntry, ResumeData } from "./types";
-import { MONTHS, toMonthNumber } from "./resume-dates";
+import { MONTHS, currentMonthNumber, toMonthNumber } from "./resume-dates";
 
 /**
  * Career breaks live in Experience as an ordinary entry whose title is "Career break" and whose
@@ -39,7 +39,7 @@ export function monthLabel(n: number): string {
 /**
  * Stretches of at least `minMonths` with neither a job nor a career break. Null when any date can't
  * be read, so a messy resume gets no guess. Jobs and breaks are merged first, so overlapping jobs
- * and a break that covers a gap both close it.
+ * and a break that covers a gap both close it. Time since the last entry counts too.
  */
 export function findGaps(resume: ResumeData, now: Date, minMonths = 6): Gap[] | null {
   const ranges: Array<[number, number]> = [];
@@ -54,7 +54,7 @@ export function findGaps(resume: ResumeData, now: Date, minMonths = 6): Gap[] | 
     if (!add(exp.startDate, exp.endDate)) return null;
     for (const r of exp.earlierRoles ?? []) if (!add(r.startDate, r.endDate)) return null;
   }
-  if (ranges.length < 2) return [];
+  if (ranges.length < 1) return [];
   ranges.sort((a, b) => a[0] - b[0]);
   const gaps: Gap[] = [];
   let curEnd = ranges[0][1];
@@ -63,5 +63,8 @@ export function findGaps(resume: ResumeData, now: Date, minMonths = 6): Gap[] | 
     if (months >= minMonths) gaps.push({ from: curEnd + 1, to: s - 1, months });
     curEnd = Math.max(curEnd, e);
   }
+  // Nothing since the last entry: the gap recruiters notice most.
+  const sinceLast = currentMonthNumber(now) - curEnd - 1;
+  if (sinceLast >= minMonths) gaps.push({ from: curEnd + 1, to: currentMonthNumber(now) - 1, months: sinceLast });
   return gaps;
 }

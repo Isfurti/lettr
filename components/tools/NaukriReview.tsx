@@ -32,9 +32,9 @@ export function NaukriReview() {
       </div>
 
       <div className="flex flex-col gap-5">
-        <div className="bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-5 sm:p-8" aria-live="polite">
+        <div className="bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-5 sm:p-8">
           <div className="flex items-center gap-4">
-            <span className="w-20 h-20 shrink-0 rounded-full bg-gold text-ink flex items-center justify-center font-brand font-extrabold text-3xl">
+            <span role="status" aria-label="Naukri profile score" className="w-20 h-20 shrink-0 rounded-full bg-gold text-ink flex items-center justify-center font-brand font-extrabold text-3xl">
               {started ? result.score : "–"}
             </span>
             <div>

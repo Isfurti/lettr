@@ -17,7 +17,7 @@ export function atsLevel(id: string): AtsLevel {
 export const ATS_BADGE: Record<AtsLevel, { label: string; note: string }> = {
   safe: { label: "ATS-safe", note: "One column. Tracking systems read it top to bottom." },
   mostly: { label: "Mostly ATS-safe", note: "Label column or code-style headings. Most systems cope." },
-  "two-column": { label: "Two-column", note: "Some older systems read columns out of order. Check big portals." },
+  "two-column": { label: "Two-column: check big portals", note: "Some older systems read columns out of order. Check big portals." },
 };
 
 export type TemplateStyle = "Traditional" | "Modern" | "Creative";

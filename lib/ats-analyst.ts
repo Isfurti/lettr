@@ -729,7 +729,9 @@ export function analyzeAts(
               detail: "Systems can calculate your years of experience.",
             },
   );
-  const starts = r.experience.map(
+  // A career break can sit anywhere the person likes; only real jobs have to run newest first.
+  const jobsOnly = r.experience.filter((e) => !isCareerBreak(e));
+  const starts = jobsOnly.map(
     (e) => yearOf(e.endDate) ?? yearOf(e.startDate),
   );
   const ordered = starts.every(
@@ -739,7 +741,7 @@ export function analyzeAts(
       starts[i - 1] === null ||
       (starts[i - 1] as number) >= (y as number),
   );
-  if (r.experience.length > 1)
+  if (jobsOnly.length > 1)
     structure.push(
       ordered
         ? {
