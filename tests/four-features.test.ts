@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { buildProof, floorLabel, PROOF_MIN_RESUMES } from "@/lib/proof";
 import { pickTemplates } from "@/lib/template-picker";
-import { TEMPLATE_IDS } from "@/lib/templates";
+import { TEMPLATE_IDS, isTemplateFree } from "@/lib/templates";
 import { EXAMPLES } from "@/lib/examples";
 import { findExamples, queryTokens } from "@/lib/example-finder";
 import { analyzeAts } from "@/lib/ats-analyst";
@@ -29,6 +29,12 @@ describe("template picker", () => {
           expect(picks[0].id).not.toBe(picks[1].id);
           for (const p of picks) expect(TEMPLATE_IDS).toContain(p.id);
         }
+  });
+  it("always includes a free template", () => {
+    for (const stage of ["fresher", "experienced", "senior"] as const)
+      for (const field of ["tech", "business", "creative", "academic"] as const)
+        for (const priority of ["safe", "stand-out"] as const)
+          expect(pickTemplates(stage, field, priority).some((p) => isTemplateFree(p.id))).toBe(true);
   });
   it("puts the Fresher template first for a safe fresher choice", () => {
     expect(pickTemplates("fresher", "business", "safe")[0].id).toBe("fresher");

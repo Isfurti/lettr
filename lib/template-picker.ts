@@ -1,4 +1,4 @@
-import type { TemplateId } from "./templates";
+import { isTemplateFree, type TemplateId } from "./templates";
 
 /**
  * "Help me pick a template": three answers in, two templates out.
@@ -38,6 +38,12 @@ export function pickTemplates(stage: Stage, field: Field, priority: Priority): P
     add(BOLD[stage], stage === "senior" ? "Large name and heavy section blocks. Built to be noticed." : "A dark header band and rounded skill chips. Modern and friendly.");
     add("ribbon", "A bold accent ribbon beside your name and pill-shaped section labels.");
     add("sidebar", "Two columns with a coloured rail. Eye-catching, though a single column is safer for software.");
+  }
+  // Never send someone only to Pro templates: if neither pick is free, the second becomes the free one that fits.
+  if (!picks.some((p) => isTemplateFree(p.id))) {
+    picks[1] = priority === "safe"
+      ? { id: "classic", reason: "Free, and plain single column that hiring software reads well." }
+      : { id: "modern", reason: "Free. A dark header band and rounded skill chips, modern without being loud." };
   }
   return picks;
 }
