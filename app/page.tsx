@@ -9,7 +9,7 @@ import { CareerStages } from "@/components/home/CareerStages";
 import { ResumeShot, BeforeResume } from "@/components/home/ResumeShot";
 import { HERO_EXAMPLE, AFTER_EXAMPLE } from "@/lib/home-examples";
 import { SAMPLE_RESUME } from "@/lib/sample-resume";
-import { getFeaturedReviews, countAllResumes, getReviewStats } from "@/lib/db";
+import { getFeaturedReviews, countBuiltResumes, getPublicReviewStats } from "@/lib/db";
 import { buildProof } from "@/lib/proof";
 import { TEMPLATE_IDS } from "@/lib/templates";
 import { FREE_AI_REWRITES } from "@/lib/free-plan";
@@ -147,7 +147,7 @@ const FAQ = [
 export default async function Home() {
   const featuredReviews = await getFeaturedReviews(6);
   // Real figures only; each shows once it is big enough (lib/proof.ts). A database hiccup just hides the line.
-  const proof = await Promise.all([countAllResumes(), getReviewStats()])
+  const proof = await Promise.all([countBuiltResumes(process.env.ADMIN_EMAIL), getPublicReviewStats()])
     .then(([resumes, reviews]) => buildProof(resumes, reviews))
     .catch(() => null);
 

@@ -28,8 +28,8 @@ export function pickTemplates(stage: Stage, field: Field, priority: Priority): P
 
   if (priority === "safe") {
     add(SAFE[stage], stage === "fresher" ? "Education, projects and skills come first, in a single column job sites read well." : stage === "senior" ? "Refined and single column. Reads as senior and stays easy for software." : "Plain single column. The safest choice for hiring software.");
-    const fieldPick = BY_FIELD[field];
-    if (fieldPick === "scholar" || fieldPick === "technical") add(fieldPick, field === "academic" ? "Education first, centred and calm, for academic and research roles." : "Built for engineers, with a code-inspired structure that still reads cleanly.");
+    // The Technical template is flagged by our own ATS check, so it is never suggested as the "safe" pick.
+    if (field === "academic") add("scholar", "Education first, centred and calm, for academic and research roles.");
     add("minimal", "No colour, pure type. Built for maximum parser safety.");
     add("classic", "Understated serif headings with hairline rules.");
   } else {

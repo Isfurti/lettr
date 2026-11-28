@@ -293,6 +293,7 @@ export function analyzeAts(
       readable.push({
         id: "personal-in",
         status: "warn",
+        weight: 0, // advice only: never lowers the score
         label: "Personal details you can leave off",
         detail: "Date of birth, marital status and father's name aren't needed on an Indian resume. Keep the space for your work, unless a form asks for them.",
         section: "contact",
@@ -304,6 +305,7 @@ export function analyzeAts(
       readable.push({
         id: "references",
         status: "warn",
+        weight: 0, // advice only: never lowers the score
         label: '"References available on request"',
         detail: "Employers already assume this, and it uses a line you could spend on your work. Remove it.",
         section: "summary",
@@ -764,6 +766,7 @@ export function analyzeAts(
       structure.push({
         id: "school-marks",
         status: "warn",
+        weight: 0, // advice only: never lowers the score
         label: "Class 10 and 12 listed",
         detail: "With five or more years of work, recruiters look at your degree and jobs. Remove school marks to save space.",
         section: "education",

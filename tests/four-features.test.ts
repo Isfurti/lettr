@@ -15,7 +15,9 @@ describe("proof line", () => {
     expect(floorLabel(137)).toBe("100+");
     expect(floorLabel(1299)).toBe("1,200+");
     expect(floorLabel(12999)).toBe("12,000+");
-    expect(buildProof(250, { total: 6, avgRating: 4.66 }).rating).toEqual({ avg: "4.7", total: 6 });
+    expect(buildProof(250, { total: 6, avgRating: 4.66 }).rating).toEqual({ avg: "4.6", total: 6 });
+    expect(buildProof(250, { total: 5, avgRating: 4.96 }).rating?.avg).toBe("4.9");
+    expect(buildProof(250, { total: 5, avgRating: 5 }).rating?.avg).toBe("5.0");
   });
 });
 
@@ -49,12 +51,22 @@ describe("example finder", () => {
     expect(findExamples(EXAMPLES, "  the resume ")).toBeNull();
   });
   it("finds a BCom fresher example first", () => {
-    const hits = findExamples(EXAMPLES, "bcom fresher")!;
-    expect(hits.length).toBeGreaterThan(0);
-    expect(hits[0].example.slug).toBe("bcom-fresher-accounts");
+    const hit = findExamples(EXAMPLES, "bcom fresher")!;
+    expect(hit.complete).toBe(true);
+    expect(hit.results[0].example.slug).toBe("bcom-fresher-accounts");
   });
   it("returns nothing for nonsense", () => {
-    expect(findExamples(EXAMPLES, "zzzqqq")).toEqual([]);
+    expect(findExamples(EXAMPLES, "zzzqqq")!.results).toEqual([]);
+  });
+  it("does not match on small words inside other titles", () => {
+    expect(findExamples(EXAMPLES, "therapist")!.results.map((r) => r.example.title)).not.toContain("Software Engineer (USA)");
+    const android = findExamples(EXAMPLES, "android developer")!;
+    expect(android.results.map((r) => r.example.title).join("|")).not.toMatch(/Quantity/);
+  });
+  it("says so when only some words match", () => {
+    const hit = findExamples(EXAMPLES, "nurse zzzqqq")!;
+    expect(hit.results.length).toBeGreaterThan(0);
+    expect(hit.complete).toBe(false);
   });
 });
 
@@ -86,5 +98,14 @@ describe("country rules added to the ATS analyst", () => {
     expect(ids(analyzeAts(experienced, "classic"))).toContain("school-marks");
     const fresher = { ...withSchool, experience: [{ ...withSchool.experience[0], startDate: "Jan 2025", endDate: "Present" }] };
     expect(ids(analyzeAts(fresher, "classic"))).not.toContain("school-marks");
+  });
+  it("advice-only checks never change the score", () => {
+    const clean = analyzeAts(india, "classic");
+    const noisy = analyzeAts(
+      { ...india, contact: { ...india.contact, dateOfBirth: "01/02/1990" }, summary: `${india.summary} References available on request.` },
+      "classic",
+    );
+    expect(ids(noisy)).toContain("personal-in");
+    expect(noisy.overall).toBe(clean.overall);
   });
 });

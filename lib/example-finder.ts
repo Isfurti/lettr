@@ -8,7 +8,7 @@ import type { ResumeExample } from "./examples";
 const STOP = new Set(["a", "an", "and", "for", "the", "in", "of", "to", "my", "i", "am", "resume", "cv", "example", "examples", "sample", "job", "jobs"]);
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
-const words = (s: string) => s.toLowerCase().split(/[^a-z0-9.]+/).map(norm).filter((w) => w.length > 0);
+const words = (s: string) => s.toLowerCase().split(/[^a-z0-9.]+/).map(norm).filter((w) => w.length > 0 && !STOP.has(w));
 
 export function queryTokens(q: string): string[] {
   return q.toLowerCase().split(/[\s,]+/).map(norm).filter((t) => t && !STOP.has(t));
@@ -32,29 +32,45 @@ function fieldsOf(e: ResumeExample): Field[] {
 
 function tokenMatches(token: string, w: string): boolean {
   if (w === token) return true;
-  // Prefix either way, but only for tokens long enough not to match everything ("nurs" -> nurse).
-  return token.length >= 3 && w.length >= 3 && (w.startsWith(token) || token.startsWith(w));
+  // The typed word starts a longer one ("nurs" -> nurse), or has a short plural ending ("nurses" -> nurse).
+  if (token.length >= 3 && w.startsWith(token)) return true;
+  return w.length >= 4 && token.startsWith(w) && token.length - w.length <= 2;
 }
 
-/** Score for one example: each typed word counts once, at its best field. 0 means no word matched. */
-export function scoreExample(e: ResumeExample, tokens: string[]): number {
-  if (tokens.length === 0) return 0;
+/** How many typed words matched, and the weight of the best field each matched in. */
+export function scoreExample(e: ResumeExample, tokens: string[]): { matched: number; score: number } {
   const fields = fieldsOf(e);
-  let total = 0;
+  let matched = 0;
+  let score = 0;
   for (const t of tokens) {
     let best = 0;
     for (const f of fields) if (f.weight > best && f.words.some((w) => tokenMatches(t, w))) best = f.weight;
-    total += best;
+    if (best > 0) matched++;
+    score += best;
   }
-  return total;
+  return { matched, score };
 }
 
-/** Examples that match at least one word, best first. With no usable words, returns null (show everything). */
-export function findExamples(examples: ResumeExample[], query: string): { example: ResumeExample; score: number }[] | null {
+export type FinderResult = {
+  results: { example: ResumeExample; score: number }[];
+  /** True when every typed word matched. False means "closest", where only some words did. */
+  complete: boolean;
+};
+
+/**
+ * Examples that match the most typed words, best first. If some match every word, only those show;
+ * otherwise the ones matching the most words show, marked incomplete. Null with no usable words
+ * (show everything).
+ */
+export function findExamples(examples: ResumeExample[], query: string): FinderResult | null {
   const tokens = queryTokens(query);
   if (tokens.length === 0) return null;
-  return examples
-    .map((example) => ({ example, score: scoreExample(example, tokens) }))
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score);
+  const scored = examples.map((example) => ({ example, ...scoreExample(example, tokens) })).filter((x) => x.matched > 0);
+  if (scored.length === 0) return { results: [], complete: false };
+  const most = Math.max(...scored.map((x) => x.matched));
+  const results = scored
+    .filter((x) => x.matched === most)
+    .sort((a, b) => b.score - a.score)
+    .map(({ example, score }) => ({ example, score }));
+  return { results, complete: most === tokens.length };
 }

@@ -9,7 +9,7 @@ export const PROOF_MIN_REVIEWS = 5;
 export type Proof = {
   /** "500+" style text, rounded down. */
   resumes: string | null;
-  /** Average of real reviews, one decimal. */
+  /** Average of the publicly shown reviews, rounded down to one decimal. */
   rating: { avg: string; total: number } | null;
 };
 
@@ -22,6 +22,6 @@ export function floorLabel(n: number): string {
 export function buildProof(resumeCount: number, reviews: { total: number; avgRating: number }): Proof {
   return {
     resumes: resumeCount >= PROOF_MIN_RESUMES ? floorLabel(resumeCount) : null,
-    rating: reviews.total >= PROOF_MIN_REVIEWS ? { avg: reviews.avgRating.toFixed(1), total: reviews.total } : null,
+    rating: reviews.total >= PROOF_MIN_REVIEWS ? { avg: (Math.floor(reviews.avgRating * 10 + 1e-9) / 10).toFixed(1), total: reviews.total } : null,
   };
 }

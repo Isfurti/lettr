@@ -68,24 +68,24 @@ export function TemplatePicker({ names, free }: { names: Record<string, string>;
           <Group legend="Where are you in your career?" options={STAGES} value={stage} onChange={setStage} />
           <Group legend="What field?" options={FIELDS} value={field} onChange={setField} />
           <Group legend="What matters most?" options={PRIORITIES} value={priority} onChange={setPriority} />
-          {picks ? (
-            <div aria-live="polite" className="grid sm:grid-cols-2 gap-4">
-              {picks.map((p) => (
+          <div aria-live="polite" className={picks ? "grid sm:grid-cols-2 gap-4" : ""}>
+            {picks ? (
+              picks.map((p) => (
                 <div key={p.id} className="bg-sand rounded-2xl p-4 min-w-0">
                   <p className="font-brand font-extrabold text-lg">
                     {names[p.id] ?? p.id}{" "}
-                    <span className="text-xs font-extrabold align-middle px-2 py-0.5 rounded-full bg-gold text-ink">{free[p.id] ? "Free" : "Pro"}</span>
+                    <span className={`text-xs font-extrabold align-middle px-2 py-0.5 rounded-full ${free[p.id] ? "bg-gold text-ink" : "bg-ink text-gold"}`}>{free[p.id] ? "Free" : "Pro"}</span>
                   </p>
                   <p className="mt-1 text-slate leading-relaxed">{p.reason}</p>
                   <a href={`#tpl-${p.id}`} className="mt-3 inline-flex items-center min-h-11 font-bold text-brand-blue hover:underline">
                     See it below
                   </a>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-slate">Answer all three and we will suggest two templates.</p>
-          )}
+              ))
+            ) : (
+              <p className="text-sm text-slate">Answer all three and we will suggest two templates.</p>
+            )}
+          </div>
         </div>
       )}
     </div>

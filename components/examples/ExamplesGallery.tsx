@@ -13,7 +13,7 @@ export function ExamplesGallery({ examples, categories }: { examples: ResumeExam
   // Typed words rank the examples; a category tab still narrows them.
   const found = useMemo(() => findExamples(examples, q), [examples, q]);
   const shown = useMemo(() => {
-    const list = found ? found.map((x) => x.example) : examples;
+    const list = found ? found.results.map((x) => x.example) : examples;
     return list.filter((e) => cat === "All" || e.category === cat);
   }, [examples, found, cat]);
 
@@ -47,11 +47,13 @@ export function ExamplesGallery({ examples, categories }: { examples: ResumeExam
         </div>
       </div>
 
-      {found && shown.length > 0 && (
-        <p className="text-sm text-slate mb-6" aria-live="polite">
-          {shown.length} best match{shown.length === 1 ? "" : "es"}, closest first. Every example is a made-up person.
-        </p>
-      )}
+      <p className="text-sm text-slate mb-6 min-h-5" aria-live="polite">
+        {found && shown.length > 0
+          ? found.complete
+            ? `${shown.length} match${shown.length === 1 ? "" : "es"}, closest first. Every example is a made-up person.`
+            : `Nothing matches every word. These are the closest ${shown.length}. Every example is a made-up person.`
+          : ""}
+      </p>
 
       {shown.length === 0 ? (
         <p className="bg-white rounded-3xl border border-rule p-8 text-center text-slate">

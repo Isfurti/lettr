@@ -310,11 +310,36 @@ export async function deleteResume(id: string, userId: string) {
   await pool.query("DELETE FROM resumes WHERE id = $1 AND user_id = $2", [id, userId]);
 }
 
-/** Every resume on the site (not versions), for the public proof line. */
-export async function countAllResumes(): Promise<number> {
+/**
+ * Resumes with real content, for the public proof line. Blank resumes (created
+ * the moment someone opens the builder) and the admin's own test resumes are left out.
+ */
+export async function countBuiltResumes(excludeEmail?: string | null): Promise<number> {
   await ensureSchema();
-  const res = await pool.query("SELECT COUNT(*)::int AS count FROM resumes WHERE parent_id IS NULL");
+  const ex = excludeEmail?.trim().toLowerCase() || null;
+  const res = await pool.query(
+    `SELECT COUNT(*)::int AS count
+     FROM resumes r JOIN users u ON u.id = r.user_id
+     WHERE r.parent_id IS NULL
+       AND ($1::text IS NULL OR lower(u.email) <> $1)
+       AND (
+         coalesce(r.data->>'summary', '') <> ''
+         OR jsonb_path_exists(r.data, '$.experience[*] ? (@.role != "" || @.company != "")')
+         OR jsonb_path_exists(r.data, '$.education[*] ? (@.school != "" || @.degree != "")')
+         OR jsonb_path_exists(r.data, '$.skills[*] ? (@ != "")')
+       )`,
+    [ex]
+  );
   return res.rows[0].count;
+}
+
+/** Rating of the reviews shown publicly on /reviews (consented and approved). The same set the page lists. */
+export async function getPublicReviewStats(): Promise<{ total: number; avgRating: number }> {
+  await ensureSchema();
+  const res = await pool.query(
+    "SELECT COUNT(*)::int AS total, COALESCE(AVG(rating), 0)::float AS avg FROM reviews WHERE featured = true AND consent_to_feature = true"
+  );
+  return { total: res.rows[0].total, avgRating: res.rows[0].avg };
 }
 
 export async function countResumesForUser(userId: string): Promise<number> {
