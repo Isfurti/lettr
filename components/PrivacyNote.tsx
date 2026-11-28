@@ -10,3 +10,19 @@ export function PrivacyNote({ className = "" }: { className?: string }) {
     </p>
   );
 }
+
+/**
+ * Shown next to every upload box. It says only what /privacy says: the file is not sold or given to
+ * employers, and it does go to our AI provider to do the job, which does not train on it.
+ */
+export const UPLOAD_NOTE =
+  "We never sell your file or share it with employers. It goes to our AI provider only to read it, and they don't train on it.";
+
+export function UploadNote({ className = "" }: { className?: string }) {
+  return (
+    <p className={`text-xs text-slate leading-relaxed ${className}`}>
+      <span aria-hidden="true">🔒 </span>
+      {UPLOAD_NOTE}
+    </p>
+  );
+}

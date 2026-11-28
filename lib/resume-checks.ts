@@ -1,5 +1,6 @@
 import type { ResumeData } from "./types";
 import { toMonthNumber, parseResumeDate, isPresent } from "./resume-dates";
+import { isCareerBreak } from "./career-break";
 import { marketOf } from "./market";
 
 /**
@@ -95,6 +96,7 @@ export function monthsWorked(resume: ResumeData, now: Date): number | null {
     return true;
   };
   for (const exp of resume.experience) {
+    if (isCareerBreak(exp)) continue; // a break is not work
     if (!add(exp.startDate, exp.endDate)) return null;
     for (const r of exp.earlierRoles ?? []) {
       if (!add(r.startDate, r.endDate)) return null;

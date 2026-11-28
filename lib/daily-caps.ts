@@ -16,6 +16,7 @@ const TRACKED: Record<DailyFeature, string[]> = {
   fix: ["fix"],
   tailor: ["tailor"],
   linkedin: ["linkedin"],
+  example: ["example"],
 };
 
 /** The daily fair-use check for one AI request. Call it just before the AI runs. */

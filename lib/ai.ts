@@ -8,6 +8,7 @@ import { roleLabel } from "./resume-sections";
 import { PublicError } from "./public-error";
 import { dropUngrounded } from "./ai-grounding";
 import { FRESHER_KINDS, fresherSource, type FresherAnswers } from "./fresher";
+import { SampleError, buildExamplePrompt, cleanSample } from "./example-generator";
 import { clampAbout, clampHeadline, experienceLines, promptSafe, sourceFacts, type LinkedInSections } from "./linkedin";
 
 function getClient() {
@@ -572,6 +573,26 @@ For projects, put the tools or tech used in "tech" and any bullet points in "bul
   }
 
   return { value: normalizeExtractedResume(parsed), model: MODEL_FAST, usage };
+}
+
+/**
+ * A complete made-up resume for the "Generate an example" box. One cheap call, nothing about a real
+ * person goes in: only the typed brief. See lib/example-generator.ts for the checks around it.
+ */
+export async function generateExampleResume(brief: string): Promise<AiResult<ResumeData>> {
+  const { text, usage } = await complete(MODEL_FAST, 3000, buildExamplePrompt(brief));
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text.replace(/```json|```/g, "").trim());
+  } catch {
+    throw new PublicError("Couldn't build an example this time. Try again in a moment.");
+  }
+  try {
+    return { value: cleanSample(normalizeExtractedResume(parsed)), model: MODEL_FAST, usage };
+  } catch (e) {
+    if (e instanceof SampleError) throw new PublicError(e.message);
+    throw e;
+  }
 }
 
 /** Also used on a reused import, which gives every entry fresh ids. */

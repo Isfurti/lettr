@@ -1,5 +1,6 @@
 "use client";
 
+import { BREAK_REASONS, isCareerBreak, newBreak } from "@/lib/career-break";
 import { NavMenu } from "@/components/NavMenu";
 import { SERVICES, type ServiceItem } from "@/lib/services";
 import { MarketPicker } from "@/components/builder/MarketPicker";
@@ -891,6 +892,12 @@ export function EditForm({
     setData((d) => ({ ...d, experience: [...d.experience, entry] }));
   }
 
+  const [breakMenu, setBreakMenu] = useState(false);
+  function addBreak(reason: string) {
+    setData((d) => ({ ...d, experience: [...d.experience, newBreak(reason, crypto.randomUUID())] }));
+    setBreakMenu(false);
+  }
+
   function updateExperience(id: string, patch: Partial<ExperienceEntry>) {
     setData((d) => ({
       ...d,
@@ -993,7 +1000,29 @@ export function EditForm({
         <SummaryField data={data} setData={setData} guest={guest} />
       </Section>
 
-      <Section title="Experience" id="section-experience" action={<AddButton onClick={addExperience} label="Add role" />}>
+      <Section
+        title="Experience"
+        id="section-experience"
+        action={
+          <span className="inline-flex flex-wrap gap-2 justify-end">
+            <AddButton onClick={() => setBreakMenu((o) => !o)} label="Career break" />
+            <AddButton onClick={addExperience} label="Add role" />
+          </span>
+        }
+      >
+        {breakMenu && (
+          <div role="group" aria-label="Reason for the career break" className="mb-4 bg-sand rounded-xl p-3">
+            <p className="text-sm font-bold">Why was it? Pick one, then add the dates and what you did.</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {BREAK_REASONS.map((r) => (
+                <button key={r} type="button" onClick={() => addBreak(r)} className="min-h-10 px-3.5 rounded-full bg-white border-2 border-rule hover:border-ink text-sm font-bold">
+                  {r}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-slate">You choose how much to say. “Personal reasons” is enough.</p>
+          </div>
+        )}
         {data.experience.length === 0 && (
           <EmptyHint onClick={addExperience} text="Add your most recent job first — internships and freelance work count too." />
         )}
@@ -1683,7 +1712,7 @@ function ExperienceCard({
     <div className="bg-white border-2 border-rule rounded-2xl p-4 sm:p-5 space-y-3">
       <div className="grid sm:grid-cols-2 gap-2">
         <Input label="Job title" placeholder="Marketing Manager" value={exp.role} onChange={(v) => onChange({ role: v })} />
-        <Input label="Company" value={exp.company} onChange={(v) => onChange({ company: v })} />
+        <Input label={isCareerBreak(exp) ? "Reason" : "Company"} value={exp.company} onChange={(v) => onChange({ company: v })} />
         <MonthYearInput
           label="Start"
           value={exp.startDate}

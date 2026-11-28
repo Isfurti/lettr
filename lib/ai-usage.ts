@@ -18,7 +18,8 @@ export type AiFeature =
   | "fresher_bullet"
   | "fix"
   | "tailor"
-  | "linkedin";
+  | "linkedin"
+  | "example";
 
 /**
  * Records one AI request. Never throws: a failed log line must not break

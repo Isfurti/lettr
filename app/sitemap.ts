@@ -27,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/tools/bullet-writer`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${baseUrl}/tools/cover-letter-writer`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${baseUrl}/linkedin-optimizer`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${baseUrl}/tools/naukri-profile-review`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${baseUrl}/interview-practice`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${baseUrl}/resignation-letters`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${baseUrl}/job-tracker`, changeFrequency: "monthly", priority: 0.7 },

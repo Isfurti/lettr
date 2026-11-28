@@ -8,6 +8,9 @@ import { keywordInText, scoreResumeAgainstJob, type AtsResult } from "./ats-scor
 import { pageTarget } from "./guidance";
 import { projectBullets } from "./resume-sections";
 import { monthsWorked } from "./resume-checks";
+import { SOFT_LAYOUT, TWO_COLUMN } from "./template-ats";
+import { weakVerbAdvice } from "./weak-verbs";
+import { findGaps, isCareerBreak, monthLabel } from "./career-break";
 
 /**
  * The ATS score analyst: how well a resume will get through applicant
@@ -60,11 +63,6 @@ export type AtsReport = {
   /** When a serious problem caps the score, what it is (e.g. "very little content"). */
   heldBackBy: string | null;
 };
-
-/** Templates whose two-column layouts some older systems read out of order. */
-const TWO_COLUMN = new Set(["sidebar", "split"]);
-/** Templates with a label column or unusual section names. */
-const SOFT_LAYOUT = new Set(["grid", "technical"]);
 
 const pts: Record<CheckStatus, number> = { pass: 1, warn: 0.5, fail: 0 };
 
@@ -426,6 +424,9 @@ export function analyzeAts(
         .replace(/[^a-z]/g, "") ?? "",
     ),
   ).length;
+  // Advice only: a plain opener is not an error, so it never lowers the score.
+  const weak = weakVerbAdvice(bullets);
+  if (weak) content.push({ id: "weak-verbs", status: "warn", ...weak, section: "experience", weight: 0 });
   if (bullets.length === 0) {
     content.push({
       id: "bullets",
@@ -608,7 +609,7 @@ export function analyzeAts(
   // ---------- Structure ----------
   const structure: AtsCheck[] = [];
   const titled = r.experience.filter(
-    (e) => e.role.trim() && e.company.trim(),
+    (e) => e.role.trim() && (e.company.trim() || isCareerBreak(e)),
   ).length;
   structure.push(
     r.experience.length === 0
@@ -635,6 +636,19 @@ export function analyzeAts(
             section: "experience",
           },
   );
+  // A gap of six months or more with nothing explaining it. Advice only: a gap is normal, silence about it is what recruiters notice.
+  const gaps = findGaps(r, new Date());
+  if (gaps && gaps.length > 0) {
+    const g = gaps[0];
+    structure.push({
+      id: "gap",
+      status: "warn",
+      label: `A gap of about ${g.months} months (${monthLabel(g.from)} to ${monthLabel(g.to)})`,
+      detail: 'Recruiters notice unexplained gaps. Add a "Career break" entry with the reason and anything you did: a course, freelance work, caring for family.',
+      section: "experience",
+      weight: 0,
+    });
+  }
   const dates = r.experience
     .flatMap((e) => [e.startDate, e.endDate])
     .concat(r.education.flatMap((e) => [e.startDate, e.endDate]));

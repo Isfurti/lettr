@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { UploadNote } from "@/components/PrivacyNote";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -73,6 +74,7 @@ export function ImportResumeButton() {
       >
         {loading ? "Reading your resume…" : "Import existing resume"}
       </button>
+      <UploadNote className="mt-2 max-w-xs" />
       {error && (
         <p role="alert" className="text-xs text-red-600 mt-1.5 max-w-xs">
           {error}

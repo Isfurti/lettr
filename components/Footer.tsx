@@ -18,6 +18,7 @@ const COLUMNS = [
       { href: "/tools/bullet-writer", label: "Bullet point writer" },
       { href: "/tools/cover-letter-writer", label: "Cover letter writer" },
       { href: "/linkedin-optimizer", label: "LinkedIn optimizer" },
+      { href: "/tools/naukri-profile-review", label: "Naukri profile review" },
       { href: "/interview-practice", label: "Interview practice" },
       { href: "/resignation-letters", label: "Resignation letter writer" },
       { href: "/job-tracker", label: "Job application tracker" },

@@ -349,7 +349,8 @@ export type DailyFeature =
   | "fresher_bullet"
   | "fix"
   | "tailor"
-  | "linkedin";
+  | "linkedin"
+  | "example";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -375,6 +376,7 @@ export const DAILY_FEATURE_LABELS: Record<DailyFeature, string> = {
   fix: "AI fixes",
   tailor: "job tailoring",
   linkedin: "LinkedIn rewrites",
+  example: "example resumes",
 };
 
 export const DAILY_LIMITS: Record<LimitTier, Record<DailyFeature, number> & { total: number }> = {
@@ -391,6 +393,7 @@ export const DAILY_LIMITS: Record<LimitTier, Record<DailyFeature, number> & { to
     fix: 1,
     tailor: 1,
     linkedin: 1,
+    example: 2,
     total: 15,
   },
   free_legacy: {
@@ -406,6 +409,7 @@ export const DAILY_LIMITS: Record<LimitTier, Record<DailyFeature, number> & { to
     fix: 3,
     tailor: 3,
     linkedin: 3,
+    example: 3,
     total: 25,
   },
   pro: {
@@ -421,6 +425,7 @@ export const DAILY_LIMITS: Record<LimitTier, Record<DailyFeature, number> & { to
     fix: 20,
     tailor: 10,
     linkedin: 5,
+    example: 10,
     total: 150,
   },
 };

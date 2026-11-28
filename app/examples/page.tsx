@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PublicNav } from "@/components/PublicNav";
 import { Footer } from "@/components/Footer";
+import { ExampleGenerator } from "@/components/examples/ExampleGenerator";
 import { ExamplesGallery } from "@/components/examples/ExamplesGallery";
 import { EXAMPLES, EXAMPLE_CATEGORIES } from "@/lib/examples";
 
@@ -30,6 +31,7 @@ export default function ExamplesPage() {
             Every example is a made-up person. Swap in your own details and real numbers.
           </p>
         </div>
+        <ExampleGenerator />
         <ExamplesGallery examples={EXAMPLES} categories={EXAMPLE_CATEGORIES} />
       </main>
       <Footer />

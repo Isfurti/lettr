@@ -1,5 +1,6 @@
 "use client";
 
+import { UploadNote } from "@/components/PrivacyNote";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -220,6 +221,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
         <p className="mt-4 text-sm text-slate text-center">
           Free, no account needed. We don&apos;t keep your file: it&apos;s read once and thrown away.
         </p>
+        <UploadNote className="mt-2 text-center" />
         {error && (
           <p role="alert" className="mt-4 bg-red-50 text-red-700 font-bold rounded-2xl px-5 py-4">
             {error}

@@ -15,6 +15,7 @@ export const SERVICES: ServiceItem[] = [
   { href: "/tools/bullet-writer", label: "AI resume help", note: "Rewrites, fixer, tailoring and agent", tab: "tailor" },
   { href: "/tools/cover-letter-writer", label: "Cover letters", note: "AI-written, with designs", tab: "cover-letter" },
   { href: "/linkedin-optimizer", appHref: "/dashboard/linkedin", label: "LinkedIn optimizer", note: "Rewrite your profile" },
+  { href: "/tools/naukri-profile-review", label: "Naukri profile review", note: "Free score for your headline and summary" },
   { href: "/interview-practice", appHref: "/dashboard/interview", label: "Interview practice", note: "AI feedback on your answers" },
   { href: "/resignation-letters", label: "Resignation letters", note: "Written from your details, with designs", tab: "resignation-letter" },
   { href: "/job-tracker", appHref: "/dashboard/applications", label: "Job tracker", note: "Follow every application" },
