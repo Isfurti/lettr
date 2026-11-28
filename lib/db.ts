@@ -310,6 +310,13 @@ export async function deleteResume(id: string, userId: string) {
   await pool.query("DELETE FROM resumes WHERE id = $1 AND user_id = $2", [id, userId]);
 }
 
+/** Every resume on the site (not versions), for the public proof line. */
+export async function countAllResumes(): Promise<number> {
+  await ensureSchema();
+  const res = await pool.query("SELECT COUNT(*)::int AS count FROM resumes WHERE parent_id IS NULL");
+  return res.rows[0].count;
+}
+
 export async function countResumesForUser(userId: string): Promise<number> {
   await ensureSchema();
   const res = await pool.query("SELECT COUNT(*)::int AS count FROM resumes WHERE user_id = $1 AND parent_id IS NULL", [userId]);

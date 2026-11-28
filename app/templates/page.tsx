@@ -5,6 +5,7 @@ import { PublicNav } from "@/components/PublicNav";
 import { Footer } from "@/components/Footer";
 import { headers } from "next/headers";
 import { TemplatesGrid } from "@/components/TemplatesGrid";
+import { TemplatePicker } from "@/components/templates/TemplatePicker";
 import { getCountryFromHeaders } from "@/lib/pricing-region";
 import type { TemplateSampleId } from "@/lib/sample-resume";
 import { TEMPLATE_IDS, isTemplateFree, type TemplateId } from "@/lib/templates";
@@ -94,6 +95,11 @@ export default async function TemplatesPage({
             with Pro. Try any of them with your own details before you decide.
           </p>
         </div>
+
+        <TemplatePicker
+          names={Object.fromEntries(TEMPLATES.map((t) => [t.id, t.name]))}
+          free={Object.fromEntries(TEMPLATES.map((t) => [t.id, isTemplateFree(t.id)]))}
+        />
 
         <TemplatesGrid
           key={`${initialSample}-${freshers}`}

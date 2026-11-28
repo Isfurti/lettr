@@ -47,7 +47,7 @@ export function TemplatesGrid({
 
       <div className="grid grid-cols-1 min-[520px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10">
         {templates.map((t) => (
-          <div key={t.id} className="flex flex-col">
+          <div key={t.id} id={`tpl-${t.id}`} className="flex flex-col scroll-mt-24">
             <div className="lift relative bg-white rounded-2xl border border-rule p-3 shadow-[0_10px_24px_rgba(4,22,50,0.08)]">
               <span
                 className={`absolute -top-3 left-3 z-10 text-xs font-extrabold px-2.5 py-1 rounded-full ${

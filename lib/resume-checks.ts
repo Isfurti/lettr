@@ -83,7 +83,7 @@ function claimedYears(summary: string): { years: number; start: number; end: num
 }
 
 /** Months worked: the union of every role's date range, so overlapping jobs are not counted twice. Null when any date cannot be read. */
-function monthsWorked(resume: ResumeData, now: Date): number | null {
+export function monthsWorked(resume: ResumeData, now: Date): number | null {
   const ranges: Array<[number, number]> = [];
   const add = (start: string, end: string): boolean => {
     if (!parseResumeDate(start) || !(parseResumeDate(end) || isPresent(end))) return false;

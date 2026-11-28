@@ -9,7 +9,8 @@ import { CareerStages } from "@/components/home/CareerStages";
 import { ResumeShot, BeforeResume } from "@/components/home/ResumeShot";
 import { HERO_EXAMPLE, AFTER_EXAMPLE } from "@/lib/home-examples";
 import { SAMPLE_RESUME } from "@/lib/sample-resume";
-import { getFeaturedReviews } from "@/lib/db";
+import { getFeaturedReviews, countAllResumes, getReviewStats } from "@/lib/db";
+import { buildProof } from "@/lib/proof";
 import { TEMPLATE_IDS } from "@/lib/templates";
 import { FREE_AI_REWRITES } from "@/lib/free-plan";
 import { FREE_AI_TRY_LINE, FAIR_USE_HREF } from "@/lib/limits";
@@ -145,6 +146,10 @@ const FAQ = [
 
 export default async function Home() {
   const featuredReviews = await getFeaturedReviews(6);
+  // Real figures only; each shows once it is big enough (lib/proof.ts). A database hiccup just hides the line.
+  const proof = await Promise.all([countAllResumes(), getReviewStats()])
+    .then(([resumes, reviews]) => buildProof(resumes, reviews))
+    .catch(() => null);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -197,6 +202,17 @@ export default async function Home() {
               See a before and after
             </a>
           </div>
+          {proof && (proof.resumes || proof.rating) && (
+            <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold text-ink">
+              {proof.resumes && <span>{proof.resumes} resumes built on Lettr</span>}
+              {proof.resumes && proof.rating && <span aria-hidden="true" className="w-1 h-1 rounded-full bg-slate" />}
+              {proof.rating && (
+                <Link href="/reviews" className="hover:underline">
+                  <span className="text-gold-deep" aria-hidden="true">★</span> {proof.rating.avg} from {proof.rating.total} reviews
+                </Link>
+              )}
+            </p>
+          )}
           <Link
             href="/resume-checker"
             className="lift mt-8 flex items-center gap-4 max-w-md border-2 border-dashed border-[#C9D1E3] hover:border-brand-blue rounded-2xl p-4 bg-white/70 transition-colors"

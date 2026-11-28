@@ -7,6 +7,7 @@ import { MARKETS, marketOf } from "./market";
 import { keywordInText, scoreResumeAgainstJob, type AtsResult } from "./ats-score";
 import { pageTarget } from "./guidance";
 import { projectBullets } from "./resume-sections";
+import { monthsWorked } from "./resume-checks";
 
 /**
  * The ATS score analyst: how well a resume will get through applicant
@@ -283,6 +284,31 @@ export function analyzeAts(
             detail: `No age, marital status or similar details, which suits ${MARKETS[market].label}.`,
           },
     );
+  }
+  if (market === "IN") {
+    const personalIn =
+      Boolean(r.contact.dateOfBirth?.trim()) ||
+      /\b(date of birth|d\.?o\.?b\.?|marital status|father'?s name)\b/i.test([allText, r.contact.location ?? ""].join(" "));
+    if (personalIn) {
+      readable.push({
+        id: "personal-in",
+        status: "warn",
+        label: "Personal details you can leave off",
+        detail: "Date of birth, marital status and father's name aren't needed on an Indian resume. Keep the space for your work, unless a form asks for them.",
+        section: "contact",
+      });
+    }
+  }
+  if (market === "US" || market === "UK" || market === "IN") {
+    if (/\breferences?\s+(?:are\s+)?(?:available\s+)?(?:on|upon)\s+request\b/i.test(allText)) {
+      readable.push({
+        id: "references",
+        status: "warn",
+        label: '"References available on request"',
+        detail: "Employers already assume this, and it uses a line you could spend on your work. Remove it.",
+        section: "summary",
+      });
+    }
   }
   readable.push(
     ODD_CHARS.test(allText)
@@ -730,6 +756,20 @@ export function analyzeAts(
           section: "education",
         },
   );
+  if (market === "IN" && r.education.length > 1) {
+    const SCHOOL_LEVEL = /\b(10th|12th|class\s*(?:x|xii|10|12)|ssc|hsc|cbse|icse|isc|matriculation|higher secondary|secondary school)\b/i;
+    const school = r.education.filter((e) => SCHOOL_LEVEL.test(`${e.degree} ${e.school}`));
+    // Only when there is something above school level, and about five years of dated work.
+    if (school.length > 0 && school.length < r.education.length && (monthsWorked(r, new Date()) ?? 0) >= 60) {
+      structure.push({
+        id: "school-marks",
+        status: "warn",
+        label: "Class 10 and 12 listed",
+        detail: "With five or more years of work, recruiters look at your degree and jobs. Remove school marks to save space.",
+        section: "education",
+      });
+    }
+  }
 
   // The keyword part is mostly the match itself; showing skills in bullets
   // and a matching title only nudge it. (A 13% match must never read as fine.)

@@ -4,19 +4,18 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { ResumeExample, ExampleCategory } from "@/lib/examples";
 import { LazyResumeShot } from "@/components/examples/LazyResumeShot";
+import { findExamples } from "@/lib/example-finder";
 
 /** Filterable grid of example resumes. */
 export function ExamplesGallery({ examples, categories }: { examples: ResumeExample[]; categories: ExampleCategory[] }) {
   const [cat, setCat] = useState<ExampleCategory | "All">("All");
   const [q, setQ] = useState("");
+  // Typed words rank the examples; a category tab still narrows them.
+  const found = useMemo(() => findExamples(examples, q), [examples, q]);
   const shown = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return examples.filter(
-      (e) =>
-        (cat === "All" || e.category === cat) &&
-        (!term || e.title.toLowerCase().includes(term) || e.resume.skills.some((s) => s.toLowerCase().includes(term)))
-    );
-  }, [examples, cat, q]);
+    const list = found ? found.map((x) => x.example) : examples;
+    return list.filter((e) => cat === "All" || e.category === cat);
+  }, [examples, found, cat]);
 
   return (
     <div>
@@ -24,9 +23,9 @@ export function ExamplesGallery({ examples, categories }: { examples: ResumeExam
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search a job, e.g. nurse, accountant, React"
-          aria-label="Search examples"
-          className="field-input max-w-md"
+          placeholder="Find an example: BCom fresher Meerut, nurse UK, React developer"
+          aria-label="Find an example"
+          className="field-input max-w-xl"
         />
         <div role="tablist" aria-label="Category" className="flex flex-wrap gap-2">
           {(["All", ...categories] as const).map((c) => {
@@ -48,9 +47,15 @@ export function ExamplesGallery({ examples, categories }: { examples: ResumeExam
         </div>
       </div>
 
+      {found && shown.length > 0 && (
+        <p className="text-sm text-slate mb-6" aria-live="polite">
+          {shown.length} best match{shown.length === 1 ? "" : "es"}, closest first. Every example is a made-up person.
+        </p>
+      )}
+
       {shown.length === 0 ? (
         <p className="bg-white rounded-3xl border border-rule p-8 text-center text-slate">
-          No examples match that yet. Try another word, or{" "}
+          No example matches that yet. Try a job title or a degree on its own, or{" "}
           <Link href="/builder/new" className="font-bold text-brand-blue hover:underline">
             start from a blank resume
           </Link>
