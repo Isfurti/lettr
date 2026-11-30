@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { ResumeCustomization, ResumeData } from "@/lib/types";
 import type { Plan } from "@/lib/limits";
-import { ACCENT_COLORS, FONT_PAIRS, resolveAccent } from "@/lib/customization";
+import { ACCENT_COLORS, FONT_PAIRS, resolveAccent, skillChipsOn, accentCompanyOn } from "@/lib/customization";
 import { TEMPLATE_IDS, isTemplateFree } from "@/lib/templates";
 import { SAMPLE_RESUME } from "@/lib/sample-resume";
 import {
@@ -351,6 +351,20 @@ export function DesignPanel({
             <label className="flex items-center gap-2 text-sm min-h-10">
               <input type="checkbox" checked={c.indentBullets ?? true} onChange={(e) => set({ indentBullets: e.target.checked })} className="w-4 h-4" />
               Indent bullets
+            </label>
+            <label className="flex items-center gap-2 text-sm min-h-10">
+              <input type="checkbox" checked={accentCompanyOn(c)} onChange={(e) => set({ accentCompany: e.target.checked })} className="w-4 h-4" />
+              Accent on company names
+            </label>
+            <label className="flex items-center gap-2 text-sm min-h-10">
+              <input
+                type="checkbox"
+                checked={skillChipsOn(c, template ?? "classic", data.skillsGrouped)}
+                disabled={Boolean(data.skillsGrouped)}
+                onChange={(e) => set({ skillChips: e.target.checked })}
+                className="w-4 h-4"
+              />
+              Skills as chips
             </label>
           </div>
         </section>

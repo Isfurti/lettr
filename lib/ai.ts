@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { customItemDates, customSections as filledCustomSections, type CustomSection, type ResumeData } from "./types";
 import { MODELS, NO_USAGE, addUsage, usageFromApi, type ModelId, type TokenUsage } from "./ai-costs";
 import { plainResume, stripRich } from "./rich-text";
+import { pickVaried } from "./stock-phrases";
 import { HONESTY_RULES, blankInventedNumbers, guardRewrites, numbersIn, retryReminder, yearsOfExperience } from "./ai-honesty";
 import { roleLabel } from "./resume-sections";
 import { PublicError } from "./public-error";
@@ -81,7 +82,7 @@ async function honestOptions(prompt: string, maxTokens: number, source: string, 
     kept = [...kept, ...again.kept.filter((o) => !kept.some((k) => k.toLowerCase() === o.toLowerCase()))];
   }
   if (kept.length === 0) throw new PublicError(NO_HONEST_OPTIONS);
-  return { options: kept.slice(0, 3), usage };
+  return { options: pickVaried(kept, 3), usage };
 }
 
 /**
@@ -91,12 +92,16 @@ async function honestOptions(prompt: string, maxTokens: number, source: string, 
 export async function polishBullet(params: {
   roughBullet: string;
   role: string;
+  /** Optional: what changed because of the work (a number, time saved, who noticed). The person's own words, so a fact. */
+  detail?: string;
   targetJobDescription?: string;
   market?: Market;
   /** Also drop options that name a tool or name the person never gave (lib/ai-grounding.ts). */
   grounded?: boolean;
 }): Promise<AiResult<string[]>> {
   params = { ...params, roughBullet: stripRich(params.roughBullet) };
+  // Quotes and backticks could close the quoted block in the prompt below.
+  const detail = (params.detail ?? "").replace(/["`]/g, "").replace(/\s+/g, " ").trim().slice(0, 300);
   const prompt = `You are an expert resume writer. Rewrite the rough work point below into 3 distinct
 resume bullet options for a "${params.role}" role.
 
@@ -119,11 +124,11 @@ ${params.targetJobDescription.slice(0, 1500)}
     : ""
 }
 Rough point: "${params.roughBullet}"
-
+${detail ? `What changed because of it, in the person's own words (a fact you may use, exactly as given): "${detail}"\n` : ""}
 Respond ONLY with a JSON array of exactly 3 strings, no preamble, no markdown fences.`;
 
   // Only the person's own words count as facts - not the job post.
-  const source = `${params.roughBullet}\n${params.role}`;
+  const source = `${params.roughBullet}\n${detail}\n${params.role}`;
   const { options, usage } = await honestOptions(prompt, 500, source, [], params.grounded ?? false);
   return { value: options, model: MODEL_FAST, usage };
 }

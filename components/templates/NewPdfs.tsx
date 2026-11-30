@@ -5,7 +5,8 @@ import { customSections, extraSections } from "@/lib/types";
 import { pdfFonts } from "@/lib/pdf-fonts";
 import { ExtraSectionsPdf } from "@/components/ResumePdfDocument";
 import { contactParts } from "@/lib/contact";
-import { joinSkills } from "@/lib/resume-sections";
+import { SkillsPdf } from "@/components/templates/SkillsPdf";
+import { accentCompanyOn, readableAccent } from "@/lib/customization";
 import { EarlierRolesPdf } from "@/components/templates/EarlierRolesPdf";
 import { GroupHeadingPdf } from "@/components/templates/GroupHeadingPdf";
 import { safePhotoDataUrl } from "@/lib/safe-photo";
@@ -54,6 +55,7 @@ function Jobs({
   stacked?: boolean;
   seal: string;
 }) {
+  const co = accentCompanyOn(resume.customization) ? readableAccent(seal) : MUTED;
   return (
     <>
       {resume.experience.map((e: ExperienceEntry) => (
@@ -62,13 +64,13 @@ function Jobs({
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
             <Text style={{ fontSize: 10.5, fontWeight: 700, maxWidth: "75%" }}>
               {e.role}
-              {!stacked && e.company ? <Text style={{ fontWeight: 400, color: MUTED }}>{`  ·  ${e.company}`}</Text> : null}
+              {!stacked && e.company ? <Text style={{ fontWeight: 400, color: co }}>{`  ·  ${e.company}`}</Text> : null}
             </Text>
             <Text style={{ fontSize: 8.5, color: MUTED }}>
               {e.startDate} – {e.endDate}
             </Text>
           </View>
-          {stacked && e.company ? <Text style={{ fontSize: 9, color: MUTED }}>{e.company}</Text> : null}
+          {stacked && e.company ? <Text style={{ fontSize: 9, color: co }}>{e.company}</Text> : null}
           <EarlierRolesPdf exp={e} />
           {e.bullets.filter(Boolean).map((b, i) => (
             <Text key={i} style={{ marginLeft: indent ? 10 : 0, marginTop: 2, lineHeight: 1.35, fontSize: 9.5 }}>
@@ -155,7 +157,7 @@ export function RibbonPdf({ resume, seal }: { resume: ResumeData } & Colors) {
         <Sec k="skills">{resume.skills.length > 0 && (
           <>
             <Text style={s.label}>Skills</Text>
-            <Text>{joinSkills(resume, "  ·  ")}</Text>
+            <SkillsPdf resume={resume} template="ribbon" sep="  ·  " />
           </>
         )}</Sec>
         <Sec k="projects"><ExtraSectionsPdf resume={resume} titleStyle={s.label} only={["projects"]} /></Sec>
@@ -305,7 +307,7 @@ export function ScholarPdf({ resume, seal }: { resume: ResumeData } & Colors) {
         <Sec k="skills">{resume.skills.length > 0 && (
           <>
             <Text style={s.title}>Skills</Text>
-            <Text style={{ textAlign: "center" }}>{joinSkills(resume, "  ·  ")}</Text>
+            <SkillsPdf resume={resume} template="scholar" sep="  ·  " plainStyle={{ textAlign: "center" }} rowStyle={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 4 }} />
           </>
         )}</Sec>
         <Sec k="languages"><ExtraSectionsPdf resume={resume} titleStyle={s.title} align="center" only={["languages"]} /></Sec>
@@ -360,13 +362,13 @@ export function FresherPdf({ resume, seal, sealSoft }: { resume: ResumeData } & 
         <Sec k="skills">{resume.skills.length > 0 && (
           <>
             <Text style={s.title}>Skills</Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
-              {resume.skills.map((k) => (
-                <Text key={k} style={{ fontSize: 8.5, backgroundColor: sealSoft, paddingVertical: 2, paddingHorizontal: 5, borderRadius: 3 }}>
-                  {k}
-                </Text>
-              ))}
-            </View>
+            <SkillsPdf
+              resume={resume}
+              template="fresher"
+              sep="  ·  "
+              rowStyle={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}
+              chipStyle={{ fontSize: 8.5, backgroundColor: sealSoft, paddingVertical: 2, paddingHorizontal: 5, borderRadius: 3 }}
+            />
           </>
         )}</Sec>
         <Sec k="experience">{resume.experience.length > 0 && (
@@ -442,7 +444,7 @@ export function GridPdf({ resume, seal }: { resume: ResumeData } & Colors) {
         )}</Sec>
         <Sec k="skills">{resume.skills.length > 0 && (
           <GridRow seal={seal} title="Skills">
-            <Text>{joinSkills(resume, ", ")}</Text>
+            <SkillsPdf resume={resume} template="grid" sep=", " />
           </GridRow>
         )}</Sec>
         </Ordered>
@@ -516,13 +518,13 @@ export function SpotlightPdf({ resume, seal, sealSoft }: { resume: ResumeData } 
         <Sec k="skills">{resume.skills.length > 0 && (
           <>
             <SpotTitle seal={seal}>Skills</SpotTitle>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
-              {resume.skills.map((k) => (
-                <Text key={k} style={{ fontSize: 8.5, color: seal, border: `0.75 solid ${seal}`, borderRadius: 8, paddingVertical: 2, paddingHorizontal: 6 }}>
-                  {k}
-                </Text>
-              ))}
-            </View>
+            <SkillsPdf
+              resume={resume}
+              template="spotlight"
+              sep="  ·  "
+              rowStyle={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}
+              chipStyle={{ fontSize: 8.5, color: seal, border: `0.75 solid ${seal}`, borderRadius: 8, paddingVertical: 2, paddingHorizontal: 6 }}
+            />
           </>
         )}</Sec>
         <Sec k="projects"><ExtraSectionsPdf resume={resume} titleStyle={s.title} only={["projects"]} /></Sec>

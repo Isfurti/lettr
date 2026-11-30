@@ -65,3 +65,42 @@ export function resolveAccent(hex: string | undefined | null): string {
   if (!hex || LEGACY_DEFAULT_ACCENTS.includes(hex.toLowerCase())) return DEFAULT_ACCENT_COLOR;
   return hex;
 }
+
+function luminance(hex: string): number {
+  const num = parseInt(hex.replace("#", ""), 16);
+  const ch = [(num >> 16) & 0xff, (num >> 8) & 0xff, num & 0xff].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+/** WCAG contrast ratio of a colour on white, 1 to 21. */
+export function contrastOnWhite(hex: string): number {
+  return 1.05 / (luminance(hex) + 0.05);
+}
+
+/** The accent, darkened step by step until small text in it reads clearly on white (at least 4.5:1). */
+export function readableAccent(hex: string): string {
+  let out = hex;
+  for (let i = 0; i < 6 && contrastOnWhite(out) < 4.5; i++) out = darkenHex(out, 0.15);
+  return out;
+}
+
+/** Company names in the accent colour: on unless the person turned it off. */
+export function accentCompanyOn(c?: { accentCompany?: boolean } | null): boolean {
+  return c?.accentCompany ?? true;
+}
+
+/** Templates that show skills as chips unless the person chooses otherwise. */
+export const SKILL_CHIPS_BY_DEFAULT: readonly string[] = ["modern", "technical", "fresher", "spotlight"];
+
+/** Whether skills print as chips: the person's choice, else the template's own look. Grouped skills stay as lines. */
+export function skillChipsOn(
+  c: { skillChips?: boolean } | null | undefined,
+  template: string,
+  grouped?: boolean
+): boolean {
+  if (grouped) return false;
+  return c?.skillChips ?? SKILL_CHIPS_BY_DEFAULT.includes(template);
+}

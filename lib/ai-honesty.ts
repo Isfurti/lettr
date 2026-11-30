@@ -10,6 +10,7 @@
  *   "₹2 Cr" → "₹[X] Cr". Numbers they gave, and blanks, are left alone.
  * - An option that claims something they never said (beat targets, market
  *   share, awards, promotions, enterprise accounts, crores...) is dropped.
+ * - An option with a stock phrase ("spearheaded", "proven track record"...) is dropped, quietly.
  * - "Grew", "increased", "cut" and other results need a blank or a real
  *   number, so "Drove revenue growth" alone is dropped but
  *   "Grew sales by [X]%" is fine: the person fills in the real figure.
@@ -17,10 +18,13 @@
  * Pure functions only, so it's all unit tested (tests/ai-honesty.test.ts).
  */
 
+import { stockPhrase } from "./stock-phrases";
+
 export const HONESTY_RULES = `Honesty rules (these matter more than anything else):
 - Use only the facts given. Rephrase them, but never add results, numbers, targets, rankings, awards, promotions, team sizes, budgets, clients, accounts, tools, industries or scope that aren't stated.
 - Where a number or result would make it stronger but isn't given, leave a blank in square brackets for the person to fill in, like [X]%, ₹[X], [number] or [result]. Never guess a figure.
-- Use plain, specific verbs (Led, Built, Sold, Cut, Grew, Handled). Avoid buzzwords such as "spearheaded", "leveraged", "synergy", "dynamic", "results-driven" and "cultivated".`;
+- Use plain, specific verbs (Led, Built, Sold, Cut, Grew, Handled). Avoid buzzwords such as "spearheaded", "leveraged", "synergy", "dynamic", "results-driven" and "cultivated", and stock phrases such as "proven track record" or "passionate about".
+- Write like a careful person, not a template: the options must open with different words and differ in length.`;
 
 /**
  * A number on its own, not part of a word like B2B, Q2 or EC2. A trailing
@@ -99,7 +103,7 @@ export function guardRewrites(source: string, options: string[], extraNumbers: (
   for (const raw of options) {
     const option = raw.trim();
     if (!option) continue;
-    if (unsupportedClaim(option, source)) {
+    if (unsupportedClaim(option, source) || stockPhrase(option, source)) {
       dropped.push(option);
       continue;
     }
@@ -115,7 +119,7 @@ export function guardRewrites(source: string, options: string[], extraNumbers: (
 /** The extra instruction for the one retry when too many options were dropped. */
 export function retryReminder(dropped: string[]): string {
   const example = dropped[0] ? ` For example, this one added things that weren't given: "${dropped[0].slice(0, 200)}".` : "";
-  return `\n\nImportant: your last options were rejected because they added facts the person never gave.${example} Write 3 new options that only rephrase the facts above, with [X]-style blanks for any result or number.`;
+  return `\n\nImportant: your last options were rejected because they added facts the person never gave or used stock resume phrases.${example} Write 3 new options in plain words that only rephrase the facts above, with [X]-style blanks for any result or number.`;
 }
 
 /** Roughly how many years someone has worked, from their role dates ("Jun 2021" to "Present"). Null if it can't be told. */

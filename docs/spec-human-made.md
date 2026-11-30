@@ -1,6 +1,6 @@
 # "Human-made" resumes: short spec
 
-Status: spec only, nothing built. 30 Nov 2026. For `dev`. No prices anywhere. Brand colours only (navy, gold, blue, cream).
+Status: Part A and Part B built on `dev` (30 Nov 2026). Not on `main`. Not built: Word (.docx) export changes, gallery accent swatches, Part C content. Spacing pass: all 16 templates rendered at short, normal and long length, no layout problems found, so no spacing changes were made. For `dev`. No prices anywhere. Brand colours only (navy, gold, blue, cream).
 
 Goal: a resume made with Lettr should read and look like a careful person made it, not a tool. This also gives us honest marketing material.
 

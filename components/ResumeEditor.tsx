@@ -22,7 +22,8 @@ import type { Plan, UsagePeriod } from "@/lib/limits";
 import type { Allowance, PlanAllowances } from "@/lib/free-usage";
 import { BuilderTabs, MobileViewToggle, LettrNotes, ScoreStamp, goToSection } from "@/components/builder/BuilderChrome";
 import { ScoreRing } from "@/components/ScoreRing";
-import { resolveAccent, getFontPair, darkenHex, softenHex } from "@/lib/customization";
+import { SkillsPreview } from "@/components/templates/Skills";
+import { resolveAccent, getFontPair, darkenHex, softenHex, readableAccent, accentCompanyOn } from "@/lib/customization";
 import { RibbonPreview, SplitPreview, ScholarPreview, FresherPreview, GridPreview, SpotlightPreview } from "@/components/templates/NewPreviews";
 
 import { TEMPLATE_IDS, isTemplateFree } from "@/lib/templates";
@@ -47,7 +48,7 @@ import { LanguageLevels } from "@/components/builder/LanguageLevels";
 import { PrivacyNote } from "@/components/PrivacyNote";
 import { LetterDesigns } from "@/components/builder/LetterDesigns";
 import { EarlierRoles } from "@/components/templates/EarlierRoles";
-import { joinSkills, projectBullets, withSkillGroups, MAX_GROUP_LENGTH, filledSkillGroups } from "@/lib/resume-sections";
+import { projectBullets, withSkillGroups, MAX_GROUP_LENGTH, filledSkillGroups } from "@/lib/resume-sections";
 import { GroupHeading } from "@/components/templates/GroupHeading";
 
 const TEMPLATES: readonly string[] = TEMPLATE_IDS;
@@ -1651,6 +1652,9 @@ function ExperienceCard({
   const [aiOptions, setAiOptions] = useState<Record<number, string[]>>({});
   const [loadingBullet, setLoadingBullet] = useState<number | null>(null);
   const [bulletError, setBulletError] = useState<Record<number, string>>({});
+  // Optional "what changed because of it?" note per bullet, sent with the AI request only.
+  const [details, setDetails] = useState<Record<number, string>>({});
+  const [detailOpen, setDetailOpen] = useState<Record<number, boolean>>({});
   // The suggestion picked for each bullet, to notice if it's edited afterwards.
   const [picked, setPicked] = useState<Record<number, { input: string; suggestion: string }>>({});
   const fb = (b: Omit<Parameters<typeof sendAiFeedback>[0], "feature" | "companies">) =>
@@ -1684,7 +1688,7 @@ function ExperienceCard({
         return;
       }
       setLoadingBullet(index);
-      const out = await guestRewrite({ kind: "bullet", text: bullet, role: role || undefined, market });
+      const out = await guestRewrite({ kind: "bullet", text: bullet, role: role || undefined, detail: details[index]?.trim() || undefined, market });
       setLoadingBullet(null);
       if ("options" in out) setAiOptions((o) => ({ ...o, [index]: out.options }));
       else setSignInHintFor(index);
@@ -1696,7 +1700,7 @@ function ExperienceCard({
       const res = await fetch("/api/ai/generate-bullets", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roughBullet: bullet, role: role || "professional", market }),
+        body: JSON.stringify({ roughBullet: bullet, role: role || "professional", detail: details[index]?.trim() || undefined, market }),
       });
       const body = await res.json();
       if (res.ok) setAiOptions((o) => ({ ...o, [index]: body.options }));
@@ -1781,6 +1785,22 @@ function ExperienceCard({
                 </button>
               </div>
             </div>
+            {detailOpen[i] ? (
+              <label className="block mt-1.5">
+                <span className="text-xs font-bold text-slate">What changed because of it? (optional)</span>
+                <input
+                  value={details[i] ?? ""}
+                  maxLength={300}
+                  onChange={(e) => setDetails((d) => ({ ...d, [i]: e.target.value }))}
+                  placeholder="A number, a time saved, a person who noticed"
+                  className="mt-1 w-full border-2 border-rule rounded-xl px-3 min-h-10 text-sm bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
+                />
+              </label>
+            ) : (
+              <button type="button" onClick={() => setDetailOpen((o) => ({ ...o, [i]: true }))} className="min-h-9 text-xs font-bold text-brand-blue hover:underline">
+                + Add what changed
+              </button>
+            )}
             {signInHintFor === i && <AiSignInHint />}
             {bulletError[i] && (
               <p className="text-xs text-red-600 mt-1">
@@ -2399,6 +2419,11 @@ function formatLastDay(value: string): string {
 
 // ---------- Live preview ----------
 
+/** Class for a company name: the accent colour when that is on, else the template's quieter colour. */
+export function coCls(data: ResumeData, off: string): string {
+  return accentCompanyOn(data.customization) ? "text-[var(--company)]" : off;
+}
+
 export function ResumePreview({ data: raw, template }: { data: ResumeData; template: string }) {
   // Hidden sections and date style apply to every template the same way.
   const data = applyLayout(raw);
@@ -2411,6 +2436,7 @@ export function ResumePreview({ data: raw, template }: { data: ResumeData; templ
     "--seal": accentColor,
     "--seal-soft": softenHex(accentColor),
     "--seal-deep": darkenHex(accentColor),
+    "--company": readableAccent(accentColor),
     "--font-display": fontPair.display,
     "--font-sans": fontPair.body,
   } as React.CSSProperties;
@@ -2502,7 +2528,7 @@ function ClassicPreview({ data, dense }: { data: ResumeData; dense: boolean }) {
               <GroupHeading exp={exp} />
               <div className="flex justify-between text-sm">
                 <span className="font-medium">
-                  {exp.role || "Role"} {exp.company && `— ${exp.company}`}
+                  {exp.role || "Role"} {exp.company && <>— <span className={coCls(data, "")}>{exp.company}</span></>}
                 </span>
                 <span className="text-xs text-ink-soft font-mono">
                   {exp.startDate} – {exp.endDate}
@@ -2544,7 +2570,7 @@ function ClassicPreview({ data, dense }: { data: ResumeData; dense: boolean }) {
       <Sec k="skills">{data.skills.length > 0 && (
         <>
           <h3 className={heading}>Skills</h3>
-          <p className="text-sm whitespace-pre-line">{joinSkills(data, " • ")}</p>
+          <SkillsPreview data={data} template="classic" sep=" • " plainClass="text-sm whitespace-pre-line" />
         </>
       )}</Sec>
       <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName={heading} only={["projects"]} /></Sec>
@@ -2595,7 +2621,7 @@ function ModernPreview({ data }: { data: ResumeData }) {
                     {exp.startDate} – {exp.endDate}
                   </span>
                 </div>
-                <p className="text-xs text-ink-soft mb-1">{exp.company}</p>
+                <p className={`text-xs mb-1 ${coCls(data, "text-ink-soft")}`}>{exp.company}</p>
                 <EarlierRoles exp={exp} />
                 <ul className="space-y-0.5">
                   {exp.bullets.filter(Boolean).map((b, i) => (
@@ -2632,13 +2658,7 @@ function ModernPreview({ data }: { data: ResumeData }) {
         <Sec k="skills">{data.skills.length > 0 && (
           <>
             <h3 className={modernHeading}>Skills</h3>
-            <div className="flex flex-wrap gap-1.5">
-              {data.skills.map((s) => (
-                <span key={s} className="text-xs bg-seal-soft text-seal-deep px-2 py-0.5 rounded-full">
-                  {s}
-                </span>
-              ))}
-            </div>
+            <SkillsPreview data={data} template="modern" sep="  ·  " />
           </>
         )}</Sec>
         <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName={modernHeading} only={["projects"]} /></Sec>
@@ -2690,7 +2710,7 @@ function BoldPreview({ data }: { data: ResumeData }) {
               <GroupHeading exp={exp} />
               <div className="flex justify-between text-sm">
                 <span className="font-bold uppercase tracking-wide">
-                  {exp.role || "Role"} <span className="font-normal normal-case text-ink-soft">— {exp.company}</span>
+                  {exp.role || "Role"} <span className={`font-normal normal-case ${coCls(data, "text-ink-soft")}`}>— {exp.company}</span>
                 </span>
                 <span className="text-xs text-ink-soft font-mono">
                   {exp.startDate} – {exp.endDate}
@@ -2732,7 +2752,7 @@ function BoldPreview({ data }: { data: ResumeData }) {
       <Sec k="skills">{data.skills.length > 0 && (
         <>
           <h3 className={boldHeading}>Skills</h3>
-          <p className="text-sm font-medium whitespace-pre-line">{joinSkills(data, "  /  ")}</p>
+          <SkillsPreview data={data} template="bold" sep="  /  " plainClass="text-sm font-medium whitespace-pre-line" />
         </>
       )}</Sec>
       <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName={boldHeading} only={["projects"]} /></Sec>
@@ -2809,7 +2829,7 @@ function SidebarPreview({ data }: { data: ResumeData }) {
                   <span className="font-semibold">{exp.role || "Role"}</span>
                   <span className="text-xs text-ink-soft font-mono">{exp.startDate} – {exp.endDate}</span>
                 </div>
-                <p className="text-xs text-ink-soft mb-1">{exp.company}</p>
+                <p className={`text-xs mb-1 ${coCls(data, "text-ink-soft")}`}>{exp.company}</p>
                 <EarlierRoles exp={exp} />
                 <ul className="space-y-0.5">
                   {exp.bullets.filter(Boolean).map((b, i) => (
@@ -2868,7 +2888,7 @@ function MinimalPreview({ data }: { data: ResumeData }) {
           {data.experience.map((exp) => (
             <div key={exp.id} className="mt-2">
               <GroupHeading exp={exp} />
-              <p className="text-sm font-bold">{exp.role || "Role"}, {exp.company}</p>
+              <p className="text-sm font-bold">{exp.role || "Role"}, <span className={coCls(data, "")}>{exp.company}</span></p>
               <p className="text-xs">{exp.startDate} - {exp.endDate}</p>
               <EarlierRoles exp={exp} />
               <ul className="mt-1">
@@ -2891,7 +2911,7 @@ function MinimalPreview({ data }: { data: ResumeData }) {
       <Sec k="skills">{data.skills.length > 0 && (
         <>
           <h3 className={minimalHeading}>Skills</h3>
-          <p className="text-sm whitespace-pre-line">{joinSkills(data, ", ")}</p>
+          <SkillsPreview data={data} template="minimal" sep=", " plainClass="text-sm whitespace-pre-line" />
         </>
       )}</Sec>
       <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName={minimalHeading} only={["projects"]} /></Sec>
@@ -2929,7 +2949,7 @@ function ExecutivePreview({ data }: { data: ResumeData }) {
             <div key={exp.id} className="mt-4 text-center">
               <GroupHeading exp={exp} />
               <p className="font-display text-base">{exp.role || "Role"}</p>
-              <p className="text-xs text-ink-soft mb-1">{exp.company} · {exp.startDate} – {exp.endDate}</p>
+              <p className="text-xs text-ink-soft mb-1"><span className={coCls(data, "")}>{exp.company}</span> · {exp.startDate} – {exp.endDate}</p>
               <EarlierRoles exp={exp} />
               <ul className="text-sm max-w-md mx-auto text-left mt-2 space-y-0.5">
                 {exp.bullets.filter(Boolean).map((b, i) => (
@@ -2955,7 +2975,7 @@ function ExecutivePreview({ data }: { data: ResumeData }) {
         </>
       )}</Sec>
       <Sec k="skills">{data.skills.length > 0 && (
-        <p className="text-sm text-center mt-8 text-ink-soft whitespace-pre-line">{joinSkills(data, " · ")}</p>
+        <SkillsPreview data={data} template="executive" sep=" · " plainClass="text-sm text-center mt-8 text-ink-soft whitespace-pre-line" />
       )}</Sec>
       <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName="text-xs uppercase tracking-[0.2em] text-seal text-center mt-8 mb-3" variant="center" only={["projects"]} /></Sec>
       <Sec k="certifications"><ExtraSectionsPreview data={data} headingClassName="text-xs uppercase tracking-[0.2em] text-seal text-center mt-8 mb-3" variant="center" only={["certifications"]} /></Sec>
@@ -2996,7 +3016,7 @@ function TechnicalPreview({ data }: { data: ResumeData }) {
           {data.experience.map((exp) => (
             <div key={exp.id} className={`mt-3 ${showDividers ? "border-l-2 border-seal pl-3" : ""}`}>
               <GroupHeading exp={exp} />
-              <p className="font-mono text-sm font-semibold">{exp.role || "role"}<span className="text-seal">()</span> <span className="text-ink-soft font-normal">@ {exp.company}</span></p>
+              <p className="font-mono text-sm font-semibold">{exp.role || "role"}<span className="text-seal">()</span> <span className={`font-normal ${coCls(data, "text-ink-soft")}`}>@ {exp.company}</span></p>
               <p className="font-mono text-[10px] text-ink-soft">{exp.startDate} – {exp.endDate}</p>
               <EarlierRoles exp={exp} />
               <ul className="mt-1 space-y-0.5">
@@ -3025,11 +3045,7 @@ function TechnicalPreview({ data }: { data: ResumeData }) {
       <Sec k="skills">{data.skills.length > 0 && (
         <>
           <h3 className="font-mono text-xs text-ink-soft mt-5 mb-1">{"// stack"}</h3>
-          <div className="flex flex-wrap gap-1.5">
-            {data.skills.map((s) => (
-              <span key={s} className="font-mono text-xs bg-seal-soft text-seal-deep px-1.5 py-0.5 rounded-sm">{s}</span>
-            ))}
-          </div>
+          <SkillsPreview data={data} template="technical" sep="  ·  " plainClass="font-mono text-xs whitespace-pre-line" chipClass="font-mono text-xs bg-seal-soft text-seal-deep px-1.5 py-0.5 rounded-sm" />
         </>
       )}</Sec>
       <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName="font-mono text-xs text-ink-soft mt-5 mb-1" variant="code" only={["projects"]} /></Sec>
@@ -3074,7 +3090,7 @@ function TimelinePreview({ data }: { data: ResumeData }) {
                   <span className="font-semibold">{exp.role || "Role"}</span>
                   <span className="text-xs text-ink-soft font-mono">{exp.startDate} – {exp.endDate}</span>
                 </div>
-                <p className="text-xs text-ink-soft mb-1">{exp.company}</p>
+                <p className={`text-xs mb-1 ${coCls(data, "text-ink-soft")}`}>{exp.company}</p>
                 <EarlierRoles exp={exp} />
                 <ul className="space-y-0.5">
                   {exp.bullets.filter(Boolean).map((b, i) => (
@@ -3101,7 +3117,7 @@ function TimelinePreview({ data }: { data: ResumeData }) {
         </>
       )}</Sec>
       <Sec k="skills">{data.skills.length > 0 && (
-        <p className="text-sm mt-6 text-ink-soft whitespace-pre-line">{joinSkills(data, " • ")}</p>
+        <SkillsPreview data={data} template="timeline" sep=" • " plainClass="text-sm mt-6 text-ink-soft whitespace-pre-line" />
       )}</Sec>
       <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName="text-xs uppercase tracking-wide text-seal font-semibold mt-6 mb-2" only={["projects"]} /></Sec>
       <Sec k="certifications"><ExtraSectionsPreview data={data} headingClassName="text-xs uppercase tracking-wide text-seal font-semibold mt-6 mb-2" only={["certifications"]} /></Sec>
@@ -3137,7 +3153,7 @@ function ElegantPreview({ data }: { data: ResumeData }) {
             <div key={exp.id} className={`mt-3 pb-3 ${showDividers ? "border-b border-rule/60 last:border-0" : ""}`}>
               <GroupHeading exp={exp} />
               <div className="flex justify-between">
-                <span className="text-sm italic">{exp.role || "Role"}, {exp.company}</span>
+                <span className="text-sm italic">{exp.role || "Role"}, <span className={coCls(data, "")}>{exp.company}</span></span>
                 <span className="text-xs text-ink-soft">{exp.startDate} – {exp.endDate}</span>
               </div>
               <EarlierRoles exp={exp} />
@@ -3165,7 +3181,7 @@ function ElegantPreview({ data }: { data: ResumeData }) {
         </>
       )}</Sec>
       <Sec k="skills">{data.skills.length > 0 && (
-        <p className="text-sm mt-6 text-ink-soft whitespace-pre-line">{joinSkills(data, "  ·  ")}</p>
+        <SkillsPreview data={data} template="elegant" sep="  ·  " plainClass="text-sm mt-6 text-ink-soft whitespace-pre-line" />
       )}</Sec>
       <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName="text-[11px] uppercase tracking-[0.15em] text-seal mt-6 mb-2" only={["projects"]} /></Sec>
       <Sec k="certifications"><ExtraSectionsPreview data={data} headingClassName="text-[11px] uppercase tracking-[0.15em] text-seal mt-6 mb-2" only={["certifications"]} /></Sec>

@@ -205,4 +205,6 @@ export const LAYOUT_KEYS = [
   "photoShape",
   "showDividers",
   "indentBullets",
+  "accentCompany",
+  "skillChips",
 ] as const satisfies readonly (keyof ResumeCustomization)[];

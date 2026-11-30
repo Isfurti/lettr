@@ -7,10 +7,11 @@ import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/render
 import type { Style } from "@react-pdf/types";
 import { customItemDates, customSections, extraSections, type ResumeData } from "@/lib/types";
 import { pdfFonts } from "@/lib/pdf-fonts";
-import { resolveAccent, darkenHex, softenHex } from "@/lib/customization";
+import { resolveAccent, darkenHex, softenHex, readableAccent, accentCompanyOn } from "@/lib/customization";
 import { RibbonPdf, SplitPdf, ScholarPdf, FresherPdf, GridPdf, SpotlightPdf } from "@/components/templates/NewPdfs";
 import { contactParts } from "@/lib/contact";
-import { joinSkills, projectBullets } from "@/lib/resume-sections";
+import { SkillsPdf } from "@/components/templates/SkillsPdf";
+import { projectBullets } from "@/lib/resume-sections";
 import { EarlierRolesPdf } from "@/components/templates/EarlierRolesPdf";
 import { GroupHeadingPdf } from "@/components/templates/GroupHeadingPdf";
 import { safePhotoDataUrl } from "@/lib/safe-photo";
@@ -18,6 +19,11 @@ import { safePhotoDataUrl } from "@/lib/safe-photo";
 const INK = "#1b2a4a";
 const MUTED = "#5b6472";
 const PAPER = "#faf7f0";
+
+/** Style that puts a company name in the accent colour, or nothing when that is switched off. */
+function coStyle(resume: ResumeData): { color?: string } {
+  return accentCompanyOn(resume.customization) ? { color: readableAccent(resolveAccent(resume.customization?.accentColor)) } : {};
+}
 
 function contactLine(resume: ResumeData): string {
   return contactParts(resume.contact)
@@ -138,7 +144,7 @@ function ClassicPdf({ resume, seal, dense }: { resume: ResumeData; seal: string;
               <View key={exp.id} wrap={false}>
                 <GroupHeadingPdf exp={exp} />
                 <View style={s.entryHeader}>
-                  <Text style={s.entryTitle}>{exp.role} — {exp.company}</Text>
+                  <Text style={s.entryTitle}>{exp.role} — <Text style={coStyle(resume)}>{exp.company}</Text></Text>
                   <Text style={s.entryMeta}>{exp.startDate} – {exp.endDate}</Text>
                 </View>
                 <EarlierRolesPdf exp={exp} />
@@ -158,7 +164,7 @@ function ClassicPdf({ resume, seal, dense }: { resume: ResumeData; seal: string;
             ))}
           </>
         )}</Sec>
-        <Sec k="skills">{resume.skills.length > 0 && (<><Text style={s.sectionTitle}>Skills</Text><Text>{joinSkills(resume, " • ")}</Text></>)}</Sec>
+        <Sec k="skills">{resume.skills.length > 0 && (<><Text style={s.sectionTitle}>Skills</Text><SkillsPdf resume={resume} template="classic" sep=" • " /></>)}</Sec>
         <Sec k="projects"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["projects"]} /></Sec>
         <Sec k="certifications"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["certifications"]} /></Sec>
         <Sec k="achievements"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["achievements"]} /></Sec>
@@ -217,7 +223,7 @@ function ModernPdf({ resume, seal, sealSoft }: { resume: ResumeData; seal: strin
                     <Text style={s.entryTitle}>{exp.role}</Text>
                     <Text style={s.entryMeta}>{exp.startDate} – {exp.endDate}</Text>
                   </View>
-                  <Text style={s.entryCompany}>{exp.company}</Text>
+                  <Text style={[s.entryCompany, coStyle(resume)]}>{exp.company}</Text>
                   <EarlierRolesPdf exp={exp} />
                   {exp.bullets.map((b, i) => <Text key={i} style={s.bullet}>— {b}</Text>)}
                 </View>
@@ -238,7 +244,7 @@ function ModernPdf({ resume, seal, sealSoft }: { resume: ResumeData; seal: strin
           <Sec k="skills">{resume.skills.length > 0 && (
             <>
               <Text style={s.sectionTitle}>Skills</Text>
-              <View style={s.chipsRow}>{resume.skills.map((skill) => <Text key={skill} style={s.chip}>{skill}</Text>)}</View>
+              <SkillsPdf resume={resume} template="modern" sep="  ·  " rowStyle={s.chipsRow} chipStyle={s.chip} />
             </>
           )}</Sec>
           <Sec k="projects"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["projects"]} /></Sec>
@@ -296,7 +302,7 @@ function BoldPdf({ resume, seal }: { resume: ResumeData; seal: string }) {
               <View key={exp.id} wrap={false}>
                 <GroupHeadingPdf exp={exp} />
                 <View style={s.entryHeader}>
-                  <Text style={s.entryTitle}>{exp.role} — {exp.company}</Text>
+                  <Text style={s.entryTitle}>{exp.role} — <Text style={coStyle(resume)}>{exp.company}</Text></Text>
                   <Text style={s.entryMeta}>{exp.startDate} – {exp.endDate}</Text>
                 </View>
                 {/* "›", not "▸": none of the PDF fonts has ▸, so it printed as a stray squiggle. */}
@@ -321,7 +327,7 @@ function BoldPdf({ resume, seal }: { resume: ResumeData; seal: string }) {
             ))}
           </>
         )}</Sec>
-        <Sec k="skills">{resume.skills.length > 0 && (<><Text style={s.sectionTitle}>Skills</Text><Text style={{ fontWeight: 700 }}>{joinSkills(resume, "  /  ")}</Text></>)}</Sec>
+        <Sec k="skills">{resume.skills.length > 0 && (<><Text style={s.sectionTitle}>Skills</Text><SkillsPdf resume={resume} template="bold" sep="  /  " plainStyle={{ fontWeight: 700 }} /></>)}</Sec>
         <Sec k="projects"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["projects"]} /></Sec>
         <Sec k="certifications"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["certifications"]} /></Sec>
         <Sec k="achievements"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["achievements"]} /></Sec>
@@ -399,7 +405,7 @@ function SidebarPdf({ resume, seal }: { resume: ResumeData; seal: string }) {
                     <Text style={s.entryTitle}>{exp.role}</Text>
                     <Text style={s.entryMeta}>{exp.startDate} – {exp.endDate}</Text>
                   </View>
-                  <Text style={s.entryCompany}>{exp.company}</Text>
+                  <Text style={[s.entryCompany, coStyle(resume)]}>{exp.company}</Text>
                   <EarlierRolesPdf exp={exp} />
                   {exp.bullets.map((b, i) => <Text key={i} style={s.bullet}>• {b}</Text>)}
                 </View>
@@ -455,7 +461,7 @@ function MinimalPdf({ resume }: { resume: ResumeData }) {
             {resume.experience.map((exp) => (
               <View key={exp.id} wrap={false} style={{ marginTop: 4 }}>
                 <GroupHeadingPdf exp={exp} />
-                <Text style={s.entryTitle}>{exp.role}, {exp.company}</Text>
+                <Text style={s.entryTitle}>{exp.role}, <Text style={coStyle(resume)}>{exp.company}</Text></Text>
                 <Text style={s.entryMeta}>{exp.startDate} - {exp.endDate}</Text>
                 <EarlierRolesPdf exp={exp} />
                 {exp.bullets.map((b, i) => <Text key={i} style={s.bullet}>- {b}</Text>)}
@@ -471,7 +477,7 @@ function MinimalPdf({ resume }: { resume: ResumeData }) {
             ))}
           </>
         )}</Sec>
-        <Sec k="skills">{resume.skills.length > 0 && (<><Text style={s.sectionTitle}>Skills</Text><Text style={{ fontSize: 9.5 }}>{joinSkills(resume, ", ")}</Text></>)}</Sec>
+        <Sec k="skills">{resume.skills.length > 0 && (<><Text style={s.sectionTitle}>Skills</Text><SkillsPdf resume={resume} template="minimal" sep=", " plainStyle={{ fontSize: 9.5 }} /></>)}</Sec>
         <Sec k="projects"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["projects"]} /></Sec>
         <Sec k="certifications"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["certifications"]} /></Sec>
         <Sec k="achievements"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["achievements"]} /></Sec>
@@ -516,7 +522,7 @@ function ExecutivePdf({ resume, seal }: { resume: ResumeData; seal: string }) {
               <View key={exp.id} wrap={false} style={{ marginBottom: 8 }}>
                 <GroupHeadingPdf exp={exp} />
                 <Text style={s.entryTitle}>{exp.role}</Text>
-                <Text style={s.entryMeta}>{exp.company} · {exp.startDate} – {exp.endDate}</Text>
+                <Text style={s.entryMeta}><Text style={coStyle(resume)}>{exp.company}</Text> · {exp.startDate} – {exp.endDate}</Text>
                 <EarlierRolesPdf exp={exp} />
                 {exp.bullets.map((b, i) => <Text key={i} style={s.bullet}>— {b}</Text>)}
               </View>
@@ -529,7 +535,7 @@ function ExecutivePdf({ resume, seal }: { resume: ResumeData; seal: string }) {
             {resume.education.map((edu) => <Text key={edu.id} style={{ fontSize: 9.5 }}>{edu.degree} — {edu.school}</Text>)}
           </>
         )}</Sec>
-        <Sec k="skills">{resume.skills.length > 0 && <Text style={{ fontSize: 9.5, color: MUTED, marginTop: 12 }}>{joinSkills(resume, " · ")}</Text>}</Sec>
+        <Sec k="skills">{resume.skills.length > 0 && <SkillsPdf resume={resume} template="executive" sep=" · " plainStyle={{ fontSize: 9.5, color: MUTED, marginTop: 12 }} />}</Sec>
         <Sec k="projects"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} align="center" only={["projects"]} /></Sec>
         <Sec k="certifications"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} align="center" only={["certifications"]} /></Sec>
         <Sec k="achievements"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} align="center" only={["achievements"]} /></Sec>
@@ -580,7 +586,7 @@ function TechnicalPdf({ resume, seal, sealSoft, sealDeep }: { resume: ResumeData
             {resume.experience.map((exp) => (
               <View key={exp.id} wrap={false} style={entryStyle}>
                 <GroupHeadingPdf exp={exp} />
-                <Text style={s.entryTitle}>{exp.role}() @ {exp.company}</Text>
+                <Text style={s.entryTitle}>{exp.role}() @ <Text style={coStyle(resume)}>{exp.company}</Text></Text>
                 <Text style={s.entryMeta}>{exp.startDate} – {exp.endDate}</Text>
                 <EarlierRolesPdf exp={exp} />
                 {exp.bullets.map((b, i) => <Text key={i} style={{ ...s.bullet, fontFamily: f.body }}>&gt; {b}</Text>)}
@@ -597,7 +603,7 @@ function TechnicalPdf({ resume, seal, sealSoft, sealDeep }: { resume: ResumeData
         <Sec k="skills">{resume.skills.length > 0 && (
           <>
             <Text style={s.sectionTitle}>{"// stack"}</Text>
-            <View style={s.chipsRow}>{resume.skills.map((skill) => <Text key={skill} style={s.chip}>{skill}</Text>)}</View>
+            <SkillsPdf resume={resume} template="technical" sep="  ·  " rowStyle={s.chipsRow} chipStyle={s.chip} plainStyle={{ fontSize: 9.5, fontFamily: f.body }} />
           </>
         )}</Sec>
         <Sec k="projects"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} code only={["projects"]} /></Sec>
@@ -660,7 +666,7 @@ function TimelinePdf({ resume, seal }: { resume: ResumeData; seal: string }) {
                     <Text style={s.entryTitle}>{exp.role}</Text>
                     <Text style={s.entryMeta}>{exp.startDate} – {exp.endDate}</Text>
                   </View>
-                  <Text style={s.entryMeta}>{exp.company}</Text>
+                  <Text style={[s.entryMeta, coStyle(resume)]}>{exp.company}</Text>
                   <EarlierRolesPdf exp={exp} />
                   {exp.bullets.map((b, i) => <Text key={i} style={s.bullet}>• {b}</Text>)}
                 </View>
@@ -674,7 +680,7 @@ function TimelinePdf({ resume, seal }: { resume: ResumeData; seal: string }) {
             {resume.education.map((edu) => <Text key={edu.id} style={{ fontSize: 9.5 }}>{edu.degree} — {edu.school}</Text>)}
           </>
         )}</Sec>
-        <Sec k="skills">{resume.skills.length > 0 && <Text style={{ fontSize: 9.5, color: MUTED, marginTop: 8 }}>{joinSkills(resume, " • ")}</Text>}</Sec>
+        <Sec k="skills">{resume.skills.length > 0 && <SkillsPdf resume={resume} template="timeline" sep=" • " plainStyle={{ fontSize: 9.5, color: MUTED, marginTop: 8 }} />}</Sec>
         <Sec k="projects"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["projects"]} /></Sec>
         <Sec k="certifications"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["certifications"]} /></Sec>
         <Sec k="achievements"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["achievements"]} /></Sec>
@@ -726,7 +732,7 @@ function ElegantPdf({ resume, seal }: { resume: ResumeData; seal: string }) {
               <View key={exp.id} wrap={false} style={s.entryBlock}>
                 <GroupHeadingPdf exp={exp} />
                 <View style={s.entryHeader}>
-                  <Text style={s.entryTitle}>{exp.role}, {exp.company}</Text>
+                  <Text style={s.entryTitle}>{exp.role}, <Text style={coStyle(resume)}>{exp.company}</Text></Text>
                   <Text style={s.entryMeta}>{exp.startDate} – {exp.endDate}</Text>
                 </View>
                 <EarlierRolesPdf exp={exp} />
@@ -741,7 +747,7 @@ function ElegantPdf({ resume, seal }: { resume: ResumeData; seal: string }) {
             {resume.education.map((edu) => <Text key={edu.id} style={{ fontSize: 9.5, fontStyle: "italic" }}>{edu.degree}, {edu.school}</Text>)}
           </>
         )}</Sec>
-        <Sec k="skills">{resume.skills.length > 0 && <Text style={{ fontSize: 9.5, color: MUTED, marginTop: 10 }}>{joinSkills(resume, "  ·  ")}</Text>}</Sec>
+        <Sec k="skills">{resume.skills.length > 0 && <SkillsPdf resume={resume} template="elegant" sep="  ·  " plainStyle={{ fontSize: 9.5, color: MUTED, marginTop: 10 }} />}</Sec>
         <Sec k="projects"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["projects"]} /></Sec>
         <Sec k="certifications"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["certifications"]} /></Sec>
         <Sec k="achievements"><ExtraSectionsPdf resume={resume} titleStyle={s.sectionTitle} only={["achievements"]} /></Sec>

@@ -2,9 +2,9 @@
 import { Ordered, Sec } from "@/components/templates/Ordered";
 import { Rich } from "@/components/templates/Rich";
 import { customSections, type ResumeData, type ExperienceEntry } from "@/lib/types";
-import { ExtraSectionsPreview } from "@/components/ResumeEditor";
+import { ExtraSectionsPreview, coCls } from "@/components/ResumeEditor";
 import { contactParts } from "@/lib/contact";
-import { joinSkills } from "@/lib/resume-sections";
+import { SkillsPreview } from "@/components/templates/Skills";
 import { EarlierRoles } from "@/components/templates/EarlierRoles";
 import { GroupHeading } from "@/components/templates/GroupHeading";
 
@@ -49,20 +49,20 @@ function Bullets({ items, indent, marker = "•" }: { items: string[]; indent: b
   );
 }
 
-function Job({ exp, indent, stacked = false }: { exp: ExperienceEntry; indent: boolean; stacked?: boolean }) {
+function Job({ data, exp, indent, stacked = false }: { data: ResumeData; exp: ExperienceEntry; indent: boolean; stacked?: boolean }) {
   return (
     <div className="mt-3">
       <GroupHeading exp={exp} />
       <div className="flex justify-between gap-3 text-sm">
         <span className="font-semibold">
           {exp.role || "Role"}
-          {!stacked && exp.company && <span className="font-normal text-ink-soft"> · {exp.company}</span>}
+          {!stacked && exp.company && <span className={`font-normal ${coCls(data, "text-ink-soft")}`}> · {exp.company}</span>}
         </span>
         <span className="text-xs text-ink-soft whitespace-nowrap">
           {exp.startDate} – {exp.endDate}
         </span>
       </div>
-      {stacked && exp.company && <p className="text-xs text-ink-soft">{exp.company}</p>}
+      {stacked && exp.company && <p className={`text-xs ${coCls(data, "text-ink-soft")}`}>{exp.company}</p>}
       <EarlierRoles exp={exp} />
       <Bullets items={exp.bullets} indent={indent} />
     </div>
@@ -94,7 +94,7 @@ export function RibbonPreview({ data }: { data: ResumeData }) {
       <Sec k="experience">{data.experience.length > 0 && (
         <>
           <h3 className={label}>Experience</h3>
-          {data.experience.map((e) => <Job key={e.id} exp={e} indent={indent} />)}
+          {data.experience.map((e) => <Job key={e.id} data={data} exp={e} indent={indent} />)}
         </>
       )}</Sec>
       <Sec k="education">{data.education.length > 0 && (
@@ -111,7 +111,7 @@ export function RibbonPreview({ data }: { data: ResumeData }) {
       <Sec k="skills">{data.skills.length > 0 && (
         <>
           <h3 className={label}>Skills</h3>
-          <p className="text-sm whitespace-pre-line">{joinSkills(data, "  ·  ")}</p>
+          <SkillsPreview data={data} template="ribbon" sep="  ·  " />
         </>
       )}</Sec>
       <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName={label + " block w-fit"} only={["projects"]} /></Sec>
@@ -148,7 +148,7 @@ export function SplitPreview({ data }: { data: ResumeData }) {
           <Sec k="experience">{data.experience.length > 0 && (
             <>
               <h3 className={main}>Experience</h3>
-              {data.experience.map((e) => <Job key={e.id} exp={e} indent={indent} stacked />)}
+              {data.experience.map((e) => <Job key={e.id} data={data} exp={e} indent={indent} stacked />)}
             </>
           )}</Sec>
           <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName={main} only={["projects"]} /></Sec>
@@ -228,7 +228,7 @@ export function ScholarPreview({ data }: { data: ResumeData }) {
       <Sec k="experience">{data.experience.length > 0 && (
         <>
           <h3 className={heading}>Experience</h3>
-          {data.experience.map((e) => <Job key={e.id} exp={e} indent={indent} />)}
+          {data.experience.map((e) => <Job key={e.id} data={data} exp={e} indent={indent} />)}
         </>
       )}</Sec>
       <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName={heading} only={["projects"]} /></Sec>
@@ -238,7 +238,7 @@ export function ScholarPreview({ data }: { data: ResumeData }) {
       <Sec k="skills">{data.skills.length > 0 && (
         <>
           <h3 className={heading}>Skills</h3>
-          <p className="text-sm text-center whitespace-pre-line">{joinSkills(data, "  ·  ")}</p>
+          <SkillsPreview data={data} template="scholar" sep="  ·  " plainClass="text-sm text-center whitespace-pre-line" />
         </>
       )}</Sec>
       <Sec k="languages"><ExtraSectionsPreview data={data} headingClassName={heading} variant="center" only={["languages"]} /></Sec>
@@ -283,17 +283,13 @@ export function FresherPreview({ data }: { data: ResumeData }) {
       <Sec k="skills">{data.skills.length > 0 && (
         <>
           <h3 className={heading}>Skills</h3>
-          <div className="flex flex-wrap gap-1.5">
-            {data.skills.map((s) => (
-              <span key={s} className="text-xs bg-seal-soft rounded px-2 py-0.5">{s}</span>
-            ))}
-          </div>
+          <SkillsPreview data={data} template="fresher" sep="  ·  " chipClass="text-xs bg-seal-soft rounded px-2 py-0.5" />
         </>
       )}</Sec>
       <Sec k="experience">{data.experience.length > 0 && (
         <>
           <h3 className={heading}>Internships & experience</h3>
-          {data.experience.map((e) => <Job key={e.id} exp={e} indent={indent} />)}
+          {data.experience.map((e) => <Job key={e.id} data={data} exp={e} indent={indent} />)}
         </>
       )}</Sec>
       <Sec k="certifications"><ExtraSectionsPreview data={data} headingClassName={heading} only={["certifications"]} /></Sec>
@@ -331,7 +327,7 @@ export function GridPreview({ data }: { data: ResumeData }) {
       <Sec k="summary">{data.summary && <Row label="Profile"><p className="text-sm leading-relaxed"><Rich t={data.summary} /></p></Row>}</Sec>
       <Sec k="experience">{data.experience.length > 0 && (
         <Row label="Experience">
-          <div className="-mt-3">{data.experience.map((e) => <Job key={e.id} exp={e} indent={indent} stacked />)}</div>
+          <div className="-mt-3">{data.experience.map((e) => <Job key={e.id} data={data} exp={e} indent={indent} stacked />)}</div>
         </Row>
       )}</Sec>
       <Sec k="education">{data.education.length > 0 && (
@@ -344,7 +340,7 @@ export function GridPreview({ data }: { data: ResumeData }) {
           ))}
         </Row>
       )}</Sec>
-      <Sec k="skills">{data.skills.length > 0 && <Row label="Skills"><p className="text-sm whitespace-pre-line">{joinSkills(data, ", ")}</p></Row>}</Sec>
+      <Sec k="skills">{data.skills.length > 0 && <Row label="Skills"><SkillsPreview data={data} template="grid" sep=", " /></Row>}</Sec>
       </Ordered>
       <div className="[&_h3]:hidden">
         {(["projects", "certifications", "achievements", "languages"] as const).map((k) => {
@@ -401,7 +397,7 @@ export function SpotlightPreview({ data }: { data: ResumeData }) {
       <Sec k="experience">{data.experience.length > 0 && (
         <>
           <h3 className={heading}>Experience</h3>
-          {data.experience.map((e) => <Job key={e.id} exp={e} indent={indent} />)}
+          {data.experience.map((e) => <Job key={e.id} data={data} exp={e} indent={indent} />)}
         </>
       )}</Sec>
       <Sec k="education">{data.education.length > 0 && (
@@ -418,11 +414,7 @@ export function SpotlightPreview({ data }: { data: ResumeData }) {
       <Sec k="skills">{data.skills.length > 0 && (
         <>
           <h3 className={heading}>Skills</h3>
-          <div className="flex flex-wrap gap-1.5">
-            {data.skills.map((s) => (
-              <span key={s} className="text-xs border border-seal text-seal rounded-full px-2.5 py-0.5">{s}</span>
-            ))}
-          </div>
+          <SkillsPreview data={data} template="spotlight" sep="  ·  " chipClass="text-xs border border-seal text-seal rounded-full px-2.5 py-0.5" />
         </>
       )}</Sec>
       <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName={heading} only={["projects"]} /></Sec>

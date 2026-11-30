@@ -9,7 +9,7 @@ import { checkAndRecordRateLimit, refundRateLimit } from "@/lib/rate-limit";
 import { FREE_AI_REWRITES } from "@/lib/free-plan";
 
 const Schema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("bullet"), text: z.string().trim().min(3).max(1000), role: z.string().max(200).optional(), market: z.enum(MARKET_IDS).optional() }),
+  z.object({ kind: z.literal("bullet"), text: z.string().trim().min(3).max(1000), role: z.string().max(200).optional(), detail: z.string().max(300).optional(), market: z.enum(MARKET_IDS).optional() }),
   z.object({
     kind: z.literal("summary"),
     role: z.string().max(200).optional(),
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     const d = parsed.data;
     const result =
       d.kind === "bullet"
-        ? await polishBullet({ roughBullet: d.text, role: d.role || "professional", market: d.market })
+        ? await polishBullet({ roughBullet: d.text, role: d.role || "professional", detail: d.detail, market: d.market })
         : await generateSummary({
             experience: d.experience.map((e, i) => ({ ...e, id: String(i) })),
             skills: d.skills,

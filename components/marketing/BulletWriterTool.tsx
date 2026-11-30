@@ -11,6 +11,7 @@ export function BulletWriterTool() {
   const signedIn = status === "authenticated";
   const [role, setRole] = useState("");
   const [text, setText] = useState("");
+  const [detail, setDetail] = useState("");
   const [options, setOptions] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; signup?: boolean; upgrade?: boolean } | null>(null);
@@ -28,12 +29,12 @@ export function BulletWriterTool() {
         ? await fetch("/api/ai/generate-bullets", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ roughBullet: text, role: role || "professional" }),
+            body: JSON.stringify({ roughBullet: text, role: role || "professional", detail: detail.trim() || undefined }),
           })
         : await fetch("/api/ai/guest-rewrite", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ kind: "bullet", text, role: role || undefined }),
+            body: JSON.stringify({ kind: "bullet", text, role: role || undefined, detail: detail.trim() || undefined }),
           });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -63,6 +64,16 @@ export function BulletWriterTool() {
             rows={3}
             className="field-input mt-1"
             placeholder="handled big clients, increased sales a lot last year"
+          />
+        </label>
+        <label className="block">
+          <span className="text-sm font-bold text-slate">What changed because of it? (optional)</span>
+          <input
+            value={detail}
+            maxLength={300}
+            onChange={(e) => setDetail(e.target.value)}
+            className="field-input mt-1"
+            placeholder="A number, a time saved, a person who noticed"
           />
         </label>
       </div>

@@ -15,6 +15,7 @@ import { publicMessage } from "@/lib/public-error";
 const Schema = z.object({
   roughBullet: z.string().min(3).max(1000),
   role: z.string().min(1).max(200),
+  detail: z.string().max(300).optional(),
   targetJobDescription: z.string().max(5000).optional(),
   market: z.enum(MARKET_IDS).optional(),
 });

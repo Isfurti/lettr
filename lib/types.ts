@@ -85,6 +85,8 @@ export type ResumeCustomization = {
   showPhoto?: boolean; // whether to actually display the photo, even if uploaded
   showDividers?: boolean; // section rule lines - defaults to true (current look)
   indentBullets?: boolean; // indent bullet text under the role - defaults to true (current look)
+  accentCompany?: boolean; // company names in the accent colour - defaults to true
+  skillChips?: boolean; // skills as chips - defaults to the template's own look (see lib/customization.ts)
   // Layout controls (see lib/layout.ts)
   pageSize?: "A4" | "LETTER"; // PDF and Word page size - defaults to A4
   scale?: number; // text and spacing size, 0.75-1.1 - set by Spacing or "Fit to one page"
