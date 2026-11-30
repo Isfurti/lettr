@@ -9,9 +9,7 @@ Rule that does not change: **human never means invented.** `lib/ai-honesty.ts` s
 ## Part A. The words
 
 1. **Ask for one real detail before rewriting.** In the bullet polish box, one optional prompt under the rough point: "What changed because of it? A number, a time saved, a person who noticed." The answer is added to the facts the AI may use. Skipped = today's behaviour with `[X]` blanks.
-2. **Stock-phrase check (code, no AI cost).** New `lib/stock-phrases.ts`: a list of phrases that make a resume sound machine-written ("spearheaded", "leveraged", "results-driven", "dynamic", "cross-functional initiatives", "drive stakeholder alignment", "proven track record", "passionate about"). Used in two places:
-   - AI options containing one are dropped or re-asked once, same pattern as `guardRewrites`.
-   - A new advice-only check in the ATS analyst, weight 0, so it never lowers the score. It names the phrase and offers a plainer way to say it, with a "when it's true" hint, like the weak-verb check.
+2. **Stock-phrase filter (code, no AI cost).** New `lib/stock-phrases.ts`: a list of phrases that make a resume sound machine-written ("spearheaded", "leveraged", "results-driven", "dynamic", "cross-functional initiatives", "drive stakeholder alignment", "proven track record", "passionate about"). Used in one place only: AI options containing one are dropped or re-asked once, same pattern as `guardRewrites`. Decided 30 Nov: **no advice or warning about these phrases is shown anywhere** (not in the free checker, not in the builder, not in the ATS analyst). Users never see this check; they just get plainer options.
 3. **Variety in the prompt.** The three options must open with different verbs and differ in length. No two bullets in one role may open with the same word (rule-based check already exists for repeated "managed"/"handled"; extend to any repeat).
 4. **Summary.** Same checks apply to the AI summary options (`generateSummary`): no stock phrases, one concrete fact from the person's own history.
 5. **Not doing:** a "humaniser" that rewrites text to dodge AI detectors. It would be dishonest marketing and unreliable.
@@ -34,16 +32,15 @@ All of this uses the existing accent colour setting (`accentColor`). Nothing new
 
 ## Order of work
 
-1. Part A items 2 and 3 (pure code, tested, no cost).
+1. Part A items 2 and 3 (pure code, tested, no cost). The ATS analyst is not touched.
 2. Part A item 1 (small UI change in the bullet box).
 3. Part B items 3, 2, 1, in that order.
 4. Part B item 4, then the Part C content.
 
 ## Tests
 
-Stock-phrase detection and replacement hints, repeated-opener check, honesty guard still passes on every new option, analyst check never changes the score. Visual check of each template at three content lengths.
+Stock-phrase detection, repeated-opener check, honesty guard still passes on every new option, analyst output unchanged. Visual check of each template at three content lengths.
 
 ## Open questions
 
 - Chips: on by default for modern templates, or an on/off switch?
-- Should the stock-phrase advice also appear in the free resume checker, or only inside the builder?
