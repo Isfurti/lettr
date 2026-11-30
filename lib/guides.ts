@@ -717,7 +717,7 @@ export const GUIDES: Guide[] = [
     slug: "how-to-write-llb-in-resume",
     title: "How to write LLB in a resume (with examples)",
     description:
-      "The right way to write LLB, B.A. LL.B. or B.Com LL.B. on your resume: spelling, where it goes, how to show a degree you're still studying, bar enrolment and applying abroad.",
+      "Write LL.B. or LLB, both are correct. Five-year degrees go as B.A. LL.B., BBA LL.B. or B.Com LL.B. Examples to copy, and how to show one you're still studying.",
     published: "2026-11-14",
     readMinutes: 4,
     intro:
@@ -1022,7 +1022,7 @@ export const GUIDES: Guide[] = [
     slug: "resume-for-1-2-years-experience",
     title: "Resume for 1–2 years of experience: format and examples",
     description:
-      "How to write a resume with one or two years of experience: what goes first, how to turn your first job into strong bullets, and what to cut from your fresher resume.",
+      "With 1–2 years of experience, lead with your job, keep education short and show results from your real work. What to cut from your fresher resume, with examples.",
     published: "2026-11-22",
     readMinutes: 3,
     intro:
@@ -1536,7 +1536,7 @@ export const GUIDES: Guide[] = [
     slug: "resignation-letter-for-one-month-notice",
     title: "Resignation letter for a one-month notice period (with sample)",
     description:
-      "How to write a resignation letter when your notice period is one month: counting the last working day, a sample letter and how to hand over.",
+      "A one-month notice letter states the date you resign and the last working day that follows. A sample letter, how to count the date and how to hand over.",
     published: "2026-11-27",
     readMinutes: 3,
     intro:
@@ -1588,7 +1588,7 @@ export const GUIDES: Guide[] = [
     slug: "resignation-letter-immediate-effect",
     title: "Resignation letter with immediate effect: when and how to write it",
     description:
-      "How to write a resignation letter with immediate effect: what it means, why you should check your contract first, a sample and a polite way to ask.",
+      "Immediate effect means leaving without serving notice, and the company may not accept it. Check your contract first. A sample letter and a polite way to ask.",
     published: "2026-11-27",
     readMinutes: 3,
     intro:
@@ -1639,7 +1639,7 @@ export const GUIDES: Guide[] = [
     slug: "resignation-letter-for-better-offer",
     title: "Resignation letter when you have a better job offer",
     description:
-      "How to resign politely when you have a new job: what to say about the reason, a short sample and how to handle a counter-offer.",
+      "You don't need to mention the new job or salary. Keep it short, thankful and professional: a sample letter and how to handle a counter-offer.",
     published: "2026-11-27",
     readMinutes: 3,
     intro:
@@ -1690,7 +1690,7 @@ export const GUIDES: Guide[] = [
     slug: "resignation-letter-for-health-or-family-reasons",
     title: "Resignation letter for health or family reasons (with sample)",
     description:
-      "How to write a resignation letter for health or family reasons: how much to share, a respectful sample and what to ask HR about final dues.",
+      "You don't have to share details: one short, honest line is enough. A respectful sample letter and what to ask HR about handover and final dues.",
     published: "2026-11-27",
     readMinutes: 3,
     intro:
@@ -1742,7 +1742,7 @@ export const GUIDES: Guide[] = [
     slug: "synonyms-for-managed-on-a-resume",
     title: "Synonyms for \u201cmanaged\u201d on a resume (with examples)",
     description:
-      "Stronger words to use instead of \u201cmanaged\u201d on a resume, with before and after examples. Use only words that are true for your work.",
+      "\u201cManaged\u201d says little. Stronger words that show how you managed and what changed, with before and after examples. Use only words that are true for your work.",
     published: "2026-11-27",
     readMinutes: 3,
     intro:
