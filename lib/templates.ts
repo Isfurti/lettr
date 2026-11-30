@@ -34,6 +34,10 @@ export const TEMPLATE_IDS = [
   "fresher",
   "grid",
   "spotlight",
+  "highlights",
+  "rail",
+  "portrait",
+  "hairline",
 ] as const;
 
 export type TemplateId = (typeof TEMPLATE_IDS)[number];

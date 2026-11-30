@@ -8,7 +8,7 @@ import type { Style } from "@react-pdf/types";
 import { customItemDates, customSections, extraSections, type ResumeData } from "@/lib/types";
 import { pdfFonts } from "@/lib/pdf-fonts";
 import { resolveAccent, darkenHex, softenHex, readableAccent, accentCompanyOn } from "@/lib/customization";
-import { RibbonPdf, SplitPdf, ScholarPdf, FresherPdf, GridPdf, SpotlightPdf } from "@/components/templates/NewPdfs";
+import { RibbonPdf, SplitPdf, ScholarPdf, FresherPdf, GridPdf, SpotlightPdf, HighlightsPdf, RailPdf, PortraitPdf, HairlinePdf } from "@/components/templates/NewPdfs";
 import { contactParts } from "@/lib/contact";
 import { SkillsPdf } from "@/components/templates/SkillsPdf";
 import { projectBullets } from "@/lib/resume-sections";
@@ -98,6 +98,14 @@ function TemplatePdf({ resume, template }: { resume: ResumeData; template: strin
       return <GridPdf resume={resume} seal={seal} sealSoft={sealSoft} />;
     case "spotlight":
       return <SpotlightPdf resume={resume} seal={seal} sealSoft={sealSoft} />;
+    case "highlights":
+      return <HighlightsPdf resume={resume} seal={seal} sealSoft={sealSoft} />;
+    case "rail":
+      return <RailPdf resume={resume} seal={seal} sealSoft={sealSoft} />;
+    case "portrait":
+      return <PortraitPdf resume={resume} seal={seal} sealSoft={sealSoft} />;
+    case "hairline":
+      return <HairlinePdf resume={resume} seal={seal} sealSoft={sealSoft} />;
     default:
       return <ClassicPdf resume={resume} seal={seal} dense={template === "compact"} />;
   }

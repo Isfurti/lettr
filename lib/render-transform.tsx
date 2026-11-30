@@ -4,7 +4,7 @@ import type { PageSize, PhotoShape } from "./layout";
 
 /**
  * Applies the Design panel's shared settings to a template after it is
- * built, so all 16 templates get them without each one being rewritten:
+ * built, so all 20 templates get them without each one being rewritten:
  *
  * - PDF: scales every size (text, margins, padding, gaps, widths) for
  *   Spacing / "Fit to one page", sets the page size, the photo shape, and

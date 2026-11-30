@@ -1,6 +1,6 @@
 import type { TemplateId } from "./templates";
 
-/** Names, one-line descriptions and tags for the 16 templates, shared by the gallery, category pages and example pages. */
+/** Names, one-line descriptions and tags for the 20 templates, shared by the gallery, category pages and example pages. */
 // Typed as Record<TemplateId, ...> rather than a plain array - if a new
 // template is ever added to TEMPLATE_IDS without adding its metadata here
 // (or vice versa), this is a compile error, not a silent runtime gap. This
@@ -22,6 +22,10 @@ export const TEMPLATE_META: Record<TemplateId, { name: string; description: stri
   scholar: { name: "The Scholar", description: "Centred and calm, with education first. Made for academic and research roles.", tags: ["Academic", "Traditional"] },
   fresher: { name: "The Fresher", description: "Education, projects and skills come first, so students and freshers lead with their strengths.", tags: ["Students", "Campus placements"] },
   grid: { name: "The Grid", description: "Section names in a neat left column with your content beside them. Clean and structured.", tags: ["Structured", "Modern"] },
+  highlights: { name: "The Highlights", description: "Name across the top, your story on the left, achievements and skills in a narrow ruled column.", tags: ["Two-column", "Achievements"] },
+  rail: { name: "The Rail", description: "A light tinted rail for contact, skills and education; your name and story fill the page beside it.", tags: ["Two-column", "Prints well"] },
+  portrait: { name: "The Portrait", description: "A colour band with your photo or initials, then details on the left and your story on the right.", tags: ["Two-column", "Photo"] },
+  hairline: { name: "The Hairline", description: "A centred name and two plain columns split by one thin line. No tint, easy on the printer.", tags: ["Two-column", "Plain"] },
   spotlight: { name: "The Spotlight", description: "A tinted header card with your initials and your summary called out up top.", tags: ["Visual", "Personal brand"] },
 };
 

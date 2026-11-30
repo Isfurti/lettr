@@ -36,7 +36,7 @@ describe("template categories", () => {
     expect(templatesIn(getCategory("two-column")!).every((id) => atsLevel(id) === "two-column")).toBe(true);
     expect(templatesIn(getCategory("modern")!).every((id) => STYLE_OF[id] === "Modern")).toBe(true);
     expect(templatesIn(getCategory("free")!).every((id) => isTemplateFree(id))).toBe(true);
-    // One-column and two-column split the 16 templates exactly.
+    // One-column and two-column split the 20 templates exactly.
     expect(templatesIn(getCategory("one-column")!).length + templatesIn(getCategory("two-column")!).length).toBe(TEMPLATE_IDS.length);
   });
   it("publishes only categories with two or more templates", () => {
@@ -53,7 +53,7 @@ describe("template categories", () => {
 });
 
 describe("example template switcher", () => {
-  it("offers all 16 templates, starting on the example's own and showing its ATS note", () => {
+  it("offers all 20 templates, starting on the example's own and showing its ATS note", () => {
     const html = renderToStaticMarkup(
       <ExampleStageProvider initial="classic">
         <ExampleShot data={SAMPLE_RESUME} initial="classic" />

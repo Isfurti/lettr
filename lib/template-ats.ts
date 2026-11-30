@@ -1,7 +1,7 @@
 import type { TemplateId } from "./templates";
 
 /** Templates whose two-column layouts some older systems read out of order. */
-export const TWO_COLUMN = new Set<string>(["sidebar", "split"]);
+export const TWO_COLUMN = new Set<string>(["sidebar", "split", "highlights", "rail", "portrait", "hairline"]);
 /** Templates with a label column or unusual section names. */
 export const SOFT_LAYOUT = new Set<string>(["grid", "technical"]);
 
@@ -39,11 +39,15 @@ export const STYLE_OF: Record<TemplateId, TemplateStyle> = {
   ribbon: "Creative",
   split: "Creative",
   spotlight: "Creative",
+  highlights: "Modern",
+  rail: "Modern",
+  portrait: "Creative",
+  hairline: "Traditional",
 };
 
 /**
  * Templates with no place for a photo. Every other template draws the photo when "show photo" is on:
- * tests/template-reach.test.tsx renders all 16 to check this, so the gallery cannot drift from the code.
+ * tests/template-reach.test.tsx renders all 20 to check this, so the gallery cannot drift from the code.
  */
 export const NO_PHOTO = new Set<string>(["scholar"]);
 

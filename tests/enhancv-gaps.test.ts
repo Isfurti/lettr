@@ -22,14 +22,14 @@ describe("template ATS badge and filters", () => {
   });
   it("never calls a two-column template ATS-safe", () => {
     expect(ATS_BADGE[atsLevel("sidebar")].label).not.toBe("ATS-safe");
-    expect(ATS_BADGE[atsLevel("split")].label).not.toBe("ATS-safe");
+    for (const id of ["split", "highlights", "rail", "portrait", "hairline"]) expect(ATS_BADGE[atsLevel(id)].label).not.toBe("ATS-safe");
     expect(ATS_BADGE[atsLevel("classic")].label).toBe("ATS-safe");
   });
   it("filters by layout, style and free", () => {
-    expect(filterTemplates(all, { layout: "two", style: "all", freeOnly: false }).map((t) => t.id).sort()).toEqual(["sidebar", "split"]);
-    expect(filterTemplates(all, { layout: "one", style: "all", freeOnly: false })).toHaveLength(TEMPLATE_IDS.length - 2);
+    expect(filterTemplates(all, { layout: "two", style: "all", freeOnly: false }).map((t) => t.id).sort()).toEqual(["highlights", "hairline", "portrait", "rail", "sidebar", "split"].sort());
+    expect(filterTemplates(all, { layout: "one", style: "all", freeOnly: false })).toHaveLength(TEMPLATE_IDS.length - 6);
     expect(filterTemplates(all, { layout: "all", style: "all", freeOnly: true }).map((t) => t.id).sort()).toEqual(["classic", "modern"]);
-    expect(filterTemplates(all, { layout: "two", style: "Traditional", freeOnly: false })).toEqual([]);
+    expect(filterTemplates(all, { layout: "two", style: "Traditional", freeOnly: false }).map((t) => t.id)).toEqual(["hairline"]);
     expect(filterTemplates(all, { layout: "all", style: "all", freeOnly: false })).toHaveLength(TEMPLATE_IDS.length);
   });
 });

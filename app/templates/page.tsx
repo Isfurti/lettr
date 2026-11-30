@@ -18,12 +18,12 @@ import type { Plan } from "@/lib/limits";
 export const metadata: Metadata = {
   title: "ATS-Friendly Resume & CV Templates | Lettr",
   description:
-    "16 ATS-friendly resume and CV templates, from classic to modern. Choose A4 or US Letter, customise colours and fonts, then download as PDF or Word.",
+    "20 resume and CV templates, one-column and two-column, from classic to modern. Choose A4 or US Letter, customise colours and fonts, then download as PDF or Word.",
   alternates: { canonical: "/templates" },
   openGraph: {
     images: [OG_IMAGE],
     title: "ATS-Friendly Resume & CV Templates | Lettr",
-    description: "16 ATS-friendly resume and CV templates. A4 or US Letter, PDF or Word.",
+    description: "20 resume and CV templates, one-column and two-column. A4 or US Letter, PDF or Word.",
     url: "/templates",
   },
 };

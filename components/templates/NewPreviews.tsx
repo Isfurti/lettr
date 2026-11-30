@@ -426,3 +426,216 @@ export function SpotlightPreview({ data }: { data: ResumeData }) {
     </div>
   );
 }
+
+// ---------- Four more two-column templates: Highlights, Rail, Portrait, Hairline ----------
+// Same section order, photo, accent and company-name rules as the others. PDF twins are in NewPdfs.tsx.
+
+const SHEET = "paper-sheet rounded-sm mx-auto max-w-[var(--sheet-max,42rem)] overflow-hidden";
+const mainHead = (showDividers: boolean) =>
+  `text-xs uppercase tracking-widest font-bold text-seal mt-5 mb-1 ${showDividers ? "pb-1 border-b border-rule" : ""}`;
+const sideHead = "text-[10px] uppercase tracking-widest font-bold text-seal mt-5 mb-1.5";
+
+function SummaryBlock({ data, h }: { data: ResumeData; h: string }) {
+  if (!data.summary) return null;
+  return (
+    <>
+      <h3 className={h}>Summary</h3>
+      <p className="text-sm leading-relaxed"><Rich t={data.summary} /></p>
+    </>
+  );
+}
+
+function ExperienceBlock({ data, h, indent, stacked = false }: { data: ResumeData; h: string; indent: boolean; stacked?: boolean }) {
+  if (data.experience.length === 0) return null;
+  return (
+    <>
+      <h3 className={h}>Experience</h3>
+      {data.experience.map((e) => <Job key={e.id} data={data} exp={e} indent={indent} stacked={stacked} />)}
+    </>
+  );
+}
+
+function SideSkills({ data, h }: { data: ResumeData; h: string }) {
+  if (data.skills.length === 0) return null;
+  return (
+    <>
+      <h3 className={h}>Skills</h3>
+      <ul className="space-y-0.5 text-xs">
+        {data.skills.map((s) => <li key={s}>{s}</li>)}
+      </ul>
+    </>
+  );
+}
+
+function SideEducation({ data, h }: { data: ResumeData; h: string }) {
+  if (data.education.length === 0) return null;
+  return (
+    <>
+      <h3 className={h}>Education</h3>
+      {data.education.map((e) => (
+        <div key={e.id} className="text-xs mb-2">
+          <p className="font-semibold">{e.degree}</p>
+          <p className="text-ink-soft">{e.school}</p>
+          <p className="text-ink-soft text-[10px]">{e.startDate} – {e.endDate}</p>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function SideExtras({ data, h, only }: { data: ResumeData; h: string; only: ("projects" | "certifications" | "achievements" | "languages" | "custom")[] }) {
+  return (
+    <div className="text-xs [&_p]:text-xs [&_li]:text-xs">
+      <ExtraSectionsPreview data={data} headingClassName={h} only={only} />
+    </div>
+  );
+}
+
+function Photo({ photo, size = "w-16 h-16" }: { photo?: string; size?: string }) {
+  return photo ? <img src={photo} alt="" className={`${size} rounded-full object-cover shrink-0`} /> : null;
+}
+
+// Highlights: name across the top; wide story column on the left; achievements, skills and education on the right.
+export function HighlightsPreview({ data }: { data: ResumeData }) {
+  const { indent, photo, showDividers } = flags(data);
+  const main = mainHead(showDividers);
+  return (
+    <div className={`${SHEET} p-8`} style={{ fontFamily: "var(--font-sans)" }}>
+      <div className="flex items-center gap-4 pb-4 border-b-2 border-seal">
+        <Photo photo={photo} />
+        <div>
+          <h2 className="font-display font-bold text-3xl leading-tight">{data.contact.fullName || "Your Name"}</h2>
+          <p className="text-xs text-ink-soft mt-1">{contactItems(data).join("  •  ")}</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-[1.9fr_1fr] gap-6">
+        <div>
+          <Ordered c={data.customization}>
+            <Sec k="summary"><SummaryBlock data={data} h={main} /></Sec>
+            <Sec k="experience"><ExperienceBlock data={data} h={main} indent={indent} /></Sec>
+            <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName={main} only={["projects"]} /></Sec>
+            <Sec k="custom"><ExtraSectionsPreview data={data} headingClassName={main} only={["custom"]} /></Sec>
+          </Ordered>
+        </div>
+        <div className="border-l border-rule pl-5">
+          <Ordered c={data.customization}>
+            <Sec k="achievements"><SideExtras data={data} h={sideHead} only={["achievements"]} /></Sec>
+            <Sec k="skills"><SideSkills data={data} h={sideHead} /></Sec>
+            <Sec k="education"><SideEducation data={data} h={sideHead} /></Sec>
+            <Sec k="certifications"><SideExtras data={data} h={sideHead} only={["certifications"]} /></Sec>
+            <Sec k="languages"><SideExtras data={data} h={sideHead} only={["languages"]} /></Sec>
+          </Ordered>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Rail: a narrow tinted rail on the left holds the details; the name and story fill the right.
+export function RailPreview({ data }: { data: ResumeData }) {
+  const { indent, photo, showDividers } = flags(data);
+  const main = mainHead(showDividers);
+  return (
+    <div className={`${SHEET} grid grid-cols-[1fr_2.2fr]`} style={{ fontFamily: "var(--font-sans)" }}>
+      <div className="bg-seal-soft px-5 py-8">
+        <Photo photo={photo} size="w-20 h-20" />
+        <h3 className={`${sideHead} ${photo ? "" : "!mt-0"}`}>Contact</h3>
+        <div className="space-y-0.5 text-xs break-words">
+          {contactItems(data).map((c) => <p key={c}>{c}</p>)}
+        </div>
+        <Ordered c={data.customization}>
+          <Sec k="skills"><SideSkills data={data} h={sideHead} /></Sec>
+          <Sec k="education"><SideEducation data={data} h={sideHead} /></Sec>
+          <Sec k="certifications"><SideExtras data={data} h={sideHead} only={["certifications"]} /></Sec>
+          <Sec k="languages"><SideExtras data={data} h={sideHead} only={["languages"]} /></Sec>
+        </Ordered>
+      </div>
+      <div className="px-7 pt-8 pb-8">
+        <h2 className="font-display font-bold text-3xl leading-tight">{data.contact.fullName || "Your Name"}</h2>
+        <Ordered c={data.customization}>
+          <Sec k="summary"><SummaryBlock data={data} h={main} /></Sec>
+          <Sec k="experience"><ExperienceBlock data={data} h={main} indent={indent} stacked /></Sec>
+          <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName={main} only={["projects"]} /></Sec>
+          <Sec k="achievements"><ExtraSectionsPreview data={data} headingClassName={main} only={["achievements"]} /></Sec>
+          <Sec k="custom"><ExtraSectionsPreview data={data} headingClassName={main} only={["custom"]} /></Sec>
+        </Ordered>
+      </div>
+    </div>
+  );
+}
+
+// Portrait: an accent band with the photo (or initials) and name; details in a light left column, story on the right.
+export function PortraitPreview({ data }: { data: ResumeData }) {
+  const { indent, photo, showDividers } = flags(data);
+  const main = mainHead(showDividers);
+  return (
+    <div className={SHEET} style={{ fontFamily: "var(--font-sans)" }}>
+      <div className="bg-seal text-white px-8 py-6 flex items-center gap-5">
+        {photo ? (
+          <Photo photo={photo} size="w-20 h-20" />
+        ) : (
+          <span aria-hidden="true" className="w-20 h-20 rounded-full bg-white/20 font-display font-bold text-2xl flex items-center justify-center shrink-0">
+            {initials(data.contact.fullName)}
+          </span>
+        )}
+        <div>
+          <h2 className="font-display font-bold text-3xl leading-tight">{data.contact.fullName || "Your Name"}</h2>
+          <p className="text-xs opacity-90 mt-1">{contactItems(data).join("  •  ")}</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-[1fr_2fr]">
+        <div className="bg-seal-soft px-5 pb-8">
+          <Ordered c={data.customization}>
+            <Sec k="skills"><SideSkills data={data} h={sideHead} /></Sec>
+            <Sec k="education"><SideEducation data={data} h={sideHead} /></Sec>
+            <Sec k="certifications"><SideExtras data={data} h={sideHead} only={["certifications"]} /></Sec>
+            <Sec k="languages"><SideExtras data={data} h={sideHead} only={["languages"]} /></Sec>
+          </Ordered>
+        </div>
+        <div className="px-7 pb-8">
+          <Ordered c={data.customization}>
+            <Sec k="summary"><SummaryBlock data={data} h={main} /></Sec>
+            <Sec k="experience"><ExperienceBlock data={data} h={main} indent={indent} stacked /></Sec>
+            <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName={main} only={["projects"]} /></Sec>
+            <Sec k="achievements"><ExtraSectionsPreview data={data} headingClassName={main} only={["achievements"]} /></Sec>
+            <Sec k="custom"><ExtraSectionsPreview data={data} headingClassName={main} only={["custom"]} /></Sec>
+          </Ordered>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Hairline: centred name, then two plain columns split by a thin vertical line. No tint.
+export function HairlinePreview({ data }: { data: ResumeData }) {
+  const { indent, photo, showDividers } = flags(data);
+  const main = mainHead(showDividers);
+  return (
+    <div className={`${SHEET} p-8`} style={{ fontFamily: "var(--font-sans)" }}>
+      <div className="text-center pb-4 border-b border-rule">
+        {photo && <div className="flex justify-center mb-2"><Photo photo={photo} /></div>}
+        <h2 className="font-display font-bold text-3xl leading-tight">{data.contact.fullName || "Your Name"}</h2>
+        <p className="text-xs text-ink-soft mt-1">{contactItems(data).join("  •  ")}</p>
+      </div>
+      <div className="grid grid-cols-[1.6fr_1fr]">
+        <div className="pr-6 border-r border-rule">
+          <Ordered c={data.customization}>
+            <Sec k="summary"><SummaryBlock data={data} h={main} /></Sec>
+            <Sec k="experience"><ExperienceBlock data={data} h={main} indent={indent} stacked /></Sec>
+            <Sec k="projects"><ExtraSectionsPreview data={data} headingClassName={main} only={["projects"]} /></Sec>
+            <Sec k="custom"><ExtraSectionsPreview data={data} headingClassName={main} only={["custom"]} /></Sec>
+          </Ordered>
+        </div>
+        <div className="pl-6">
+          <Ordered c={data.customization}>
+            <Sec k="skills"><SideSkills data={data} h={sideHead} /></Sec>
+            <Sec k="education"><SideEducation data={data} h={sideHead} /></Sec>
+            <Sec k="achievements"><SideExtras data={data} h={sideHead} only={["achievements"]} /></Sec>
+            <Sec k="certifications"><SideExtras data={data} h={sideHead} only={["certifications"]} /></Sec>
+            <Sec k="languages"><SideExtras data={data} h={sideHead} only={["languages"]} /></Sec>
+          </Ordered>
+        </div>
+      </div>
+    </div>
+  );
+}

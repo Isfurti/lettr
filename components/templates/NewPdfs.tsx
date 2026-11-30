@@ -1,5 +1,6 @@
 import { Ordered, Sec } from "@/components/templates/Ordered";
 import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
+import type { Style } from "@react-pdf/types";
 import type { ResumeData, ExperienceEntry } from "@/lib/types";
 import { customSections, extraSections } from "@/lib/types";
 import { pdfFonts } from "@/lib/pdf-fonts";
@@ -533,6 +534,240 @@ export function SpotlightPdf({ resume, seal, sealSoft }: { resume: ResumeData } 
         <Sec k="languages"><ExtraSectionsPdf resume={resume} titleStyle={s.title} only={["languages"]} /></Sec>
         <Sec k="custom"><ExtraSectionsPdf resume={resume} titleStyle={s.title} only={["custom"]} /></Sec>
         </Ordered>
+      </Page>
+    </Document>
+  );
+}
+
+// ---------- Four more two-column templates: Highlights, Rail, Portrait, Hairline ----------
+// Mirror HighlightsPreview, RailPreview, PortraitPreview and HairlinePreview in NewPreviews.tsx.
+
+function pdfTitles(seal: string, showDividers: boolean) {
+  return StyleSheet.create({
+    main: {
+      fontSize: 9,
+      fontWeight: 700,
+      textTransform: "uppercase",
+      letterSpacing: 1.2,
+      color: seal,
+      marginTop: 12,
+      marginBottom: 3,
+      paddingBottom: 2,
+      ...(showDividers ? { borderBottom: `1 solid ${RULE}` } : {}),
+    },
+    side: { fontSize: 8, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.2, color: seal, marginTop: 12, marginBottom: 4 },
+    small: { fontSize: 8.5, marginBottom: 2, lineHeight: 1.3 },
+  });
+}
+
+function SummaryPdf({ resume, style }: { resume: ResumeData; style: Style }) {
+  if (!resume.summary) return null;
+  return (
+    <>
+      <Text style={style}>Summary</Text>
+      <Text style={{ lineHeight: 1.4, fontSize: 9.5 }}>{resume.summary}</Text>
+    </>
+  );
+}
+
+function ExperiencePdf({ resume, style, indent, seal, stacked }: { resume: ResumeData; style: Style; indent: boolean; seal: string; stacked?: boolean }) {
+  if (resume.experience.length === 0) return null;
+  return (
+    <>
+      <Text style={style}>Experience</Text>
+      <Jobs resume={resume} indent={indent} stacked={stacked} seal={seal} />
+    </>
+  );
+}
+
+function SideSkillsPdf({ resume, title, small }: { resume: ResumeData; title: Style; small: Style }) {
+  if (resume.skills.length === 0) return null;
+  return (
+    <>
+      <Text style={title}>Skills</Text>
+      {resume.skills.map((k) => (
+        <Text key={k} style={small}>{k}</Text>
+      ))}
+    </>
+  );
+}
+
+function SideEducationPdf({ resume, title }: { resume: ResumeData; title: Style }) {
+  if (resume.education.length === 0) return null;
+  return (
+    <>
+      <Text style={title}>Education</Text>
+      {resume.education.map((e) => (
+        <View key={e.id} wrap={false} style={{ marginBottom: 5 }}>
+          <Text style={{ fontSize: 8.5, fontWeight: 700 }}>{e.degree}</Text>
+          <Text style={{ fontSize: 8.5, color: MUTED }}>{e.school}</Text>
+          <Text style={{ fontSize: 7.5, color: MUTED }}>{e.startDate} – {e.endDate}</Text>
+        </View>
+      ))}
+    </>
+  );
+}
+
+const PhotoPdf = ({ photo, size = 50 }: { photo?: string; size?: number }) =>
+  photo ? <Image src={photo} style={{ width: size, height: size, borderRadius: size / 2 }} /> : null;
+
+// Highlights: name across the top, wide story column left, narrow ruled column right.
+export function HighlightsPdf({ resume, seal }: { resume: ResumeData } & Colors) {
+  const { f } = base(resume);
+  const { indent, photo, showDividers } = flags(resume);
+  const t = pdfTitles(seal, showDividers);
+  return (
+    <Document>
+      <Page size="LETTER" style={{ fontSize: 10, fontFamily: f.body, color: INK, paddingVertical: 30, paddingHorizontal: 32 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 10, borderBottom: `2 solid ${seal}` }}>
+          <PhotoPdf photo={photo} />
+          <View style={{ flexGrow: 1, flexShrink: 1 }}>
+            <Text style={{ fontFamily: f.display, fontSize: 22, fontWeight: 700 }}>{resume.contact.fullName || "Your Name"}</Text>
+            <Text style={{ fontSize: 8.5, color: MUTED, marginTop: 3 }}>{contactItems(resume).join("  •  ")}</Text>
+          </View>
+        </View>
+        <View style={{ flexDirection: "row", gap: 16 }}>
+          <View style={{ width: "65%" }}>
+            <Ordered c={resume.customization}>
+              <Sec k="summary"><SummaryPdf resume={resume} style={t.main} /></Sec>
+              <Sec k="experience"><ExperiencePdf resume={resume} style={t.main} indent={indent} seal={seal} /></Sec>
+              <Sec k="projects"><ExtraSectionsPdf resume={resume} titleStyle={t.main} only={["projects"]} /></Sec>
+              <Sec k="custom"><ExtraSectionsPdf resume={resume} titleStyle={t.main} only={["custom"]} /></Sec>
+            </Ordered>
+          </View>
+          <View style={{ width: "35%", paddingLeft: 12, borderLeft: `0.75 solid ${RULE}` }}>
+            <Ordered c={resume.customization}>
+              <Sec k="achievements"><ExtraSectionsPdf resume={resume} titleStyle={t.side} only={["achievements"]} /></Sec>
+              <Sec k="skills"><SideSkillsPdf resume={resume} title={t.side} small={t.small} /></Sec>
+              <Sec k="education"><SideEducationPdf resume={resume} title={t.side} /></Sec>
+              <Sec k="certifications"><ExtraSectionsPdf resume={resume} titleStyle={t.side} only={["certifications"]} /></Sec>
+              <Sec k="languages"><ExtraSectionsPdf resume={resume} titleStyle={t.side} only={["languages"]} /></Sec>
+            </Ordered>
+          </View>
+        </View>
+      </Page>
+    </Document>
+  );
+}
+
+// Rail: tinted rail on the left, drawn on every page; name and story on the right.
+export function RailPdf({ resume, seal, sealSoft }: { resume: ResumeData } & Colors) {
+  const { f } = base(resume);
+  const { indent, photo, showDividers } = flags(resume);
+  const t = pdfTitles(seal, showDividers);
+  return (
+    <Document>
+      <Page size="LETTER" style={{ fontSize: 10, fontFamily: f.body, color: INK, paddingVertical: 30 }}>
+        <View fixed style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "31%", backgroundColor: sealSoft }} />
+        <View style={{ flexDirection: "row" }}>
+          <View style={{ width: "31%", paddingHorizontal: 16 }}>
+            <PhotoPdf photo={photo} size={60} />
+            <Text style={[t.side, photo ? {} : { marginTop: 0 }]}>Contact</Text>
+            {contactItems(resume).map((c) => (
+              <Text key={c} style={t.small}>{c}</Text>
+            ))}
+            <Ordered c={resume.customization}>
+              <Sec k="skills"><SideSkillsPdf resume={resume} title={t.side} small={t.small} /></Sec>
+              <Sec k="education"><SideEducationPdf resume={resume} title={t.side} /></Sec>
+              <Sec k="certifications"><ExtraSectionsPdf resume={resume} titleStyle={t.side} only={["certifications"]} /></Sec>
+              <Sec k="languages"><ExtraSectionsPdf resume={resume} titleStyle={t.side} only={["languages"]} /></Sec>
+            </Ordered>
+          </View>
+          <View style={{ width: "69%", paddingHorizontal: 24 }}>
+            <Text style={{ fontFamily: f.display, fontSize: 22, fontWeight: 700 }}>{resume.contact.fullName || "Your Name"}</Text>
+            <Ordered c={resume.customization}>
+              <Sec k="summary"><SummaryPdf resume={resume} style={t.main} /></Sec>
+              <Sec k="experience"><ExperiencePdf resume={resume} style={t.main} indent={indent} seal={seal} stacked /></Sec>
+              <Sec k="projects"><ExtraSectionsPdf resume={resume} titleStyle={t.main} only={["projects"]} /></Sec>
+              <Sec k="achievements"><ExtraSectionsPdf resume={resume} titleStyle={t.main} only={["achievements"]} /></Sec>
+              <Sec k="custom"><ExtraSectionsPdf resume={resume} titleStyle={t.main} only={["custom"]} /></Sec>
+            </Ordered>
+          </View>
+        </View>
+      </Page>
+    </Document>
+  );
+}
+
+// Portrait: accent band with photo or initials; light left column, story right.
+export function PortraitPdf({ resume, seal, sealSoft }: { resume: ResumeData } & Colors) {
+  const { f } = base(resume);
+  const { indent, photo, showDividers } = flags(resume);
+  const t = pdfTitles(seal, showDividers);
+  return (
+    <Document>
+      <Page size="LETTER" style={{ fontSize: 10, fontFamily: f.body, color: INK, paddingBottom: 28 }}>
+        <View fixed style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "31%", backgroundColor: sealSoft }} />
+        <View style={{ backgroundColor: seal, color: "#ffffff", flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 32, paddingVertical: 20 }}>
+          {photo ? (
+            <PhotoPdf photo={photo} size={60} />
+          ) : (
+            <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ fontFamily: f.display, fontSize: 20, fontWeight: 700, color: "#ffffff" }}>{initials(resume.contact.fullName)}</Text>
+            </View>
+          )}
+          <View style={{ flexGrow: 1, flexShrink: 1 }}>
+            <Text style={{ fontFamily: f.display, fontSize: 22, fontWeight: 700, color: "#ffffff" }}>{resume.contact.fullName || "Your Name"}</Text>
+            <Text style={{ fontSize: 8.5, color: "#ffffff", marginTop: 3 }}>{contactItems(resume).join("  •  ")}</Text>
+          </View>
+        </View>
+        <View fixed render={({ pageNumber }) => (pageNumber > 1 ? <View style={{ height: 26 }} /> : null)} />
+        <View style={{ flexDirection: "row" }}>
+          <View style={{ width: "31%", paddingHorizontal: 16 }}>
+            <Ordered c={resume.customization}>
+              <Sec k="skills"><SideSkillsPdf resume={resume} title={t.side} small={t.small} /></Sec>
+              <Sec k="education"><SideEducationPdf resume={resume} title={t.side} /></Sec>
+              <Sec k="certifications"><ExtraSectionsPdf resume={resume} titleStyle={t.side} only={["certifications"]} /></Sec>
+              <Sec k="languages"><ExtraSectionsPdf resume={resume} titleStyle={t.side} only={["languages"]} /></Sec>
+            </Ordered>
+          </View>
+          <View style={{ width: "69%", paddingHorizontal: 24 }}>
+            <Ordered c={resume.customization}>
+              <Sec k="summary"><SummaryPdf resume={resume} style={t.main} /></Sec>
+              <Sec k="experience"><ExperiencePdf resume={resume} style={t.main} indent={indent} seal={seal} stacked /></Sec>
+              <Sec k="projects"><ExtraSectionsPdf resume={resume} titleStyle={t.main} only={["projects"]} /></Sec>
+              <Sec k="achievements"><ExtraSectionsPdf resume={resume} titleStyle={t.main} only={["achievements"]} /></Sec>
+              <Sec k="custom"><ExtraSectionsPdf resume={resume} titleStyle={t.main} only={["custom"]} /></Sec>
+            </Ordered>
+          </View>
+        </View>
+      </Page>
+    </Document>
+  );
+}
+
+// Hairline: centred name, two plain columns split by a thin vertical rule.
+export function HairlinePdf({ resume, seal }: { resume: ResumeData } & Colors) {
+  const { f } = base(resume);
+  const { indent, photo, showDividers } = flags(resume);
+  const t = pdfTitles(seal, showDividers);
+  return (
+    <Document>
+      <Page size="LETTER" style={{ fontSize: 10, fontFamily: f.body, color: INK, paddingVertical: 30, paddingHorizontal: 32 }}>
+        <View style={{ alignItems: "center", paddingBottom: 10, borderBottom: `0.75 solid ${RULE}` }}>
+          {photo ? <View style={{ marginBottom: 6 }}><PhotoPdf photo={photo} /></View> : null}
+          <Text style={{ fontFamily: f.display, fontSize: 22, fontWeight: 700 }}>{resume.contact.fullName || "Your Name"}</Text>
+          <Text style={{ fontSize: 8.5, color: MUTED, marginTop: 3, textAlign: "center" }}>{contactItems(resume).join("  •  ")}</Text>
+        </View>
+        <View style={{ flexDirection: "row" }}>
+          <View style={{ width: "62%", paddingRight: 16, borderRight: `0.75 solid ${RULE}` }}>
+            <Ordered c={resume.customization}>
+              <Sec k="summary"><SummaryPdf resume={resume} style={t.main} /></Sec>
+              <Sec k="experience"><ExperiencePdf resume={resume} style={t.main} indent={indent} seal={seal} stacked /></Sec>
+              <Sec k="projects"><ExtraSectionsPdf resume={resume} titleStyle={t.main} only={["projects"]} /></Sec>
+              <Sec k="custom"><ExtraSectionsPdf resume={resume} titleStyle={t.main} only={["custom"]} /></Sec>
+            </Ordered>
+          </View>
+          <View style={{ width: "38%", paddingLeft: 16 }}>
+            <Ordered c={resume.customization}>
+              <Sec k="skills"><SideSkillsPdf resume={resume} title={t.side} small={t.small} /></Sec>
+              <Sec k="education"><SideEducationPdf resume={resume} title={t.side} /></Sec>
+              <Sec k="achievements"><ExtraSectionsPdf resume={resume} titleStyle={t.side} only={["achievements"]} /></Sec>
+              <Sec k="certifications"><ExtraSectionsPdf resume={resume} titleStyle={t.side} only={["certifications"]} /></Sec>
+              <Sec k="languages"><ExtraSectionsPdf resume={resume} titleStyle={t.side} only={["languages"]} /></Sec>
+            </Ordered>
+          </View>
+        </View>
       </Page>
     </Document>
   );

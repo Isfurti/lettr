@@ -24,7 +24,7 @@ import { BuilderTabs, MobileViewToggle, LettrNotes, ScoreStamp, goToSection } fr
 import { ScoreRing } from "@/components/ScoreRing";
 import { SkillsPreview } from "@/components/templates/Skills";
 import { resolveAccent, getFontPair, darkenHex, softenHex, readableAccent, accentCompanyOn } from "@/lib/customization";
-import { RibbonPreview, SplitPreview, ScholarPreview, FresherPreview, GridPreview, SpotlightPreview } from "@/components/templates/NewPreviews";
+import { RibbonPreview, SplitPreview, ScholarPreview, FresherPreview, GridPreview, SpotlightPreview, HighlightsPreview, RailPreview, PortraitPreview, HairlinePreview } from "@/components/templates/NewPreviews";
 
 import { TEMPLATE_IDS, isTemplateFree } from "@/lib/templates";
 import { FREE_AI_REWRITES } from "@/lib/free-plan";
@@ -2479,6 +2479,14 @@ export function ResumePreview({ data: raw, template }: { data: ResumeData; templ
         <GridPreview data={data} />
       ) : template === "spotlight" ? (
         <SpotlightPreview data={data} />
+      ) : template === "highlights" ? (
+        <HighlightsPreview data={data} />
+      ) : template === "rail" ? (
+        <RailPreview data={data} />
+      ) : template === "portrait" ? (
+        <PortraitPreview data={data} />
+      ) : template === "hairline" ? (
+        <HairlinePreview data={data} />
       ) : (
         <ClassicPreview data={data} dense={template === "compact"} />
       )}

@@ -298,7 +298,7 @@ export const EXAMPLES: ResumeExample[] = [
     "Chartered Accountant (CA)",
     "Business & finance",
     "Mid-level",
-    "classic",
+    "hairline",
     { name: "Pooja Agarwal", location: "Kolkata" },
     "Chartered Accountant with 5 years in statutory audit and direct tax. Known for clean audit files and on-time closings.",
     [
@@ -411,7 +411,7 @@ export const EXAMPLES: ResumeExample[] = [
     "Sales Executive",
     "Marketing & sales",
     "Mid-level",
-    "classic",
+    "highlights",
     { name: "Rahul Verma", location: "Delhi" },
     "Regional sales executive with 5 years in B2B distribution, known for opening new dealer accounts and keeping them.",
     [
@@ -775,7 +775,7 @@ export const EXAMPLES: ResumeExample[] = [
     "Registered Nurse (UK, NHS)",
     "International",
     "Mid-level",
-    "compact",
+    "rail",
     { name: "Anju Mathew", location: "Birmingham, UK", phone: "+44 7700 900456", linkedin: false },
     "NMC-registered adult nurse with 6 years in acute medical wards in India and the UK. Calm under pressure, careful with medicines, and focused on patient dignity.",
     [
@@ -944,7 +944,7 @@ export const EXAMPLES: ResumeExample[] = [
     "Receptionist / Front Office Executive",
     "Operations & support",
     "Early career",
-    "compact",
+    "portrait",
     { name: "Neha Kapoor", location: "Gurugram" },
     "Front office executive with 3 years in corporate offices. Welcomes visitors, manages calls and courier, and supports the admin team with bookings and records.",
     [["Front Office Executive", "Brightline Consulting", "Mar 2023", "Present", ["Greet 60+ visitors a day and log them in the visitor system", "Handle a 6-line phone system and route calls within 30 seconds", "Book meeting rooms and travel for a team of 80"]]],

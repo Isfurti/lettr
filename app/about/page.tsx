@@ -34,7 +34,7 @@ export default function AboutPage() {
           <h2 className={H2}>What Lettr does</h2>
           <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[
-              ["Build", "16 templates, a guided form, one-tap AI rewrites, PDF and Word downloads, and a Design panel for every detail."],
+              ["Build", "20 templates, a guided form, one-tap AI rewrites, PDF and Word downloads, and a Design panel for every detail."],
               ["Check", "An ATS score analyst that shows how job-site software reads your resume and what the job post wants."],
               ["Apply", "Cover letters from your own resume, a tracker for every application, and WhatsApp sharing."],
               ["Prepare", "Interview practice with questions for your role and honest feedback on each answer."],
