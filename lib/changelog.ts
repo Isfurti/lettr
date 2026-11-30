@@ -2,13 +2,21 @@
 export const CHANGELOG: { date: string; title: string; items: string[] }[] = [
   {
     date: "2026-11-30",
-    title: "20 templates, and resumes that read more like a person wrote them",
+    title: "Resumes that look and feel human-made",
+    items: [
+      "AI rewrites now use plain, specific wording. Lettr leaves out stock phrases such as \u201cspearheaded\u201d, \u201cresults-driven\u201d and \u201cproven track record\u201d, so a resume sounds like you, not a template.",
+      "The options for each bullet start with different words and differ in length, so a role no longer reads as one pattern repeated.",
+      "Add an optional \u201cwhat changed because of it?\u201d note to a bullet. The rewrite uses your real number or result, and never invents one.",
+      "Company names can use your accent colour, and skills can show as chips, so the page looks designed rather than generated. Both are switches in the Design panel. They apply to the preview and the PDF, not to Word files yet.",
+    ],
+  },
+  {
+    date: "2026-11-30",
+    title: "20 templates, with filters and a template switcher",
     items: [
       "Four new two-column templates: The Highlights, The Rail, The Portrait and The Hairline.",
       "Browse templates by type (ATS-friendly, one-column, two-column, traditional, modern, creative and free), and filter the gallery by layout, style and Photo-ready.",
       "On any example, switch the same resume into any template before you start.",
-      "AI rewrites use plainer wording. You can add an optional \u201cwhat changed because of it?\u201d note to a bullet, and the rewrite uses your real result.",
-      "Company names can use your accent colour, and skills can show as chips. Both are switches in the Design panel. They apply to the preview and the PDF, not to Word files yet.",
     ],
   },
   {
