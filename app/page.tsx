@@ -15,6 +15,8 @@ import { TEMPLATE_IDS } from "@/lib/templates";
 import { FREE_AI_REWRITES } from "@/lib/free-plan";
 import { FREE_AI_TRY_LINE, FAIR_USE_HREF } from "@/lib/limits";
 import { COMPANY, operatorName } from "@/lib/company";
+import { jsonLdString, organizationJsonLd, webSiteJsonLd } from "@/lib/json-ld";
+import { siteUrl } from "@/lib/site-url";
 import { PrivacyNote } from "@/components/PrivacyNote";
 import { TAGLINE } from "@/lib/tagline";
 import { TaglineStamp } from "@/components/TaglineStamp";
@@ -170,7 +172,21 @@ export default async function Home() {
 
   return (
     <main className="flex-1 flex flex-col bg-cream text-ink overflow-x-clip">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdString([
+            jsonLd,
+            organizationJsonLd(siteUrl(), {
+              legalName: operatorName(),
+              founderName: COMPANY.founder.name,
+              supportEmail: COMPANY.contactEmail,
+              slogan: TAGLINE,
+            }),
+            webSiteJsonLd(siteUrl()),
+          ]),
+        }}
+      />
       <PublicNav />
 
       {/* Hero */}

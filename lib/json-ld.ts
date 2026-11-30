@@ -31,3 +31,40 @@ export function faqPageJsonLd(items: { q: string; a: string }[]) {
     mainEntity: items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
   };
 }
+
+/**
+ * Who Lettr is, for search engines: one Organization and one WebSite, on the homepage only.
+ * Helps Google tie the name "Lettr" to getlettr.com. Add `sameAs` with the real profile links once
+ * the accounts exist; never list a profile that does not.
+ */
+export function organizationJsonLd(
+  baseUrl: string,
+  o: { legalName?: string; founderName?: string; supportEmail?: string | null; slogan?: string },
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${baseUrl}/#organization`,
+    name: "Lettr",
+    url: baseUrl,
+    logo: `${baseUrl}/icons/icon-512.png`,
+    ...(o.slogan ? { slogan: o.slogan } : {}),
+    ...(o.legalName && o.legalName !== "Lettr" ? { legalName: o.legalName } : {}),
+    ...(o.founderName ? { founder: { "@type": "Person", name: o.founderName } } : {}),
+    ...(o.supportEmail
+      ? { contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: o.supportEmail } }
+      : {}),
+  };
+}
+
+export function webSiteJsonLd(baseUrl: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${baseUrl}/#website`,
+    name: "Lettr",
+    alternateName: ["Lettr resume builder", "getlettr.com"],
+    url: baseUrl,
+    publisher: { "@id": `${baseUrl}/#organization` },
+  };
+}
