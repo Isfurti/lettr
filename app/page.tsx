@@ -174,15 +174,16 @@ export default async function Home() {
       <PublicNav />
 
       {/* Hero */}
-      <section className={`${WRAP} pt-10 sm:pt-16 pb-16 sm:pb-24 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-16 items-center`}>
+      <section className={`${WRAP} pt-8 sm:pt-10 lg:pt-12 pb-16 sm:pb-24 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-16 items-center`}>
         <div className="rise">
-          <TaglineStamp className="mb-5" />
-          <br />
-          <p className="inline-flex items-center gap-2 bg-gold-soft text-ink text-sm font-bold px-3.5 py-1.5 rounded-full mb-6">
-            <span className="w-2 h-2 rounded-full bg-gold-deep" aria-hidden="true" />
-            Free to start · No card needed
-          </p>
-          <h1 className="font-brand font-extrabold text-[44px] sm:text-[64px] lg:text-[72px] leading-[1] tracking-tight">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 mb-5">
+            <TaglineStamp />
+            <p className="inline-flex items-center gap-2 bg-gold-soft text-ink text-sm font-bold px-3.5 py-1.5 rounded-full">
+              <span className="w-2 h-2 rounded-full bg-gold-deep" aria-hidden="true" />
+              Free to start · No card needed
+            </p>
+          </div>
+          <h1 className="font-brand font-extrabold text-[44px] sm:text-[60px] lg:text-[64px] leading-[1] tracking-tight">
             Make your resume{" "}
             <span className="relative whitespace-nowrap">
               <span aria-hidden="true" className="absolute inset-x-[-4px] bottom-[6%] h-[38%] bg-gold -z-0 rounded-sm -rotate-1" />
@@ -190,11 +191,11 @@ export default async function Home() {
             </span>{" "}
             to skip.
           </h1>
-          <p className="mt-6 text-lg sm:text-xl leading-relaxed text-slate max-w-xl">
+          <p className="mt-5 text-lg sm:text-xl leading-relaxed text-slate max-w-xl">
             Lettr shows you what&apos;s weak, helps you fix it with AI, and matches your resume to the job, so it reads
             like the person they want to hire.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/builder/new" className={BTN_BLUE}>
               Build my resume
             </Link>
@@ -234,7 +235,7 @@ export default async function Home() {
           <div className="float-tilted">
             <ResumeShot template="modern" data={HERO_EXAMPLE} width="100%" />
           </div>
-          <div className="pop-in absolute -right-2 sm:-right-6 -top-5 w-[96px] h-[96px] sm:w-[112px] sm:h-[112px] rounded-full bg-gold text-ink flex flex-col items-center justify-center rotate-[8deg] shadow-[0_8px_0_var(--gold-deep)]">
+          <div className="pop-in absolute -right-3 sm:-right-9 -top-8 w-[96px] h-[96px] sm:w-[112px] sm:h-[112px] rounded-full bg-gold text-ink flex flex-col items-center justify-center rotate-[8deg] shadow-[0_8px_0_var(--gold-deep)]">
             <span className="font-brand font-extrabold text-[34px] sm:text-[40px] leading-none">92</span>
             <span className="text-[11px] font-extrabold mt-1">Resume score</span>
           </div>
