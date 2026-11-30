@@ -3,6 +3,7 @@ import { EXAMPLES } from "@/lib/examples";
 import { GUIDES } from "@/lib/guides";
 import { COUNTRIES } from "@/lib/countries";
 import { siteUrl } from "@/lib/site-url";
+import { publishedCategories } from "@/lib/template-categories";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = siteUrl();
@@ -14,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${baseUrl}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${baseUrl}/templates`, changeFrequency: "weekly", priority: 0.9 },
+    ...publishedCategories().map((c) => ({ url: `${baseUrl}/templates/${c.slug}`, changeFrequency: "weekly" as const, priority: 0.8 })),
     { url: `${baseUrl}/pricing`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${baseUrl}/resume-checker`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${baseUrl}/examples`, changeFrequency: "weekly", priority: 0.9 },

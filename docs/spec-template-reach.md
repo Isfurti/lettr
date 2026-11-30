@@ -1,6 +1,6 @@
 # Template reach: short spec
 
-Status: spec only, nothing built. 30 Nov 2026. For `dev`. No prices. Brand colours only.
+Status: built on `dev` (30 Nov 2026), not on `main`. Change from this spec: 15 of 16 templates draw a photo (only Scholar does not), so there is a "Photo-ready" filter and a "No photo slot" note on Scholar, not a tag on every card. Category pages hide the filter row. For `dev`. No prices. Brand colours only.
 
 Source: comparison with Enhancv's template pages (30 Nov 2026). Enhancv's reach comes from many pages built on about 20 base designs, not from more designs. Lettr already has a page per role (53 examples at `/examples/[slug]`, each with "why this works", guides, related examples, in the sitemap). So we do not add role pages. We add what is missing around them.
 

@@ -4,11 +4,9 @@ import { guidesForExample } from "@/lib/guides";
 import { notFound } from "next/navigation";
 import { PublicNav } from "@/components/PublicNav";
 import { Footer } from "@/components/Footer";
-import { ResumeShot } from "@/components/home/ResumeShot";
-import { UseExampleButton } from "@/components/examples/UseExampleButton";
+import { ExampleStageProvider, ExampleShot, ExampleUse } from "@/components/examples/ExampleStage";
 import { LazyResumeShot } from "@/components/examples/LazyResumeShot";
 import { EXAMPLES, getExample } from "@/lib/examples";
-import { isTemplateFree } from "@/lib/templates";
 import { siteUrl } from "@/lib/site-url";
 import { breadcrumbJsonLd, jsonLdString } from "@/lib/json-ld";
 
@@ -39,7 +37,6 @@ export default async function ExamplePage({ params }: { params: Promise<{ slug: 
     { length: Math.min(4, sameCategory.length - 1) },
     (_, i) => sameCategory[(at + 1 + i) % sameCategory.length]
   );
-  const templateName = e.template[0].toUpperCase() + e.template.slice(1);
   const jsonLd = breadcrumbJsonLd(siteUrl(), [
     { name: "Home", path: "/" },
     { name: "Resume examples", path: "/examples" },
@@ -58,12 +55,10 @@ export default async function ExamplePage({ params }: { params: Promise<{ slug: 
           {e.category}
         </nav>
 
+        <ExampleStageProvider initial={e.template}>
         <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-10 lg:gap-14 items-start">
           <div className="mx-auto lg:mx-0 w-full" style={{ maxWidth: 560 }}>
-            <ResumeShot template={e.template} data={e.resume} width="100%" />
-            <p className="mt-4 text-sm text-slate text-center">
-              {templateName} template{isTemplateFree(e.template) ? " (free)" : " (Pro)"} · Example only, made-up person
-            </p>
+            <ExampleShot data={e.resume} initial={e.template} />
           </div>
 
           <div className="lg:sticky lg:top-8 flex flex-col gap-6">
@@ -90,7 +85,7 @@ export default async function ExamplePage({ params }: { params: Promise<{ slug: 
                 ))}
               </ul>
               <div className="mt-6">
-                <UseExampleButton data={e.resume} template={e.template} />
+                <ExampleUse data={e.resume} />
               </div>
               <p className="mt-3 text-sm text-slate">
                 Opens in the builder so you can replace the details with your own. Numbers are examples: use your real ones.
@@ -109,6 +104,7 @@ export default async function ExamplePage({ params }: { params: Promise<{ slug: 
             </div>
           </div>
         </div>
+        </ExampleStageProvider>
 
         <section className="mt-16 sm:mt-20" aria-labelledby="related-guides">
           <h2 id="related-guides" className="font-brand font-extrabold text-[24px] sm:text-[28px] tracking-tight mb-5">Guides that go with this example</h2>

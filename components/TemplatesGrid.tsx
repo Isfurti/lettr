@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { UseTemplateButton } from "@/components/UseTemplateButton";
 import { TemplateThumbnail } from "@/components/TemplateThumbnail";
 import { TEMPLATE_SAMPLES, type TemplateSampleId } from "@/lib/sample-resume";
-import { ATS_BADGE, atsLevel, filterTemplates, type LayoutFilter, type StyleFilter } from "@/lib/template-ats";
+import { ATS_BADGE, atsLevel, filterTemplates, photoReady, type LayoutFilter, type StyleFilter } from "@/lib/template-ats";
 
 const LAYOUTS: { id: LayoutFilter; label: string }[] = [
   { id: "all", label: "Any layout" },
@@ -47,7 +47,10 @@ export function TemplatesGrid({
   initialSample,
   canUseAll,
   isLoggedIn,
+  hideFilters = false,
 }: {
+  /** Category pages already are a filter, so they hide the filter row. */
+  hideFilters?: boolean;
   templates: GridTemplate[];
   initialSample: TemplateSampleId;
   canUseAll: boolean;
@@ -58,7 +61,8 @@ export function TemplatesGrid({
   const [layout, setLayout] = useState<LayoutFilter>("all");
   const [style, setStyle] = useState<StyleFilter>("all");
   const [freeOnly, setFreeOnly] = useState(false);
-  const shown = useMemo(() => filterTemplates(templates, { layout, style, freeOnly }), [templates, layout, style, freeOnly]);
+  const [photoOnly, setPhotoOnly] = useState(false);
+  const shown = useMemo(() => filterTemplates(templates, { layout, style, freeOnly, photoReady: photoOnly }), [templates, layout, style, freeOnly, photoOnly]);
 
   // A link like #tpl-minimal (from the template picker) must never land on a card the filters hide.
   useEffect(() => {
@@ -68,6 +72,7 @@ export function TemplatesGrid({
         setLayout("all");
         setStyle("all");
         setFreeOnly(false);
+        setPhotoOnly(false);
         setTimeout(() => document.getElementById(`tpl-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
       }
     };
@@ -98,6 +103,8 @@ export function TemplatesGrid({
         </div>
       </div>
 
+      {!hideFilters && (
+        <>
       <div className="flex flex-wrap items-center gap-3 mb-4 -mt-4">
         <Chips label="Layout" value={layout} onChange={setLayout} items={LAYOUTS} />
         <Chips label="Style" value={style} onChange={setStyle} items={STYLES} />
@@ -109,10 +116,20 @@ export function TemplatesGrid({
         >
           Free only
         </button>
+        <button
+          type="button"
+          aria-pressed={photoOnly}
+          onClick={() => setPhotoOnly((v) => !v)}
+          className={`min-h-10 px-4 rounded-full border-2 text-sm font-bold ${photoOnly ? "bg-ink text-white border-ink" : "bg-white text-ink border-rule hover:border-ink"}`}
+        >
+          Photo-ready
+        </button>
       </div>
       <p className="text-sm text-slate mb-8 min-h-5" aria-live="polite">
         {shown.length === templates.length ? "" : shown.length === 0 ? "No template fits all of those. Try removing one." : `Showing ${shown.length} of ${templates.length} templates.`}
       </p>
+        </>
+      )}
 
       <div className="grid grid-cols-1 min-[520px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10">
         {shown.map((t) => (
@@ -138,6 +155,9 @@ export function TemplatesGrid({
               >
                 {ATS_BADGE[atsLevel(t.id)].label}
               </span>
+              {!photoReady(t.id) && (
+                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-sand text-ink border border-rule">No photo slot</span>
+              )}
               {t.tags.filter((tag) => tag !== "ATS-friendly").map((tag) => (
                 <span key={tag} className="text-xs font-bold bg-brand-blue-soft text-brand-blue-deep px-2.5 py-1 rounded-full">
                   {tag}

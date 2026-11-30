@@ -41,16 +41,27 @@ export const STYLE_OF: Record<TemplateId, TemplateStyle> = {
   spotlight: "Creative",
 };
 
+/**
+ * Templates with no place for a photo. Every other template draws the photo when "show photo" is on:
+ * tests/template-reach.test.tsx renders all 16 to check this, so the gallery cannot drift from the code.
+ */
+export const NO_PHOTO = new Set<string>(["scholar"]);
+
+export function photoReady(id: string): boolean {
+  return !NO_PHOTO.has(id);
+}
+
 export type LayoutFilter = "all" | "one" | "two";
 export type StyleFilter = "all" | TemplateStyle;
 
 /** Which templates a set of filters leaves in. */
 export function filterTemplates<T extends { id: string; free: boolean }>(
   list: T[],
-  f: { layout: LayoutFilter; style: StyleFilter; freeOnly: boolean },
+  f: { layout: LayoutFilter; style: StyleFilter; freeOnly: boolean; photoReady?: boolean },
 ): T[] {
   return list.filter((t) => {
     if (f.freeOnly && !t.free) return false;
+    if (f.photoReady && !photoReady(t.id)) return false;
     if (f.layout === "one" && TWO_COLUMN.has(t.id)) return false;
     if (f.layout === "two" && !TWO_COLUMN.has(t.id)) return false;
     if (f.style !== "all" && STYLE_OF[t.id as TemplateId] !== f.style) return false;
