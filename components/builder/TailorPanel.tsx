@@ -35,6 +35,7 @@ export function TailorPanel({
   isPro,
   allowance,
   period,
+  onSaved,
 }: {
   data: ResumeData;
   resumeId: string;
@@ -43,6 +44,8 @@ export function TailorPanel({
   isPro: boolean;
   allowance?: Allowance;
   period?: UsagePeriod;
+  /** When given, called with the saved version instead of opening it in the builder. */
+  onSaved?: (version: { id: string; versionName: string }) => Promise<void> | void;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -111,7 +114,8 @@ export function TailorPanel({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) return setError({ text: json.error ?? "Couldn't save the version.", upgrade: !!json.upgradeRequired });
-      router.push(`/builder/${json.id}`);
+      if (onSaved) await onSaved({ id: json.id, versionName: json.versionName });
+      else router.push(`/builder/${json.id}`);
     } catch {
       setError({ text: "Couldn't reach Lettr. Try again.", upgrade: false });
     } finally {

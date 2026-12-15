@@ -53,7 +53,7 @@ function MemberActions({ slug }: { slug: string }) {
   const [saved, setSaved] = useState<Saved>("unknown");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; upgrade: boolean } | null>(null);
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<"save" | "tailor" | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,7 +62,9 @@ function MemberActions({ slug }: { slug: string }) {
       .then((b) => {
         if (cancelled || !b) return;
         setSaved(b.saved ? "yes" : "no");
-        if (!b.saved && new URLSearchParams(window.location.search).get("action") === "save") setConfirming(true);
+        const action = new URLSearchParams(window.location.search).get("action");
+        if (action === "tailor") setConfirming("tailor");
+        else if (action === "save" && !b.saved) setConfirming("save");
       })
       .catch(() => {});
     return () => {
@@ -78,6 +80,11 @@ function MemberActions({ slug }: { slug: string }) {
     }
   }
 
+  function dismissConfirm() {
+    setConfirming(null);
+    clearAction();
+  }
+
   async function save() {
     setBusy(true);
     setMessage(null);
@@ -86,7 +93,7 @@ function MemberActions({ slug }: { slug: string }) {
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         setSaved("yes");
-        setConfirming(false);
+        setConfirming(null);
         clearAction();
       } else {
         setMessage({ text: body.error ?? "Couldn't save this job. Try again.", upgrade: Boolean(body.upgradeRequired) });
@@ -100,21 +107,27 @@ function MemberActions({ slug }: { slug: string }) {
   if (saved === "unknown") return null;
   return (
     <div>
-      {confirming && saved === "no" && (
+      {confirming === "save" && saved === "no" && (
         <div role="dialog" aria-label="Save this job" className="mb-3 rounded-xl border border-rule bg-white p-4">
           <p className="font-bold">Save this job to your tracker?</p>
           <div className="mt-3 flex gap-3">
             <button type="button" onClick={save} disabled={busy} className="btn-press rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink shadow-[0_3px_0_var(--gold-deep)] disabled:opacity-60">
               Save job
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setConfirming(false);
-                clearAction();
-              }}
-              className="font-bold text-brand-blue underline"
-            >
+            <button type="button" onClick={dismissConfirm} className="font-bold text-brand-blue underline">
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
+      {confirming === "tailor" && (
+        <div role="dialog" aria-label="Tailor my resume" className="mb-3 rounded-xl border border-rule bg-white p-4">
+          <p className="font-bold">Tailor your resume to this job?</p>
+          <div className="mt-3 flex items-center gap-3">
+            <Link href={`/jobs/${encodeURIComponent(slug)}/tailor`} className="btn-press rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink shadow-[0_3px_0_var(--gold-deep)]">
+              Tailor my resume
+            </Link>
+            <button type="button" onClick={dismissConfirm} className="font-bold text-brand-blue underline">
               Not now
             </button>
           </div>
@@ -129,11 +142,16 @@ function MemberActions({ slug }: { slug: string }) {
             </Link>
           </p>
         ) : (
-          !confirming && (
+          confirming !== "save" && (
             <button type="button" onClick={save} disabled={busy} className="rounded-lg border border-rule bg-white px-5 py-3 font-extrabold hover:border-ink disabled:opacity-60">
               Save job
             </button>
           )
+        )}
+        {confirming !== "tailor" && (
+          <Link href={`/jobs/${encodeURIComponent(slug)}/tailor`} className="rounded-lg border border-rule bg-white px-5 py-3 font-extrabold hover:border-ink">
+            Tailor my resume
+          </Link>
         )}
       </div>
       {message && (
@@ -152,7 +170,7 @@ function MemberActions({ slug }: { slug: string }) {
 
 /**
  * Save and Tailor on a job page. The page itself is cached for everyone, so this decides in the browser who is
- * looking. Signed-out visitors get the gate; members get Save (Tailor arrives with its own task).
+ * looking. Signed-out visitors get the gate; members get Save and a link to the Tailor page.
  */
 export function JobActions({ slug }: { slug: string }) {
   const { status } = useSession();

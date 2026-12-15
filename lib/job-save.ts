@@ -16,6 +16,7 @@ export type JobSnapshot = {
 export type SaveJobResult =
   | { status: "saved" | "already"; application: ApplicationRow }
   | { status: "closed" }
+  | { status: "bad_resume" }
   | { status: "full"; reason: string; upgradeRequired: boolean };
 
 const EXCERPT_CHARS = 600;
@@ -28,13 +29,37 @@ const COLUMNS = `id, user_id, company, role, url, location, status, applied_on, 
  * The same job is never saved twice: a second save returns the first entry and does not count against the
  * limit. The limit checks and the insert run under a lock on the member's row, so two saves at once cannot
  * go past the plan limit or the 500-entry cap.
+ *
+ * With `linkResumeId` (a tailored copy the member made for this job) the entry is also pointed at that copy,
+ * whether the entry is new or was already there.
  */
-export async function saveJobToTracker(userId: string, tier: LimitTier, slug: string, now = new Date()): Promise<SaveJobResult> {
+export async function saveJobToTracker(
+  userId: string,
+  tier: LimitTier,
+  slug: string,
+  now = new Date(),
+  opts: { linkResumeId?: string } = {}
+): Promise<SaveJobResult> {
   await ensureSchema();
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     await client.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [userId]);
+
+    // Only the member's own tailored copies can be linked, never an original or someone else's resume.
+    const linkId = opts.linkResumeId ?? null;
+    if (linkId) {
+      const own = await client.query("SELECT 1 FROM resumes WHERE id = $1 AND user_id = $2 AND parent_id IS NOT NULL", [linkId, userId]);
+      if (!own.rowCount) {
+        await client.query("ROLLBACK");
+        return { status: "bad_resume" };
+      }
+    }
+    const link = async (row: ApplicationRow): Promise<ApplicationRow> => {
+      if (!linkId) return row;
+      const u = await client.query(`UPDATE job_applications SET resume_id = $3, updated_at = now() WHERE id = $1 AND user_id = $2 RETURNING ${COLUMNS}`, [row.id, userId, linkId]);
+      return u.rows[0];
+    };
 
     const jr = await client.query(
       `SELECT id, title, company_name, location_text, remote, apply_url, description_text, status, expires_at FROM jobs WHERE slug = $1`,
@@ -46,15 +71,20 @@ export async function saveJobToTracker(userId: string, tier: LimitTier, slug: st
       const had = job
         ? await client.query(`SELECT ${COLUMNS} FROM job_applications WHERE user_id = $1 AND job_id = $2`, [userId, job.id])
         : null;
+      if (had?.rows[0] && job.status !== "hidden") {
+        const row = await link(had.rows[0]);
+        await client.query("COMMIT");
+        return { status: "already", application: row };
+      }
       await client.query("ROLLBACK");
-      if (had?.rows[0] && job.status !== "hidden") return { status: "already", application: had.rows[0] };
       return { status: "closed" };
     }
 
     const existing = await client.query(`SELECT ${COLUMNS} FROM job_applications WHERE user_id = $1 AND job_id = $2`, [userId, job.id]);
     if (existing.rows[0]) {
-      await client.query("ROLLBACK");
-      return { status: "already", application: existing.rows[0] };
+      const row = await link(existing.rows[0]);
+      await client.query("COMMIT");
+      return { status: "already", application: row };
     }
 
     const tracked = Number((await client.query("SELECT count(*)::int AS n FROM job_applications WHERE user_id = $1", [userId])).rows[0].n);
@@ -77,11 +107,11 @@ export async function saveJobToTracker(userId: string, tier: LimitTier, slug: st
       excerpt: cut(job.description_text ?? "", EXCERPT_CHARS),
     };
     const ins = await client.query(
-      `INSERT INTO job_applications (id, user_id, company, role, url, location, status, job_id, job_snapshot)
-       VALUES ($1,$2,$3,$4,$5,$6,'saved',$7,$8)
+      `INSERT INTO job_applications (id, user_id, company, role, url, location, status, job_id, job_snapshot, resume_id)
+       VALUES ($1,$2,$3,$4,$5,$6,'saved',$7,$8,$9)
        ON CONFLICT (user_id, job_id) WHERE job_id IS NOT NULL DO NOTHING
        RETURNING ${COLUMNS}`,
-      [randomUUID(), userId, snapshot.company, snapshot.title, snapshot.applyUrl, snapshot.location, job.id, JSON.stringify(snapshot)]
+      [randomUUID(), userId, snapshot.company, snapshot.title, snapshot.applyUrl, snapshot.location, job.id, JSON.stringify(snapshot), linkId]
     );
     await client.query("COMMIT");
     return { status: ins.rows[0] ? "saved" : "already", application: ins.rows[0] };

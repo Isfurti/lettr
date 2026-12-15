@@ -40,6 +40,7 @@ export async function POST(_req: Request, ctx: Ctx) {
   if (!user) return NextResponse.json({ error: "Account not found" }, { status: 404 });
 
   const out = await saveJobToTracker(id, limitTier(user), slug);
+  if (out.status === "bad_resume") return NextResponse.json({ error: "Resume not found" }, { status: 404 });
   if (out.status === "closed") return NextResponse.json({ error: "This job is no longer listed, so it can't be saved." }, { status: 410 });
   if (out.status === "full") {
     return NextResponse.json({ error: out.reason, upgradeRequired: out.upgradeRequired }, { status: out.upgradeRequired ? 402 : 400 });
