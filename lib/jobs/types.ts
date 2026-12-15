@@ -1,0 +1,58 @@
+/**
+ * What a source reader hands to the shared ingestion steps (lib/jobs/ingest.ts).
+ *
+ * A "source" is one company board at one provider, written `provider:board`
+ * (for example `greenhouse:acme`). Removal of missing jobs and the failed-fetch
+ * guard work per source, so one broken board never touches another board's jobs.
+ * `sourceJobId` must be unique within the provider (readers prefix it with the
+ * board name when the provider's ids are only unique per board).
+ */
+export type RawJob = {
+  sourceJobId: string;
+  companyName: string;
+  title: string;
+  locationText?: string | null;
+  /** ISO 3166-1 alpha-2, when the source states it. */
+  countryCode?: string | null;
+  remote?: boolean;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  /** ISO 4217 code. */
+  currency?: string | null;
+  /** Plain text or HTML. */
+  description?: string | null;
+  applyUrl: string;
+};
+
+/** A source that may only show a short excerpt never renders a job in full. */
+export type DisplayPolicy = "full" | "excerpt";
+
+export type NormalizedJob = {
+  sourceJobId: string;
+  companyName: string;
+  title: string;
+  locationText: string | null;
+  countryCode: string | null;
+  remote: boolean;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  currency: string | null;
+  descriptionText: string | null;
+  display: DisplayPolicy;
+  applyUrl: string;
+  dedupeKey: string;
+  skillTokens: string[];
+  /** A scam pattern matched: the job is stored hidden. */
+  scamReason: string | null;
+};
+
+export type IngestSummary = {
+  source: string;
+  runId: number;
+  fetched: number;
+  inserted: number;
+  updated: number;
+  removed: number;
+  /** Fetch failed, or the run left a note (for example removal skipped). */
+  error: string | null;
+};

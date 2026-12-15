@@ -122,7 +122,8 @@ export async function applySchema(): Promise<void> {
 
 let schemaReady: Promise<void> | null = null;
 
-function ensureSchema(): Promise<void> {
+/** Exported for lib/jobs-db.ts, which runs the job queries on this same pool. */
+export function ensureSchema(): Promise<void> {
   if (!schemaReady) {
     schemaReady = applySchema().catch((err) => {
       // Try again on the next call instead of failing every request from now on.
