@@ -26,7 +26,12 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Profiles are for signed-in members only. This stays a header AND a robots meta tag, and /p/ is not in robots.txt,
+      // because a crawler that cannot fetch a page never sees its noindex.
+      { source: "/p/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] },
+    ];
   },
   // pdf-parse (via pdfjs-dist) dynamically loads a worker file at runtime.
   // Next.js's bundler mangles that dynamic import path, so we tell it to
@@ -45,6 +50,7 @@ const nextConfig: NextConfig = {
     "/api/resumes/pdf": ["./node_modules/@fontsource/*/files/*-latin-{400,600,700}-{normal,italic}.woff", "./node_modules/@fontsource/*/files/*-latin-ext-{400,700}-{normal,italic}.woff"],
     "/api/resumes/drive-export": ["./node_modules/@fontsource/*/files/*-latin-{400,600,700}-{normal,italic}.woff", "./node_modules/@fontsource/*/files/*-latin-ext-{400,700}-{normal,italic}.woff"],
     "/api/resumes/fit": ["./node_modules/@fontsource/*/files/*-latin-{400,600,700}-{normal,italic}.woff", "./node_modules/@fontsource/*/files/*-latin-ext-{400,700}-{normal,italic}.woff"],
+    "/api/member-profile/resume": ["./node_modules/@fontsource/*/files/*-latin-{400,600,700}-{normal,italic}.woff", "./node_modules/@fontsource/*/files/*-latin-ext-{400,700}-{normal,italic}.woff"],
     "/api/invoices/[id]/pdf": ["./node_modules/@fontsource/*/files/*-latin-{400,600,700}-{normal,italic}.woff", "./node_modules/@fontsource/*/files/*-latin-ext-{400,700}-{normal,italic}.woff", "./public/brand/noonscope-logo.png"],
     "/api/admin/invoices/sample": ["./node_modules/@fontsource/*/files/*-latin-{400,600,700}-{normal,italic}.woff", "./node_modules/@fontsource/*/files/*-latin-ext-{400,700}-{normal,italic}.woff", "./public/brand/noonscope-logo.png"],
   },
@@ -53,6 +59,7 @@ const nextConfig: NextConfig = {
     "/api/resumes/pdf": ["./node_modules/@fontsource/**/*.{woff2,css}"],
     "/api/resumes/drive-export": ["./node_modules/@fontsource/**/*.{woff2,css}"],
     "/api/resumes/fit": ["./node_modules/@fontsource/**/*.{woff2,css}"],
+    "/api/member-profile/resume": ["./node_modules/@fontsource/**/*.{woff2,css}"],
     "/api/invoices/[id]/pdf": ["./node_modules/@fontsource/**/*.{woff2,css}"],
     "/api/admin/invoices/sample": ["./node_modules/@fontsource/**/*.{woff2,css}"],
   },

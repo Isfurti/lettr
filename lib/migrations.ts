@@ -443,6 +443,48 @@ CREATE TABLE IF NOT EXISTS job_alerts (
 );
 CREATE INDEX IF NOT EXISTS idx_job_alerts_user ON job_alerts (user_id);`,
   },
+  {
+    // Numbered 0008 because billing (planned as 0008) is built later, so billing becomes 0009. Nothing here has left the dev machine.
+    id: "0008_member_profiles",
+    sql: `
+-- One row per member who has a profile page. Contact details are never stored here, so they cannot leak.
+-- The address (slug) is random, never made from the name. A profile without a resume is hidden.
+CREATE TABLE IF NOT EXISTS member_profiles (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  resume_id TEXT REFERENCES resumes(id) ON DELETE SET NULL,
+  slug TEXT NOT NULL,
+  headline TEXT NOT NULL DEFAULT '',
+  show_city BOOLEAN NOT NULL DEFAULT FALSE,
+  show_links BOOLEAN NOT NULL DEFAULT FALSE,
+  -- The member's own hide switch.
+  hidden_at TIMESTAMPTZ,
+  -- Not shown before this time (current members: 14 days after the notice email).
+  visible_from TIMESTAMPTZ,
+  -- Taken down by an admin after a report.
+  disabled_at TIMESTAMPTZ,
+  disabled_reason TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_member_profiles_slug ON member_profiles (slug);
+
+-- Reports about a profile, handled in /admin/profiles. Kept when the profile goes, as a record of what was reported.
+CREATE TABLE IF NOT EXISTS member_profile_reports (
+  id TEXT PRIMARY KEY,
+  profile_user_id TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  details TEXT NOT NULL DEFAULT '',
+  reporter_email TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  handled_at TIMESTAMPTZ,
+  handled_by TEXT,
+  CONSTRAINT member_profile_reports_reason_check CHECK (reason IN ('not_me', 'private_info', 'harassment', 'spam', 'other')),
+  CONSTRAINT member_profile_reports_status_check CHECK (status IN ('open', 'actioned', 'dismissed'))
+);
+CREATE INDEX IF NOT EXISTS idx_member_profile_reports_status ON member_profile_reports (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_member_profile_reports_profile ON member_profile_reports (profile_user_id);`,
+  },
 ];
 
 export function checksum(sql: string): string {

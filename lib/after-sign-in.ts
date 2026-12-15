@@ -26,10 +26,27 @@ export function parseJobContinue(next: string | null | undefined): { slug: strin
   return { slug, action: action as JobAction };
 }
 
+// A profile address (lib/member-profile.ts newSlug): letters, digits, hyphen and underscore.
+const PROFILE_SLUG = /^[A-Za-z0-9_-]{12,64}$/;
+
+/** The ?continue= value for a member profile: profile:<slug>. Null when the slug is not valid. */
+export function profileContinue(slug: string): string | null {
+  return parseProfileContinue(`profile:${slug}`) ? `profile:${slug}` : null;
+}
+
+/** Reads profile:<slug> and nothing else. */
+export function parseProfileContinue(next: string | null | undefined): { slug: string } | null {
+  if (typeof next !== "string" || next.length > 80) return null;
+  const m = /^profile:([^:]+)$/.exec(next);
+  return m && PROFILE_SLUG.test(m[1]) ? { slug: m[1] } : null;
+}
+
 export function afterSignIn(next: string | null | undefined): string {
   // Back to the same job with the action ready. Built only from the checked parts, never from the raw value.
   const job = parseJobContinue(next);
   if (job) return `/jobs/${job.slug}?action=${job.action}`;
+  const profile = parseProfileContinue(next);
+  if (profile) return `/p/${profile.slug}`;
   if (next === "import") return "/dashboard?import=1";
   if (next === "pricing") return "/pricing";
   // Google/LinkedIn sign-in can't run code on the way back, so the dashboard
