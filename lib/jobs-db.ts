@@ -119,3 +119,91 @@ export async function expireOldJobs(now: Date): Promise<number> {
   const r = await pool.query("UPDATE jobs SET status = 'expired' WHERE status = 'active' AND expires_at < $1", [now]);
   return r.rowCount ?? 0;
 }
+
+// ---------- ingestion bookkeeping, clean-up and the admin source-health page ----------
+
+/** When each source last started a run (never-run sources are absent). */
+export async function lastRunTimes(sources: string[]): Promise<Map<string, Date>> {
+  await ensureSchema();
+  if (!sources.length) return new Map();
+  const r = await pool.query(
+    "SELECT source, max(started_at) AS last FROM job_source_runs WHERE source = ANY($1) GROUP BY source",
+    [sources]
+  );
+  return new Map(r.rows.map((row) => [row.source as string, row.last as Date]));
+}
+
+export type SourceHealthRow = {
+  source: string;
+  started_at: Date;
+  finished_at: Date | null;
+  fetched: number;
+  inserted: number;
+  updated: number;
+  removed: number;
+  error: string | null;
+  active: number;
+};
+
+/** The latest run of every source, with how many of its jobs are showing now. Problems first. */
+export async function latestRunPerSource(): Promise<SourceHealthRow[]> {
+  await ensureSchema();
+  const r = await pool.query(
+    `SELECT r.source, r.started_at, r.finished_at, r.fetched, r.inserted, r.updated, r.removed, r.error,
+            COALESCE(c.active, 0) AS active
+       FROM (SELECT DISTINCT ON (source) * FROM job_source_runs ORDER BY source, started_at DESC) r
+       LEFT JOIN (SELECT source, count(*)::int AS active FROM jobs WHERE status = 'active' GROUP BY source) c
+         ON c.source = r.source
+      ORDER BY (r.error IS NOT NULL) DESC, (r.finished_at IS NULL) DESC, r.source`
+  );
+  return r.rows.map((row) => ({ ...row, active: Number(row.active) }));
+}
+
+export type JobsStorage = {
+  jobsRows: number;
+  jobsBytes: number;
+  avgDescriptionBytes: number;
+  databaseBytes: number;
+  byStatus: Record<string, number>;
+};
+
+/** Space the feed uses. The spec's size estimate is a guess until a staging run measures it. */
+export async function jobsStorage(): Promise<JobsStorage> {
+  await ensureSchema();
+  const [size, status] = await Promise.all([
+    pool.query(
+      `SELECT pg_total_relation_size('jobs') AS jobs_bytes, pg_database_size(current_database()) AS db_bytes,
+              count(*)::int AS n, COALESCE(avg(octet_length(description_text)), 0)::int AS avg_desc
+         FROM jobs`
+    ),
+    pool.query("SELECT status, count(*)::int AS n FROM jobs GROUP BY status"),
+  ]);
+  const row = size.rows[0];
+  return {
+    jobsRows: row.n,
+    jobsBytes: Number(row.jobs_bytes),
+    avgDescriptionBytes: row.avg_desc,
+    databaseBytes: Number(row.db_bytes),
+    byStatus: Object.fromEntries(status.rows.map((s) => [s.status as string, s.n as number])),
+  };
+}
+
+export const BLANK_AFTER_DAYS = 7;
+export const DELETE_AFTER_DAYS = 90;
+export const KEEP_RUNS_DAYS = 30;
+
+/**
+ * Daily clean-up: a job that is no longer showing loses its description 7 days after its expiry date,
+ * and the row goes 90 days after it. Old run rows go after 30 days. Tracker entries keep their own copy.
+ */
+export async function cleanupJobs(now: Date): Promise<{ blanked: number; deleted: number; runsDeleted: number }> {
+  await ensureSchema();
+  const blanked = await pool.query(
+    `UPDATE jobs SET description_text = NULL
+      WHERE status <> 'active' AND description_text IS NOT NULL AND expires_at < $1::timestamptz - make_interval(days => $2)`,
+    [now, BLANK_AFTER_DAYS]
+  );
+  const deleted = await pool.query("DELETE FROM jobs WHERE expires_at < $1::timestamptz - make_interval(days => $2)", [now, DELETE_AFTER_DAYS]);
+  const runs = await pool.query("DELETE FROM job_source_runs WHERE started_at < $1::timestamptz - make_interval(days => $2)", [now, KEEP_RUNS_DAYS]);
+  return { blanked: blanked.rowCount ?? 0, deleted: deleted.rowCount ?? 0, runsDeleted: runs.rowCount ?? 0 };
+}
