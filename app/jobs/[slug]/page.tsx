@@ -8,6 +8,7 @@ import { Footer } from "@/components/Footer";
 import { getJobBySlug, similarJobs, type JobDetail } from "@/lib/jobs-search";
 import { sourceCredit } from "@/lib/jobs/sources";
 import { clip } from "@/lib/jobs/normalize";
+import { JobActions } from "@/components/jobs/JobActions";
 
 // Not built ahead: the first visitor to each job builds it, and it is then kept for an hour. That only works
 // while this page lists no addresses to pre-build and never reads who is signed in (whether a job is already
@@ -150,6 +151,9 @@ export default async function JobPage({ params }: { params: Params }) {
           >
             Apply on {credit.label}
           </a>
+        </div>
+        <div className="mt-3">
+          <JobActions slug={job.slug} />
         </div>
 
         <section className="mt-10" aria-label="Job description">

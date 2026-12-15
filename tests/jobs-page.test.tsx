@@ -8,6 +8,7 @@ import type { RawJob } from "@/lib/jobs/types";
 
 vi.mock("@/components/PublicNav", () => ({ PublicNav: () => null }));
 vi.mock("@/components/Footer", () => ({ Footer: () => null }));
+vi.mock("next-auth/react", () => ({ useSession: () => ({ status: "loading" }), getProviders: async () => ({}), signIn: async () => undefined }));
 
 const sources: string[] = [];
 const newSource = (p = "greenhouse") => {
