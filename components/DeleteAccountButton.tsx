@@ -8,17 +8,24 @@ export function DeleteAccountButton() {
   const [confirmText, setConfirmText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // True once the server says the member has a Premium plan that still renews and needs an answer.
+  const [askAboutPlan, setAskAboutPlan] = useState(false);
 
-  async function remove() {
+  async function remove(endSubscription?: boolean) {
     setError(null);
     setLoading(true);
     try {
       const res = await fetch("/api/account", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirm: confirmText }),
+        body: JSON.stringify({ confirm: confirmText, ...(endSubscription === undefined ? {} : { endSubscription }) }),
       });
       const body = await res.json().catch(() => ({}));
+      if (res.status === 409 && body.needsChoice) {
+        setLoading(false);
+        setAskAboutPlan(true);
+        return;
+      }
       if (!res.ok) {
         setLoading(false);
         setError(body.error ?? "Couldn't delete your account. Please contact support.");
@@ -40,6 +47,46 @@ export function DeleteAccountButton() {
     );
   }
 
+  if (askAboutPlan) {
+    return (
+      <div className="border border-red-200 bg-red-50/60 rounded-2xl p-5 max-w-md">
+        <p className="text-sm font-medium text-red-700 mb-1">End your subscription too?</p>
+        <p className="text-sm text-slate mb-3">
+          Your Premium plan renews automatically. If you end it, no more payments are taken. The period you already paid
+          for is not refunded.
+        </p>
+        <p className="text-sm text-slate mb-3">
+          If you keep it, your account is deleted but the subscription keeps charging you. To stop it you would need to
+          cancel it with your bank or at Razorpay.
+        </p>
+        {error && <p className="text-xs text-red-700 mb-3">{error}</p>}
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            onClick={() => remove(true)}
+            disabled={loading}
+            className="inline-flex items-center min-h-11 px-5 rounded-full bg-red-600 text-white text-sm font-bold disabled:opacity-40"
+          >
+            {loading ? "Deleting…" : "Yes, end it and delete"}
+          </button>
+          <button
+            onClick={() => remove(false)}
+            disabled={loading}
+            className="inline-flex items-center min-h-11 px-5 rounded-full border-2 border-ink text-sm font-bold disabled:opacity-40"
+          >
+            No, only delete my account
+          </button>
+          <button
+            onClick={() => { setOpen(false); setAskAboutPlan(false); setConfirmText(""); setError(null); }}
+            disabled={loading}
+            className="inline-flex items-center min-h-11 px-2 text-sm font-bold text-slate hover:text-ink"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="border border-red-200 bg-red-50/60 rounded-2xl p-5 max-w-md">
       <p className="text-sm font-medium text-red-700 mb-1">Delete your account permanently?</p>
@@ -56,7 +103,7 @@ export function DeleteAccountButton() {
       {error && <p className="text-xs text-red-700 mb-3">{error}</p>}
       <div className="flex items-center gap-3">
         <button
-          onClick={remove}
+          onClick={() => remove()}
           disabled={confirmText !== "DELETE" || loading}
           className="inline-flex items-center min-h-11 px-5 rounded-full bg-red-600 text-white text-sm font-bold disabled:opacity-40"
         >
