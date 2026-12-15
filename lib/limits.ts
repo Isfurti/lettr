@@ -45,6 +45,8 @@ type Limits = {
   /** Missing keywords shown from a job post; the rest are blurred. */
   keywordsShown: number;
   trackedJobs: number;
+  /** New Suggested jobs per day (resets at midnight India time). */
+  suggestedPerDay: number;
   resignationLetterBuilder: boolean;
   docxExport: boolean;
   googleDriveExport: boolean;
@@ -52,6 +54,9 @@ type Limits = {
 
 /** Free members track up to 10 jobs; Pro is unlimited (decided 15 Dec, release 1 spec). */
 export const FREE_TRACKED_JOBS = 10;
+
+/** Free members get 5 new Suggested jobs a day; Premium has no limit (decided 15 Dec, release 1 spec). */
+export const FREE_SUGGESTED_PER_DAY = 5;
 
 export const PLAN_LIMITS: Record<LimitTier, Limits> = {
   free: {
@@ -70,6 +75,7 @@ export const PLAN_LIMITS: Record<LimitTier, Limits> = {
     fresherBullets: 0,
     keywordsShown: 3,
     trackedJobs: FREE_TRACKED_JOBS,
+    suggestedPerDay: FREE_SUGGESTED_PER_DAY,
     resignationLetterBuilder: false,
     docxExport: false,
     googleDriveExport: false,
@@ -90,6 +96,7 @@ export const PLAN_LIMITS: Record<LimitTier, Limits> = {
     fresherBullets: 0,
     keywordsShown: Infinity,
     trackedJobs: FREE_TRACKED_JOBS,
+    suggestedPerDay: FREE_SUGGESTED_PER_DAY,
     resignationLetterBuilder: false,
     docxExport: false,
     googleDriveExport: false,
@@ -111,6 +118,7 @@ export const PLAN_LIMITS: Record<LimitTier, Limits> = {
     fresherBullets: Infinity,
     keywordsShown: Infinity,
     trackedJobs: Infinity,
+    suggestedPerDay: Infinity,
     resignationLetterBuilder: true,
     docxExport: true,
     googleDriveExport: true,

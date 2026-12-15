@@ -418,11 +418,15 @@ CREATE TABLE IF NOT EXISTS job_matches (
   state TEXT NOT NULL DEFAULT 'suggested',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   acted_at TIMESTAMPTZ,
+  -- The India date the job was suggested on; empty for a row made by saving a job from search. It drives
+  -- the daily limit and the 14 days a Suggested job stays visible.
+  suggested_on DATE,
   CONSTRAINT job_matches_state_check CHECK (state IN ('suggested', 'dismissed', 'saved')),
   CONSTRAINT job_matches_user_job_key UNIQUE (user_id, job_id)
 );
 CREATE INDEX IF NOT EXISTS idx_job_matches_user_state ON job_matches (user_id, state, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_job_matches_job ON job_matches (job_id);
+CREATE INDEX IF NOT EXISTS idx_job_matches_user_day ON job_matches (user_id, suggested_on);
 
 -- A saved search that emails new jobs. Only the hash of the unsubscribe token is stored.
 CREATE TABLE IF NOT EXISTS job_alerts (

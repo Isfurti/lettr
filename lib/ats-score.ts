@@ -304,6 +304,18 @@ function found(kw: Keyword, segments: Set<string>[]): boolean {
   return segments.some((seg) => kw.parts.every((p) => seg.has(p)));
 }
 
+/**
+ * Which of these keywords appear in the text. Same rule as keywordInText, but the text is read once, so
+ * checking many keywords against one long job post stays cheap.
+ */
+export function keywordsFoundIn(keywords: string[], text: string): string[] {
+  const bases = new Set(words(text).map((t) => t.base));
+  return keywords.filter((k) => {
+    const parts = words(k).map((t) => t.base);
+    return parts.length > 0 && parts.every((p) => bases.has(p));
+  });
+}
+
 /** Whether a keyword (as returned by extractKeywords) appears in a piece of text. */
 export function keywordInText(keyword: string, text: string): boolean {
   const parts = words(keyword).map((t) => t.base);

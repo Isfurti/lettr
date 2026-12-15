@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ApplicationRow, ApplicationStatus } from "@/lib/db";
 import { STATUS_LABELS } from "@/lib/applications";
+import type { SuggestedJob } from "@/lib/matching";
+import { SuggestedJobs } from "@/components/applications/SuggestedJobs";
 
 const STATUSES: ApplicationStatus[] = ["saved", "applied", "interview", "offer", "rejected"];
 
@@ -67,7 +69,17 @@ const fmtDate = (d: string | null) =>
   d ? new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
 
 /** The job application tracker: a board on big screens, a filtered list on phones. */
-export function ApplicationsBoard({ initial, resumes }: { initial: ApplicationRow[]; resumes: ResumeOption[] }) {
+export function ApplicationsBoard({
+  initial,
+  resumes,
+  suggested,
+  hasProfile,
+}: {
+  initial: ApplicationRow[];
+  resumes: ResumeOption[];
+  suggested: SuggestedJob[];
+  hasProfile: boolean;
+}) {
   const router = useRouter();
   const [apps, setApps] = useState(initial);
   const [filter, setFilter] = useState<ApplicationStatus | "all">("all");
@@ -77,6 +89,17 @@ export function ApplicationsBoard({ initial, resumes }: { initial: ApplicationRo
   const [error, setError] = useState<string | null>(null);
   const [needsPro, setNeedsPro] = useState(false);
   const [query, setQuery] = useState("");
+
+  /** After a Suggested job is saved, the tracker list is read again so the new entry shows. */
+  async function reloadApps() {
+    try {
+      const res = await fetch("/api/applications");
+      const out = await res.json().catch(() => null);
+      if (res.ok && Array.isArray(out?.applications)) setApps(out.applications);
+    } catch {
+      // the entry shows after the next page load
+    }
+  }
 
   /** Open the editor for a new or existing application, without an old error showing. */
   function openEditor(next: Draft | null) {
@@ -290,6 +313,8 @@ export function ApplicationsBoard({ initial, resumes }: { initial: ApplicationRo
           </ul>
         </section>
       )}
+
+      <SuggestedJobs initial={suggested} hasProfile={hasProfile} onSaved={reloadApps} />
 
       <div className="flex flex-wrap items-center gap-2 mb-5">
         <button

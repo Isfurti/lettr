@@ -34,6 +34,18 @@
       "schedule": "0 22 * * *"
     },
     {
+      "path": "/api/cron/jobs-match/0",
+      "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/jobs-match/1",
+      "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/jobs-match/2",
+      "schedule": "0 3 * * *"
+    },
+    {
       "path": "/api/cron/jobs-cleanup",
       "schedule": "0 4 * * *"
     }

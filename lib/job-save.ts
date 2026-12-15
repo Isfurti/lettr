@@ -22,6 +22,19 @@ export type SaveJobResult =
 const EXCERPT_CHARS = 600;
 const cut = (s: string, n: number) => Array.from(s).slice(0, n).join("");
 
+/**
+ * Records the job as saved in the member's match list. A job saved from search is then never suggested to them,
+ * and removing the tracker entry later does not change that.
+ */
+async function recordSaved(client: { query: (sql: string, v: unknown[]) => Promise<unknown> }, userId: string, jobId: string) {
+  await client.query(
+    `INSERT INTO job_matches (id, user_id, job_id, score, matched_terms, state, acted_at)
+     VALUES ($1, $2, $3, 0, '[]', 'saved', now())
+     ON CONFLICT (user_id, job_id) DO UPDATE SET state = 'saved', acted_at = now() WHERE job_matches.state <> 'saved'`,
+    [randomUUID(), userId, jobId]
+  );
+}
+
 const COLUMNS = `id, user_id, company, role, url, location, status, applied_on, next_step, next_step_on, notes, job_post, resume_id, created_at, updated_at`;
 
 /**
@@ -73,6 +86,7 @@ export async function saveJobToTracker(
         : null;
       if (had?.rows[0] && job.status !== "hidden") {
         const row = await link(had.rows[0]);
+        await recordSaved(client, userId, job.id);
         await client.query("COMMIT");
         return { status: "already", application: row };
       }
@@ -83,6 +97,7 @@ export async function saveJobToTracker(
     const existing = await client.query(`SELECT ${COLUMNS} FROM job_applications WHERE user_id = $1 AND job_id = $2`, [userId, job.id]);
     if (existing.rows[0]) {
       const row = await link(existing.rows[0]);
+      await recordSaved(client, userId, job.id);
       await client.query("COMMIT");
       return { status: "already", application: row };
     }
@@ -113,6 +128,7 @@ export async function saveJobToTracker(
        RETURNING ${COLUMNS}`,
       [randomUUID(), userId, snapshot.company, snapshot.title, snapshot.applyUrl, snapshot.location, job.id, JSON.stringify(snapshot), linkId]
     );
+    await recordSaved(client, userId, job.id);
     await client.query("COMMIT");
     return { status: ins.rows[0] ? "saved" : "already", application: ins.rows[0] };
   } catch (e) {
