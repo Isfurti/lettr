@@ -161,21 +161,33 @@ export function normalizeJob(raw: RawJob, policy: DisplayPolicy): NormalizedJob 
     ...new Set(extractKeywords(`${title}\n${fullText}`, 40).map((k) => k.toLowerCase().trim()).filter(Boolean)),
   ];
 
+  const scam = scamReason(title, fullText);
+  const dedupe = dedupeKey(companyName, title, locationText);
+  const countryCode = cc && /^[A-Z]{2}$/.test(cc) ? cc : null;
+  const currencyCode = currency && /^[A-Z]{3}$/.test(currency) ? currency : null;
+  // Two parts: what the listing says, and what was read from the description. A run that had no
+  // description (SmartRecruiters details are fetched a few at a time) compares the first part only.
+  const sha = (v: unknown) => createHash("sha1").update(JSON.stringify(v)).digest("hex").slice(0, 20);
+  const metaHash = sha([companyName, title, locationText, countryCode, !!raw.remote, min, max, currencyCode, policy, applyUrl, dedupe]);
+  const descHash = descriptionText === null ? "-" : sha([descriptionText, skillTokens, scam !== null]);
+  const contentHash = `${metaHash}.${descHash}`;
+
   return {
     sourceJobId,
     companyName,
     title,
     locationText,
-    countryCode: cc && /^[A-Z]{2}$/.test(cc) ? cc : null,
+    countryCode,
     remote: !!raw.remote,
     salaryMin: min,
     salaryMax: max,
-    currency: currency && /^[A-Z]{3}$/.test(currency) ? currency : null,
+    currency: currencyCode,
     descriptionText,
     display: policy,
     applyUrl,
-    dedupeKey: dedupeKey(companyName, title, locationText),
+    dedupeKey: dedupe,
     skillTokens,
-    scamReason: scamReason(title, fullText),
+    contentHash,
+    scamReason: scam,
   };
 }

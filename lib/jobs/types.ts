@@ -42,6 +42,8 @@ export type NormalizedJob = {
   applyUrl: string;
   dedupeKey: string;
   skillTokens: string[];
+  /** Hash of everything shown or matched on, so an unchanged job is only touched, not rewritten. */
+  contentHash: string;
   /** A scam pattern matched: the job is stored hidden. */
   scamReason: string | null;
 };

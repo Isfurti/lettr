@@ -114,16 +114,45 @@ describe("ingestFeed", () => {
 
   it("stores a scam-pattern job hidden, and an admin-hidden job stays hidden when listed again", async () => {
     const source = newSource();
-    await ingestFeed({
-      source,
-      policy: "full",
-      fetchJobs: feed([job(1), job(2, { description: "Pay a registration fee to start" })]),
-      now: t0,
-    });
-    expect((await rows(source)).map((r) => r.status)).toEqual(["active", "hidden"]);
-    await pool.query("UPDATE jobs SET status = 'hidden' WHERE source = $1 AND source_job_id = 'j1'", [source]);
-    await ingestFeed({ source, policy: "full", fetchJobs: feed([job(1), job(2)]), now: days(1) });
+    const scam = job(2, { description: "Pay a registration fee to start" });
+    await ingestFeed({ source, policy: "full", fetchJobs: feed([job(1), scam]), now: t0 });
+    expect((await rows(source)).map((r) => [r.status, r.hidden_reason])).toEqual([["active", null], ["hidden", "scam"]]);
+    await pool.query("UPDATE jobs SET status = 'hidden', hidden_reason = 'admin' WHERE source = $1 AND source_job_id = 'j1'", [source]);
+    await ingestFeed({ source, policy: "full", fetchJobs: feed([job(1), scam]), now: days(1) });
     expect((await rows(source)).map((r) => r.status)).toEqual(["hidden", "hidden"]);
+  });
+
+  it("a scam-hidden job comes back when its text no longer matches, an admin-hidden one does not", async () => {
+    const source = newSource();
+    await ingestFeed({ source, policy: "full", fetchJobs: feed([job(1), job(2, { description: "Pay a registration fee to start" })]), now: t0 });
+    await pool.query("UPDATE jobs SET status = 'hidden', hidden_reason = 'admin' WHERE source = $1 AND source_job_id = 'j1'", [source]);
+    await ingestFeed({ source, policy: "full", fetchJobs: feed([job(1, { title: "Data Analyst 1b" }), job(2)]), now: days(1) });
+    const r = await rows(source);
+    expect(r.map((x) => [x.status, x.hidden_reason])).toEqual([["hidden", "admin"], ["active", null]]);
+  });
+
+  it("only touches a job whose content did not change", async () => {
+    const source = newSource();
+    await ingestFeed({ source, policy: "full", fetchJobs: feed([job(1), job(2)]), now: t0 });
+    const before = (await pool.query("SELECT source_job_id, xmin::text AS x, content_hash FROM jobs WHERE source = $1 ORDER BY 1", [source])).rows;
+    const s = await ingestFeed({ source, policy: "full", fetchJobs: feed([job(1), job(2, { title: "Renamed role" })]), now: days(1) });
+    expect([s.inserted, s.updated]).toEqual([0, 2]);
+    const after = await rows(source);
+    expect(after[0].last_seen_at.getTime()).toBe(days(1).getTime()); // touched
+    expect(after[0].content_hash).toBe(before[0].content_hash); // not rewritten
+    expect(after[1].title).toBe("Renamed role"); // changed one rewritten
+    expect(after[1].content_hash).not.toBe(before[1].content_hash);
+  });
+
+  it("a run that read no description keeps the stored one and does not rewrite the job", async () => {
+    const source = newSource();
+    await ingestFeed({ source, policy: "full", fetchJobs: feed([job(1)]), now: t0 });
+    const before = (await rows(source))[0];
+    await ingestFeed({ source, policy: "full", fetchJobs: feed([job(1, { description: null })]), now: days(1) });
+    const after = (await rows(source))[0];
+    expect(after.description_text).toBe(before.description_text);
+    expect(after.content_hash).toBe(before.content_hash);
+    expect(after.last_seen_at.getTime()).toBe(days(1).getTime());
   });
 
   it("an excerpt-only source never stores a full description", async () => {

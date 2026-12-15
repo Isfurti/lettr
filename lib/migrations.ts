@@ -345,6 +345,8 @@ CREATE INDEX IF NOT EXISTS idx_resumes_parent ON resumes(parent_id);`,
   last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   expires_at TIMESTAMPTZ NOT NULL,
   skill_tokens TEXT[] NOT NULL DEFAULT '{}',
+  hidden_reason TEXT CHECK (hidden_reason IN ('scam', 'admin')),
+  content_hash TEXT,
   search tsvector GENERATED ALWAYS AS (
     setweight(to_tsvector('simple', coalesce(title, '')), 'A') ||
     setweight(to_tsvector('simple', coalesce(company_name, '')), 'B') ||
@@ -356,7 +358,8 @@ CREATE INDEX IF NOT EXISTS idx_resumes_parent ON resumes(parent_id);`,
 CREATE INDEX IF NOT EXISTS idx_jobs_search ON jobs USING GIN (search);
 CREATE INDEX IF NOT EXISTS idx_jobs_skill_tokens ON jobs USING GIN (skill_tokens);
 CREATE INDEX IF NOT EXISTS idx_jobs_status_country_seen ON jobs (status, country_code, first_seen_at DESC);
-CREATE INDEX IF NOT EXISTS idx_jobs_expires ON jobs (expires_at);
+-- No index on expires_at on purpose: it moves every day for every job, and an indexed column that changes
+-- stops Postgres updating a row in place. Expiry runs a scan once per slice, which is cheap at this size.
 CREATE INDEX IF NOT EXISTS idx_jobs_dedupe ON jobs (dedupe_key);
 
 -- One row per ingestion run of one source; the admin source-health page reads the latest per source.

@@ -39,15 +39,16 @@ export async function countActiveJobs(source: string): Promise<number> {
 /** One batch of jobs. Times only move forward, so two overlapping runs cannot make a live job look unseen. */
 const UPSERT_SQL = `INSERT INTO jobs (id, source, source_job_id, company_name, title, location_text, country_code, remote,
          salary_min, salary_max, currency, description_text, display, apply_url, slug, status, dedupe_key,
-         first_seen_at, last_seen_at, expires_at, skill_tokens)
+         first_seen_at, last_seen_at, expires_at, skill_tokens, hidden_reason, content_hash)
        SELECT x.id, $2, x.source_job_id, x.company_name, x.title, x.location_text, x.country_code, x.remote,
          x.salary_min, x.salary_max, x.currency, x.description_text, x.display, x.apply_url, x.slug,
          CASE WHEN x.scam THEN 'hidden' ELSE 'active' END, x.dedupe_key,
-         $3::timestamptz, $3::timestamptz, $3::timestamptz + make_interval(days => $4), x.skill_tokens
+         $3::timestamptz, $3::timestamptz, $3::timestamptz + make_interval(days => $4), x.skill_tokens,
+         CASE WHEN x.scam THEN 'scam' END, x.content_hash
        FROM jsonb_to_recordset($1::jsonb) AS x(
          id text, source_job_id text, company_name text, title text, location_text text, country_code text,
          remote boolean, salary_min integer, salary_max integer, currency text, description_text text,
-         display text, apply_url text, slug text, dedupe_key text, scam boolean, skill_tokens text[])
+         display text, apply_url text, slug text, dedupe_key text, scam boolean, skill_tokens text[], content_hash text)
        ON CONFLICT (source, source_job_id) DO UPDATE SET
          company_name = EXCLUDED.company_name, title = EXCLUDED.title, location_text = EXCLUDED.location_text,
          country_code = EXCLUDED.country_code, remote = EXCLUDED.remote, salary_min = EXCLUDED.salary_min,
@@ -56,7 +57,19 @@ const UPSERT_SQL = `INSERT INTO jobs (id, source, source_job_id, company_name, t
          apply_url = EXCLUDED.apply_url, dedupe_key = EXCLUDED.dedupe_key,
          skill_tokens = CASE WHEN EXCLUDED.description_text IS NULL THEN jobs.skill_tokens ELSE EXCLUDED.skill_tokens END,
          last_seen_at = GREATEST(jobs.last_seen_at, EXCLUDED.last_seen_at), expires_at = GREATEST(jobs.expires_at, EXCLUDED.expires_at),
-         status = CASE WHEN EXCLUDED.status = 'hidden' OR jobs.status = 'hidden' THEN 'hidden' ELSE 'active' END
+         status = CASE
+           WHEN jobs.status = 'hidden' AND COALESCE(jobs.hidden_reason, 'admin') = 'admin' THEN 'hidden'
+           WHEN EXCLUDED.status = 'hidden' THEN 'hidden'
+           WHEN EXCLUDED.description_text IS NULL AND jobs.hidden_reason = 'scam' THEN 'hidden'
+           ELSE 'active' END,
+         hidden_reason = CASE
+           WHEN jobs.status = 'hidden' AND COALESCE(jobs.hidden_reason, 'admin') = 'admin' THEN 'admin'
+           WHEN EXCLUDED.status = 'hidden' THEN 'scam'
+           WHEN EXCLUDED.description_text IS NULL AND jobs.hidden_reason = 'scam' THEN 'scam'
+           ELSE NULL END,
+         content_hash = CASE WHEN EXCLUDED.description_text IS NULL
+           THEN split_part(EXCLUDED.content_hash, '.', 1) || '.' || COALESCE(NULLIF(split_part(jobs.content_hash, '.', 2), ''), '-')
+           ELSE EXCLUDED.content_hash END
        RETURNING (xmax = 0) AS inserted`;
 
 /**
@@ -95,6 +108,8 @@ export async function upsertJobs(
       dedupe_key: j.dedupeKey,
       scam: j.scamReason !== null,
       skill_tokens: j.skillTokens,
+      content_hash: j.contentHash,
+      has_description: j.descriptionText !== null,
     }));
     const save = async (batch: typeof rows) => {
       const r = await pool.query(UPSERT_SQL, [JSON.stringify(batch), source, now, JOB_LIFETIME_DAYS]);
@@ -103,11 +118,36 @@ export async function upsertJobs(
         else updated++;
       }
     };
+    // A job whose content has not changed is only touched (sighting time moves, nothing else is
+    // rewritten), which keeps the daily run cheap: the large description and the search index stay put.
+    const known = await pool.query("SELECT source_job_id, content_hash FROM jobs WHERE source = $1 AND source_job_id = ANY($2)", [
+      source,
+      rows.map((r) => r.source_job_id),
+    ]);
+    const stored = new Map<string, string>(known.rows.map((r) => [r.source_job_id, r.content_hash ?? ""]));
+    const sameAsStored = (r: (typeof rows)[number]) => {
+      const old = stored.get(r.source_job_id);
+      if (!old) return false;
+      // No description this run: compare the listing part only.
+      return r.has_description ? old === r.content_hash : old.split(".")[0] === r.content_hash.split(".")[0];
+    };
+    const unchanged = rows.filter(sameAsStored);
+    const changed = rows.filter((r) => !sameAsStored(r));
+    if (unchanged.length) {
+      const t = await pool.query(
+        `UPDATE jobs SET last_seen_at = GREATEST(last_seen_at, $3::timestamptz),
+           expires_at = GREATEST(expires_at, $3::timestamptz + make_interval(days => $4)),
+           status = CASE WHEN status = 'hidden' THEN 'hidden' ELSE 'active' END
+         WHERE source = $1 AND source_job_id = ANY($2)`,
+        [source, unchanged.map((r) => r.source_job_id), now, JOB_LIFETIME_DAYS]
+      );
+      updated += t.rowCount ?? 0;
+    }
     try {
-      await save(rows);
+      await save(changed);
     } catch {
       // One bad row must not stop the rest of the batch: save them one at a time and skip the bad ones.
-      for (const row of rows) {
+      for (const row of changed) {
         try {
           await save([row]);
         } catch {
