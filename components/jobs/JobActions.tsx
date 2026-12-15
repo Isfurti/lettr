@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { OAuthButtons } from "@/components/OAuthButtons";
@@ -42,13 +42,122 @@ const BUTTONS: { action: JobAction; label: string }[] = [
   { action: "tailor", label: "Tailor my resume" },
 ];
 
+type Saved = "unknown" | "no" | "yes";
+
+/**
+ * Save for members: remembers whether the job is already on the tracker, and after a sign-in that came from the
+ * Save button (?action=save) asks once for confirmation instead of saving on its own, so a link can never save a
+ * job for someone who only opened it.
+ */
+function MemberActions({ slug }: { slug: string }) {
+  const [saved, setSaved] = useState<Saved>("unknown");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ text: string; upgrade: boolean } | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/jobs/${encodeURIComponent(slug)}/save`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b) => {
+        if (cancelled || !b) return;
+        setSaved(b.saved ? "yes" : "no");
+        if (!b.saved && new URLSearchParams(window.location.search).get("action") === "save") setConfirming(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  function clearAction() {
+    const u = new URL(window.location.href);
+    if (u.searchParams.has("action")) {
+      u.searchParams.delete("action");
+      window.history.replaceState(null, "", u.pathname + u.search);
+    }
+  }
+
+  async function save() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/jobs/${encodeURIComponent(slug)}/save`, { method: "POST" });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setSaved("yes");
+        setConfirming(false);
+        clearAction();
+      } else {
+        setMessage({ text: body.error ?? "Couldn't save this job. Try again.", upgrade: Boolean(body.upgradeRequired) });
+      }
+    } catch {
+      setMessage({ text: "Couldn't reach the server. Try again.", upgrade: false });
+    }
+    setBusy(false);
+  }
+
+  if (saved === "unknown") return null;
+  return (
+    <div>
+      {confirming && saved === "no" && (
+        <div role="dialog" aria-label="Save this job" className="mb-3 rounded-xl border border-rule bg-white p-4">
+          <p className="font-bold">Save this job to your tracker?</p>
+          <div className="mt-3 flex gap-3">
+            <button type="button" onClick={save} disabled={busy} className="btn-press rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink shadow-[0_3px_0_var(--gold-deep)] disabled:opacity-60">
+              Save job
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirming(false);
+                clearAction();
+              }}
+              className="font-bold text-brand-blue underline"
+            >
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-3">
+        {saved === "yes" ? (
+          <p className="rounded-lg border border-rule bg-white px-5 py-3 font-extrabold">
+            Saved to your tracker.{" "}
+            <Link href="/dashboard/applications" className="text-brand-blue underline">
+              View tracker
+            </Link>
+          </p>
+        ) : (
+          !confirming && (
+            <button type="button" onClick={save} disabled={busy} className="rounded-lg border border-rule bg-white px-5 py-3 font-extrabold hover:border-ink disabled:opacity-60">
+              Save job
+            </button>
+          )
+        )}
+      </div>
+      {message && (
+        <p role="alert" className="mt-3 text-slate">
+          {message.text}{" "}
+          {message.upgrade && (
+            <Link href="/pricing" className="font-bold text-brand-blue underline">
+              See plans
+            </Link>
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /**
  * Save and Tailor on a job page. The page itself is cached for everyone, so this decides in the browser who is
- * looking. Signed-out visitors get the gate; for members the buttons arrive with the save and tailor tasks.
+ * looking. Signed-out visitors get the gate; members get Save (Tailor arrives with its own task).
  */
 export function JobActions({ slug }: { slug: string }) {
   const { status } = useSession();
   const [asked, setAsked] = useState<JobAction | null>(null);
+  if (status === "authenticated") return <MemberActions slug={slug} />;
   if (status !== "unauthenticated") return null;
   return (
     <div>

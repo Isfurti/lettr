@@ -71,12 +71,15 @@ describe("once-per-person free plan", () => {
     expect(r.allowed).toBe(false);
     if (!r.allowed) expect(r.reason).not.toMatch(/month/);
   });
-  it("tracking new jobs is Pro only", () => {
-    expect(canTrackJob("free", 0).allowed).toBe(false);
-    expect(canTrackJob("free_legacy", 0).allowed).toBe(false);
-    const r = canTrackJob("free", 0);
-    if (!r.allowed) expect(r.reason).toMatch(/Pro feature/);
-    expect(canTrackJob("pro", 500).allowed).toBe(true);
+  it("free members track up to 10 jobs, Pro as many as they like", () => {
+    for (const tier of ["free", "free_legacy"] as const) {
+      expect(canTrackJob(tier, 0).allowed).toBe(true);
+      expect(canTrackJob(tier, 9).allowed).toBe(true);
+      const full = canTrackJob(tier, 10);
+      expect(full.allowed).toBe(false);
+      if (!full.allowed) expect(full.reason).toMatch(/up to 10 jobs/);
+    }
+    expect(canTrackJob("pro", 499).allowed).toBe(true);
   });
 });
 
