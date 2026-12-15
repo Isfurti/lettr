@@ -1,4 +1,5 @@
 import pool, { ensureSchema } from "./db";
+import { SITEMAP_CHUNK } from "./jobs/sitemap-config";
 
 /**
  * Read side of the job feed: what /jobs shows. Writes live in lib/jobs-db.ts.
@@ -131,4 +132,72 @@ export async function countriesWithJobs(now = new Date()): Promise<string[]> {
     [now]
   );
   return r.rows.map((x) => x.country_code as string);
+}
+
+// ---------- one job, similar jobs, sitemap ----------
+
+export type JobDetail = JobCard & {
+  status: "active" | "expired" | "removed" | "hidden";
+  expiresAt: Date;
+  display: "full" | "excerpt";
+  descriptionText: string | null;
+  /** Slug of the earliest listed copy of this job when this row is a later copy of it; else null. */
+  canonicalSlug: string | null;
+};
+
+/** The job behind a slug in any state; the page decides what to show. Null when there is no such job. */
+export async function getJobBySlug(slug: string, now = new Date()): Promise<JobDetail | null> {
+  await ensureSchema();
+  const r = await pool.query(
+    `SELECT j.id, j.slug, j.title, j.company_name, j.location_text, j.country_code, j.remote, j.source, j.apply_url,
+            j.first_seen_at, j.status, j.expires_at, j.display, j.description_text,
+            (SELECT d.slug FROM jobs d
+              WHERE j.dedupe_key IS NOT NULL AND d.dedupe_key = j.dedupe_key AND d.id <> j.id
+                AND d.status = 'active' AND d.expires_at > $2
+                AND (d.first_seen_at, d.id) < (j.first_seen_at, j.id)
+              ORDER BY d.first_seen_at, d.id LIMIT 1) AS canonical_slug
+     FROM jobs j WHERE j.slug = $1`,
+    [slug, now]
+  );
+  const x = r.rows[0];
+  if (!x) return null;
+  return {
+    id: x.id,
+    slug: x.slug,
+    title: x.title,
+    companyName: x.company_name,
+    locationText: x.location_text,
+    countryCode: x.country_code,
+    remote: x.remote,
+    source: x.source,
+    applyUrl: x.apply_url,
+    firstSeenAt: x.first_seen_at,
+    status: x.status,
+    expiresAt: x.expires_at,
+    display: x.display,
+    descriptionText: x.description_text,
+    canonicalSlug: x.canonical_slug,
+  };
+}
+
+/** Listed jobs that share words with this job's title, for the closed-job page. */
+export async function similarJobs(job: Pick<JobCard, "id" | "title">, limit = 6, now = new Date()): Promise<JobCard[]> {
+  const words = [...new Set(job.title.toLowerCase().match(/[a-z0-9+#.]{3,}/g) ?? [])].slice(0, 5);
+  if (!words.length) return [];
+  const { jobs } = await searchJobs(
+    { q: words.join(" or "), place: "", remote: false, country: "", page: 1 },
+    now
+  );
+  return jobs.filter((j) => j.id !== job.id).slice(0, limit);
+}
+
+/** Slugs of listed jobs (one copy of each), newest first, for one sitemap file. */
+export async function sitemapSlugs(chunk: number, now = new Date()): Promise<string[]> {
+  await ensureSchema();
+  const w = where({ q: "", place: "", remote: false, country: "", page: 1 }, now);
+  const r = await pool.query(
+    `SELECT j.slug FROM jobs j WHERE ${w.sql} ORDER BY j.first_seen_at DESC, j.id LIMIT ${SITEMAP_CHUNK} OFFSET ${chunk * SITEMAP_CHUNK}`,
+    w.params
+  );
+  return r.rows.map((x) => x.slug as string);
 }
