@@ -36,7 +36,8 @@ describe("slices", () => {
   it("every schedule in vercel.json names a slice that exists, once", async () => {
     const cfg = (await import("../vercel.json")).default as { crons: { path: string; schedule: string }[] };
     const ingest = cfg.crons.filter((c) => c.path.startsWith("/api/cron/jobs-ingest"));
-    expect(ingest.map((c) => Number(new URL(c.path, "https://x").searchParams.get("slice"))).sort()).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(ingest.map((c) => Number(c.path.split("/").pop())).sort()).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(ingest.every((c) => !c.path.includes("?"))).toBe(true); // no query string in a cron path
     expect(new Set(ingest.map((c) => c.schedule)).size).toBe(ingest.length); // spread over different hours
     expect(cfg.crons.length).toBeLessThanOrEqual(100);
   });

@@ -55,7 +55,7 @@ export default async function AdminJobsPage() {
 
         {runs.length === 0 ? (
           <div className="bg-white border border-rule rounded-xl p-6 text-sm text-ink-soft">
-            No ingestion run has been recorded yet. Call <code>/api/cron/jobs-ingest?slice=0</code> with the cron secret, or wait for the scheduled run.
+            No ingestion run has been recorded yet. Call <code>/api/cron/jobs-ingest/0</code> with the cron secret, or wait for the scheduled run.
           </div>
         ) : (
           <>

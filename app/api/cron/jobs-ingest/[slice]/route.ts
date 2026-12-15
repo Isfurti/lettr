@@ -16,23 +16,23 @@ export const maxDuration = 300;
 const BUDGET_MS = 230_000;
 
 /**
- * Job feed ingestion for one slice of the companies: `?slice=0` to `?slice=5` (vercel.json runs each once a day).
- * `?only=greenhouse:acme` runs a single board, for checking a new one by hand. Only Vercel's scheduler (or a
- * caller holding CRON_SECRET) may call this.
+ * Job feed ingestion for one slice of the companies: /api/cron/jobs-ingest/0 to /5 (vercel.json runs each once
+ * a day; each slice has its own path because a query string in a cron path is not a documented feature).
+ * /api/cron/jobs-ingest/board?source=greenhouse:acme runs a single board, for checking a new one by hand.
+ * Only Vercel's scheduler (or a caller holding CRON_SECRET) may call this.
  */
-export async function GET(req: Request) {
+export async function GET(req: Request, ctx: { params: Promise<{ slice: string }> }) {
   if (!cronAuthorized(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const url = new URL(req.url);
-  const only = url.searchParams.get("only");
-  const sliceParam = url.searchParams.get("slice");
+  const { slice: sliceParam } = await ctx.params;
   try {
     let boards;
-    if (only) {
+    if (sliceParam === "board") {
+      const only = new URL(req.url).searchParams.get("source");
       boards = BOARDS.filter((b) => sourceKey(b) === only);
       if (!boards.length) return NextResponse.json({ ok: false, error: "No such board" }, { status: 404 });
     } else {
-      const slice = Number(sliceParam);
-      if (sliceParam === null || !Number.isInteger(slice) || slice < 0 || slice >= INGEST_SLICES) {
+      const slice = /^\d+$/.test(sliceParam) ? Number(sliceParam) : -1;
+      if (slice < 0 || slice >= INGEST_SLICES) {
         return NextResponse.json({ ok: false, error: `slice must be 0 to ${INGEST_SLICES - 1}` }, { status: 400 });
       }
       boards = boardsForSlice(BOARDS, slice);
