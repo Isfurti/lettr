@@ -95,7 +95,10 @@ export async function upsertJobs(
        RETURNING (xmax = 0) AS inserted`,
       [JSON.stringify(rows), source, now, JOB_LIFETIME_DAYS]
     );
-    for (const row of r.rows) row.inserted ? inserted++ : updated++;
+    for (const row of r.rows) {
+      if (row.inserted) inserted++;
+      else updated++;
+    }
   }
   return { inserted, updated };
 }
