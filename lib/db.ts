@@ -865,6 +865,20 @@ export async function listAdminAuditLog(limit = 50): Promise<AdminAuditRow[]> {
   return res.rows;
 }
 
+/** The member's date of birth as YYYY-MM-DD; null when not asked yet; undefined when there is no such member. */
+export async function getBirthDate(userId: string): Promise<string | null | undefined> {
+  await ensureSchema();
+  const res = await pool.query("SELECT to_char(birth_date, 'YYYY-MM-DD') AS birth_date FROM users WHERE id = $1", [userId]);
+  return res.rows[0] ? (res.rows[0].birth_date as string | null) : undefined;
+}
+
+/** Saves the date of birth only if there is none yet. False when one was already saved (or no such member). */
+export async function setBirthDateOnce(userId: string, birthDate: string): Promise<boolean> {
+  await ensureSchema();
+  const res = await pool.query("UPDATE users SET birth_date = $2::date WHERE id = $1 AND birth_date IS NULL", [userId, birthDate]);
+  return (res.rowCount ?? 0) === 1;
+}
+
 /**
  * Deletes a user account entirely. Their resumes and activity log rows
  * cascade-delete automatically via foreign key ON DELETE CASCADE; support

@@ -376,6 +376,16 @@ CREATE TABLE IF NOT EXISTS job_source_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_job_source_runs_source ON job_source_runs (source, started_at DESC);`,
   },
+  // Release 1, members. Adds only nullable columns and an index, so the previous deployment's code is unaffected.
+  // birth_date is empty for current members until they are asked. job_id and job_snapshot let a tracker row keep
+  // the job's details after the job expires; the same job cannot be tracked twice by one member.
+  {
+    id: "0006_birth_date_and_job_link",
+    sql: `ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE;
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS job_id TEXT REFERENCES jobs(id) ON DELETE SET NULL;
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS job_snapshot JSONB;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_job_applications_user_job ON job_applications (user_id, job_id) WHERE job_id IS NOT NULL;`,
+  },
 ];
 
 export function checksum(sql: string): string {
