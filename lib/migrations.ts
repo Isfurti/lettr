@@ -458,8 +458,11 @@ CREATE TABLE IF NOT EXISTS member_profiles (
   show_links BOOLEAN NOT NULL DEFAULT FALSE,
   -- The member's own hide switch.
   hidden_at TIMESTAMPTZ,
-  -- Not shown before this time (current members: 14 days after the notice email).
+  -- Shown to other members only from this time. Empty means not scheduled, so not shown: a profile made for a
+  -- current member stays empty until their notice email goes out, then becomes that day + 14 days.
   visible_from TIMESTAMPTZ,
+  -- When the notice email about this profile was sent (current members only).
+  notice_sent_at TIMESTAMPTZ,
   -- Taken down by an admin after a report.
   disabled_at TIMESTAMPTZ,
   disabled_reason TEXT,

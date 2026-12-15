@@ -163,7 +163,7 @@ const WHY: Record<string, string> = {
   taken_down: "This profile was taken down after a report. Contact support if you think that was a mistake.",
   no_resume: "The resume behind this profile was deleted, so the profile is hidden. Pick another resume in your profile settings.",
   under_18: "Profiles are shown to other members only from age 18, so yours is hidden for now.",
-  not_yet: "This profile becomes visible to other members soon.",
+  not_yet: "This profile is not visible to other members yet.",
 };
 
 export default async function MemberProfilePage({ params }: Props) {

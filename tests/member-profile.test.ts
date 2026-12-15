@@ -75,11 +75,13 @@ beforeEach(() => {
 });
 
 describe("who can see a profile", () => {
-  const base = { resume_id: "r1", hidden_at: null, visible_from: null, disabled_at: null };
+  const base = { resume_id: "r1", hidden_at: null, visible_from: new Date("2026-12-01T00:00:00Z") as Date | null, disabled_at: null };
 
   it("is visible to adults who have a resume and have not hidden it", () => {
     expect(profileVisibility(base, "1990-05-05", NOON)).toEqual({ visible: true });
     expect(profileVisibility(base, null, NOON)).toEqual({ visible: true }); // an existing member who has not answered counts as an adult
+    // No visible date means nobody scheduled it: hidden, however old the row.
+    expect(profileVisibility({ ...base, visible_from: null }, null, NOON)).toEqual({ visible: false, reason: "not_yet" });
   });
 
   it("follows the age rule at the boundaries, on India's date", () => {
@@ -246,7 +248,7 @@ describe("opening a profile", () => {
     await pool.query("UPDATE member_profiles SET visible_from = $2 WHERE user_id = $1", [owner.id, new Date("2026-12-29T00:00:00Z")]);
     expect(await seen()).toBe("not_found");
     expect(await seen(new Date("2026-12-30T00:00:00Z"))).toBe("ok");
-    await pool.query("UPDATE member_profiles SET visible_from = NULL WHERE user_id = $1", [owner.id]);
+    await pool.query("UPDATE member_profiles SET visible_from = $2 WHERE user_id = $1", [owner.id, new Date("2026-12-01T00:00:00Z")]);
 
     await pool.query("UPDATE users SET birth_date = '2008-12-16' WHERE id = $1", [owner.id]);
     expect(await seen(new Date("2026-12-15T18:29:00Z"))).toBe("not_found");

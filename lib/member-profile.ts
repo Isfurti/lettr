@@ -26,6 +26,7 @@ export type ProfileRow = {
   show_links: boolean;
   hidden_at: Date | null;
   visible_from: Date | null;
+  notice_sent_at: Date | null;
   disabled_at: Date | null;
   disabled_reason: string | null;
   created_at: Date;
@@ -53,7 +54,8 @@ export function profileVisibility(
   if (row.hidden_at) return { visible: false, reason: "hidden" };
   if (!row.resume_id) return { visible: false, reason: "no_resume" };
   if (birthDate && ageOn(birthDate, todayInIndia(now)) < ADULT_AGE) return { visible: false, reason: "under_18" };
-  if (row.visible_from && row.visible_from.getTime() > now.getTime()) return { visible: false, reason: "not_yet" };
+  // No date means nobody scheduled it, so it stays hidden until someone does.
+  if (!row.visible_from || row.visible_from.getTime() > now.getTime()) return { visible: false, reason: "not_yet" };
   return { visible: true };
 }
 

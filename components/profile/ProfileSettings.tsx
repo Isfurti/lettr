@@ -22,7 +22,7 @@ const WHY: Record<string, string> = {
   taken_down: "Taken down after a report. Contact support if you think that was a mistake.",
   no_resume: "Hidden: the resume behind it was deleted. Pick another resume below.",
   under_18: "Hidden: profiles are shown to other members only from age 18. Yours will show from your 18th birthday unless you hide it.",
-  not_yet: "It becomes visible to other members soon.",
+  not_yet: "Not visible to other members yet. It will be, from the date in the email we send you.",
 };
 
 /** Settings for the member's profile page: which resume, a one-line headline, city and links, and the hide switch. */
