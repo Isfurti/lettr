@@ -1355,6 +1355,8 @@ export type ApplicationRow = {
   resume_id: string | null;
   created_at: string;
   updated_at: string;
+  /** Only on the list: true for an entry saved from a job that is no longer listed (shows the Expired badge). */
+  job_closed?: boolean;
 };
 
 export type ApplicationInput = {
@@ -1378,8 +1380,14 @@ const APP_COLUMNS = `id, user_id, company, role, url, location, status,
 
 export async function listApplications(userId: string): Promise<ApplicationRow[]> {
   await ensureSchema();
+  // An entry saved from a job is "closed" once that job is no longer listed: expired, hidden or deleted.
   const res = await pool.query(
-    `SELECT ${APP_COLUMNS} FROM job_applications WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 500`,
+    `SELECT a.id, a.user_id, a.company, a.role, a.url, a.location, a.status,
+            to_char(a.applied_on, 'YYYY-MM-DD') AS applied_on, a.next_step,
+            to_char(a.next_step_on, 'YYYY-MM-DD') AS next_step_on, a.notes, a.job_post, a.resume_id, a.created_at, a.updated_at,
+            (a.job_snapshot IS NOT NULL AND (j.id IS NULL OR j.status <> 'active' OR j.expires_at <= now())) AS job_closed
+     FROM job_applications a LEFT JOIN jobs j ON j.id = a.job_id
+     WHERE a.user_id = $1 ORDER BY a.updated_at DESC LIMIT 500`,
     [userId]
   );
   return res.rows;

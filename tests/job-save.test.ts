@@ -197,3 +197,29 @@ describe("POST /api/jobs/[slug]/save", () => {
     expect(last).toBe(429);
   });
 });
+
+describe("the Expired badge", () => {
+  it("is on for a saved job that is no longer listed, and only then", async () => {
+    const { listApplications, createApplication } = await import("@/lib/db");
+    const id = await member("pro");
+    const open = await job();
+    const closing = await job();
+    const hiding = await job();
+    const going = await job();
+    for (const j of [open, closing, hiding, going]) await call("POST", j.slug);
+    await createApplication(id, { company: "Typed By Hand" });
+    const state = async () =>
+      Object.fromEntries((await listApplications(id)).map((a) => [a.company === "Typed By Hand" ? "hand" : a.id, a.job_closed]));
+    const idOf = async (jobId: string) => (await rows(id)).find((r) => r.job_id === jobId)?.id as string;
+    const ids = { open: await idOf(open.id), closing: await idOf(closing.id), hiding: await idOf(hiding.id), going: await idOf(going.id) };
+
+    let s = await state();
+    expect([s[ids.open], s[ids.closing], s[ids.hiding], s[ids.going], s.hand]).toEqual([false, false, false, false, false]);
+
+    await pool.query("UPDATE jobs SET expires_at = now() - interval '1 day' WHERE id = $1", [closing.id]);
+    await pool.query("UPDATE jobs SET status = 'hidden' WHERE id = $1", [hiding.id]);
+    await pool.query("DELETE FROM jobs WHERE id = $1", [going.id]);
+    s = await state();
+    expect([s[ids.open], s[ids.closing], s[ids.hiding], s[ids.going], s.hand]).toEqual([false, true, true, true, false]);
+  });
+});

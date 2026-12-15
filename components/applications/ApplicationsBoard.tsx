@@ -157,7 +157,7 @@ export function ApplicationsBoard({ initial, resumes }: { initial: ApplicationRo
         return;
       }
       const row = out.application as ApplicationRow;
-      setApps((list) => (draft.id ? list.map((a) => (a.id === row.id ? row : a)) : [row, ...list]));
+      setApps((list) => (draft.id ? list.map((a) => (a.id === row.id ? { ...a, ...row } : a)) : [row, ...list]));
       openEditor(null);
     } catch {
       setError("Couldn't reach the server. Try again.");
@@ -209,6 +209,11 @@ export function ApplicationsBoard({ initial, resumes }: { initial: ApplicationRo
         <button type="button" onClick={() => openEditor(toDraft(a))} className="block w-full text-left">
           <p className="font-extrabold leading-tight break-words">{a.company}</p>
           {a.role && <p className="text-sm text-slate break-words">{a.role}</p>}
+          {a.job_closed && (
+            <p className="mt-1 inline-block rounded-full bg-sand px-2 py-0.5 text-xs font-bold text-slate" title="This job is no longer listed. Your saved details are kept.">
+              Expired
+            </p>
+          )}
           <p className="text-xs text-slate mt-1">
             {[a.location, a.applied_on ? `Applied ${fmtDate(a.applied_on)}` : null].filter(Boolean).join(" · ")}
           </p>
