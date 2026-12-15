@@ -88,8 +88,9 @@ export async function upsertJobs(
          company_name = EXCLUDED.company_name, title = EXCLUDED.title, location_text = EXCLUDED.location_text,
          country_code = EXCLUDED.country_code, remote = EXCLUDED.remote, salary_min = EXCLUDED.salary_min,
          salary_max = EXCLUDED.salary_max, currency = EXCLUDED.currency,
-         description_text = EXCLUDED.description_text, display = EXCLUDED.display,
-         apply_url = EXCLUDED.apply_url, dedupe_key = EXCLUDED.dedupe_key, skill_tokens = EXCLUDED.skill_tokens,
+         description_text = COALESCE(EXCLUDED.description_text, jobs.description_text), display = EXCLUDED.display,
+         apply_url = EXCLUDED.apply_url, dedupe_key = EXCLUDED.dedupe_key,
+         skill_tokens = CASE WHEN EXCLUDED.description_text IS NULL THEN jobs.skill_tokens ELSE EXCLUDED.skill_tokens END,
          last_seen_at = EXCLUDED.last_seen_at, expires_at = EXCLUDED.expires_at,
          status = CASE WHEN EXCLUDED.status = 'hidden' OR jobs.status = 'hidden' THEN 'hidden' ELSE 'active' END
        RETURNING (xmax = 0) AS inserted`,

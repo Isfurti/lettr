@@ -56,3 +56,15 @@ export type IngestSummary = {
   /** Fetch failed, or the run left a note (for example removal skipped). */
   error: string | null;
 };
+
+/** One company board (or one aggregator feed) at a provider. */
+export type Board = {
+  provider: string;
+  /** The company's token at the provider, or "feed" for an aggregator's single feed. */
+  board: string;
+  /** Company name to show when the feed does not give one. */
+  company?: string;
+};
+
+/** Reads one board. `get` fetches and parses JSON, so tests pass saved feeds instead of the network. */
+export type SourceReader = (board: Board, get: import("./http").JsonGetter) => Promise<RawJob[]>;
