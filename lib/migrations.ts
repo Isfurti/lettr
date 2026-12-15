@@ -317,6 +317,62 @@ CREATE INDEX IF NOT EXISTS idx_resumes_parent ON resumes(parent_id);`,
   // Interview practice: the country the person is interviewing in (IN, US, UK, EU, GULF), so the
   // questions and the answer feedback follow that country's norms. Empty means neutral.
   { id: "0004_interview_market", sql: "ALTER TABLE interview_sessions ADD COLUMN IF NOT EXISTS market TEXT;" },
+  // Job feed (release 1). Only adds tables, so the previous deployment's code is unaffected.
+  // The 'simple' text-search configuration is named because Postgres rejects a generated
+  // column built from the default configuration. skill_tokens is filled in code, because the
+  // text parser mangles skills such as C++, C#, .NET and Node.js.
+  {
+    id: "0005_jobs",
+    sql: `CREATE TABLE IF NOT EXISTS jobs (
+  id TEXT PRIMARY KEY,
+  source TEXT NOT NULL,
+  source_job_id TEXT NOT NULL,
+  company_name TEXT NOT NULL,
+  title TEXT NOT NULL,
+  location_text TEXT,
+  country_code TEXT,
+  remote BOOLEAN NOT NULL DEFAULT false,
+  salary_min INTEGER,
+  salary_max INTEGER,
+  currency TEXT,
+  description_text TEXT,
+  display TEXT NOT NULL DEFAULT 'excerpt' CHECK (display IN ('full', 'excerpt')),
+  apply_url TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'expired', 'removed', 'hidden')),
+  dedupe_key TEXT,
+  first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at TIMESTAMPTZ NOT NULL,
+  skill_tokens TEXT[] NOT NULL DEFAULT '{}',
+  search tsvector GENERATED ALWAYS AS (
+    setweight(to_tsvector('simple', coalesce(title, '')), 'A') ||
+    setweight(to_tsvector('simple', coalesce(company_name, '')), 'B') ||
+    setweight(to_tsvector('simple', coalesce(location_text, '')), 'C') ||
+    setweight(to_tsvector('simple', coalesce(description_text, '')), 'D')
+  ) STORED,
+  UNIQUE (source, source_job_id)
+);
+CREATE INDEX IF NOT EXISTS idx_jobs_search ON jobs USING GIN (search);
+CREATE INDEX IF NOT EXISTS idx_jobs_skill_tokens ON jobs USING GIN (skill_tokens);
+CREATE INDEX IF NOT EXISTS idx_jobs_status_country_seen ON jobs (status, country_code, first_seen_at DESC);
+CREATE INDEX IF NOT EXISTS idx_jobs_expires ON jobs (expires_at);
+CREATE INDEX IF NOT EXISTS idx_jobs_dedupe ON jobs (dedupe_key);
+
+-- One row per ingestion run of one source; the admin source-health page reads the latest per source.
+CREATE TABLE IF NOT EXISTS job_source_runs (
+  id BIGSERIAL PRIMARY KEY,
+  source TEXT NOT NULL,
+  started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  finished_at TIMESTAMPTZ,
+  fetched INTEGER NOT NULL DEFAULT 0,
+  inserted INTEGER NOT NULL DEFAULT 0,
+  updated INTEGER NOT NULL DEFAULT 0,
+  removed INTEGER NOT NULL DEFAULT 0,
+  error TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_job_source_runs_source ON job_source_runs (source, started_at DESC);`,
+  },
 ];
 
 export function checksum(sql: string): string {
