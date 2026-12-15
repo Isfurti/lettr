@@ -386,6 +386,59 @@ ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS job_id TEXT REFERENCES job
 ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS job_snapshot JSONB;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_job_applications_user_job ON job_applications (user_id, job_id) WHERE job_id IS NOT NULL;`,
   },
+  // Release 1, matching. Three new tables, nothing changed in existing ones. Every user_id cascades, so deleting an
+  // account removes these rows. job_matches.job_id cascades so the cleanup of old jobs can delete a job members were
+  // matched to (the tracker keeps its own copy and sets its link to null instead).
+  {
+    id: "0007_matching",
+    sql: `-- What a member is looking for, built from their resume. It never holds a skill the resume lacks.
+-- removed_skills is why a skill the member removed is never suggested again.
+CREATE TABLE IF NOT EXISTS search_profiles (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  target_titles TEXT[] NOT NULL DEFAULT '{}',
+  skills TEXT[] NOT NULL DEFAULT '{}',
+  removed_skills TEXT[] NOT NULL DEFAULT '{}',
+  locations TEXT[] NOT NULL DEFAULT '{}',
+  country_code TEXT,
+  remote_ok BOOLEAN NOT NULL DEFAULT TRUE,
+  source_resume_id TEXT REFERENCES resumes(id) ON DELETE SET NULL,
+  learning_consent_at TIMESTAMPTZ,
+  consent_version TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- One row per member and job, so a dismissed job never returns and a job saved from search is never suggested.
+CREATE TABLE IF NOT EXISTS job_matches (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+  score INTEGER NOT NULL DEFAULT 0,
+  matched_terms JSONB NOT NULL DEFAULT '[]',
+  state TEXT NOT NULL DEFAULT 'suggested',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  acted_at TIMESTAMPTZ,
+  CONSTRAINT job_matches_state_check CHECK (state IN ('suggested', 'dismissed', 'saved')),
+  CONSTRAINT job_matches_user_job_key UNIQUE (user_id, job_id)
+);
+CREATE INDEX IF NOT EXISTS idx_job_matches_user_state ON job_matches (user_id, state, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_job_matches_job ON job_matches (job_id);
+
+-- A saved search that emails new jobs. Only the hash of the unsubscribe token is stored.
+CREATE TABLE IF NOT EXISTS job_alerts (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  query JSONB NOT NULL,
+  frequency TEXT NOT NULL DEFAULT 'daily',
+  last_sent_at TIMESTAMPTZ,
+  paused_at TIMESTAMPTZ,
+  unsubscribe_token_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT job_alerts_frequency_check CHECK (frequency IN ('daily', 'weekly')),
+  CONSTRAINT job_alerts_token_key UNIQUE (unsubscribe_token_hash)
+);
+CREATE INDEX IF NOT EXISTS idx_job_alerts_user ON job_alerts (user_id);`,
+  },
 ];
 
 export function checksum(sql: string): string {
