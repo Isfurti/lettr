@@ -1,4 +1,4 @@
-import type { RawJob, SourceReader } from "../types";
+import { markIncomplete, type RawJob, type SourceReader } from "../types";
 import { inferCountry } from "../places";
 import { arr, obj, str } from "./util";
 
@@ -26,5 +26,5 @@ export const arbeitnow: SourceReader = async (_b, get) => {
     const link = str(obj(data.links).next);
     next = link.startsWith("https://www.arbeitnow.com/") ? link : null; // never follow a link to another host
   }
-  return jobs;
+  return markIncomplete(jobs, next !== null);
 };

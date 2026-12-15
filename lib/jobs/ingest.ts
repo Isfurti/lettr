@@ -1,6 +1,6 @@
 import { countActiveJobs, finishSourceRun, removeUnseenJobs, startSourceRun, upsertJobs } from "../jobs-db";
 import { normalizeJob } from "./normalize";
-import type { DisplayPolicy, IngestSummary, RawJob } from "./types";
+import type { DisplayPolicy, IngestSummary, RawJob, ReadJobs } from "./types";
 
 /**
  * Whether it is safe to remove the jobs a run did not see. A source whose fetch failed removes
@@ -40,11 +40,16 @@ export async function ingestFeed(opts: {
   try {
     const jobs = raw.map((r) => normalizeJob(r, opts.policy)).filter((j): j is NonNullable<typeof j> => j !== null);
     const previousActive = await countActiveJobs(opts.source);
-    const { inserted, updated } = await upsertJobs(opts.source, jobs, now);
+    const { inserted, updated, skipped } = await upsertJobs(opts.source, jobs, now);
 
     let removed = 0;
     let error: string | null = null;
-    if (removalAllowed(previousActive, jobs.length)) {
+    if ((raw as ReadJobs).incomplete) {
+      // The reader stopped at its page limit: the jobs it did not reach are not closed.
+      error = `removal skipped: the feed was cut at its page limit (${jobs.length} read)`;
+    } else if (skipped > 0) {
+      error = `removal skipped: ${skipped} jobs could not be saved`;
+    } else if (removalAllowed(previousActive, jobs.length)) {
       removed = await removeUnseenJobs(opts.source, now);
     } else {
       error = `removal skipped: ${jobs.length} listed, ${previousActive} were showing`;

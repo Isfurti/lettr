@@ -1,10 +1,10 @@
-import type { RawJob, SourceReader } from "../types";
+import { markIncomplete, type RawJob, type SourceReader } from "../types";
 import { inferCountry, inferRemote } from "../places";
 import { arr, num, obj, str, titleCase } from "./util";
 
 const PAGE = 100;
 const MAX_PAGES = 5;
-/** The list has no descriptions; each needs its own call. Only the newest few get one per run. */
+/** The list has no descriptions; each needs its own call. Only this many get one per run, a different set each day. */
 export const DETAIL_CAP = 25;
 
 function sectionsText(detail: unknown): string {
@@ -19,14 +19,18 @@ function sectionsText(detail: unknown): string {
 export const smartrecruiters: SourceReader = async (b, get) => {
   const base = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(b.board)}/postings`;
   const items: Record<string, unknown>[] = [];
+  let total = 0;
   for (let page = 0; page < MAX_PAGES; page++) {
     const data = obj(await get(`${base}?limit=${PAGE}&offset=${page * PAGE}`));
     const content = arr(data.content).map(obj);
     items.push(...content);
-    const total = num(data.totalFound) ?? 0;
+    total = num(data.totalFound) ?? 0;
     if (content.length < PAGE || items.length >= total) break;
   }
   const jobs: RawJob[] = [];
+  // Details are capped per run, so the window moves one step a day and every job gets a turn.
+  const start = items.length ? (Math.floor(Date.now() / 86_400_000) * DETAIL_CAP) % items.length : 0;
+  const wantsDetail = (i: number) => (i - start + items.length) % items.length < DETAIL_CAP;
   for (let i = 0; i < items.length; i++) {
     const o = items[i];
     const id = str(o.id);
@@ -34,7 +38,7 @@ export const smartrecruiters: SourceReader = async (b, get) => {
     const place = str(loc.fullLocation) || [str(loc.city), str(loc.region), str(loc.country).toUpperCase()].filter(Boolean).join(", ") || null;
     let description = "";
     let applyUrl = `https://jobs.smartrecruiters.com/${encodeURIComponent(b.board)}/${encodeURIComponent(id)}`;
-    if (i < DETAIL_CAP) {
+    if (wantsDetail(i)) {
       try {
         const detail = await get(`${base}/${encodeURIComponent(id)}`);
         description = sectionsText(detail);
@@ -55,5 +59,5 @@ export const smartrecruiters: SourceReader = async (b, get) => {
       applyUrl,
     });
   }
-  return jobs;
+  return markIncomplete(jobs, items.length < total);
 };

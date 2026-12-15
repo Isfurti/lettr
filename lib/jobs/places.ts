@@ -37,17 +37,18 @@ const has = (text: string, word: string) => new RegExp(`(^|[^a-z])${word.replace
 
 export function inferCountry(place: string | null | undefined): string | null {
   if (!place) return null;
-  const t = place.toLowerCase();
+  // "New Mexico" is not Mexico and "New South Wales" is not Wales.
+  const t = place.toLowerCase().replace(/\bnew mexico\b/g, " nm ").replace(/\bnew south wales\b/g, " nsw ");
   const hits = new Set<string>();
   for (const [name, code] of Object.entries(COUNTRY_NAMES)) if (has(t, name)) hits.add(code);
   if (hits.size === 1) return [...hits][0];
   if (hits.size > 1) return null; // "India or United States": no single country
   if (INDIA_CITIES.some((c) => has(t, c))) return "IN";
-  if (UK_CITIES.some((c) => has(t, c))) return "GB";
-  if (US_CITIES.some((c) => has(t, c))) return "US";
-  // "Austin, TX": a comma followed by a US state code.
+  // "Cambridge, MA": a comma and a US state code beats a city name that exists in several countries.
   const m = place.match(/,\s*([A-Z]{2})\b/);
   if (m && US_STATES.has(m[1])) return "US";
+  if (UK_CITIES.some((c) => has(t, c))) return "GB";
+  if (US_CITIES.some((c) => has(t, c))) return "US";
   return null;
 }
 

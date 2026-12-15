@@ -66,5 +66,12 @@ export type Board = {
   company?: string;
 };
 
+/** A list a reader could not read to the end (it hit its page limit). Removal is skipped for such a run. */
+export type ReadJobs = RawJob[] & { incomplete?: boolean };
+export function markIncomplete(jobs: RawJob[], incomplete: boolean): RawJob[] {
+  if (incomplete) (jobs as ReadJobs).incomplete = true;
+  return jobs;
+}
+
 /** Reads one board. `get` fetches and parses JSON, so tests pass saved feeds instead of the network. */
 export type SourceReader = (board: Board, get: import("./http").JsonGetter) => Promise<RawJob[]>;

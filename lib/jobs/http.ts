@@ -4,19 +4,25 @@ export type JsonGetter = (url: string, init?: { headers?: Record<string, string>
 const MAX_BYTES = 30 * 1024 * 1024;
 
 /**
- * Real fetch with a time limit, a size limit, one retry, and a check that the answer is JSON
+ * Real fetch with a time limit (and an optional deadline for the whole run), a size limit, one retry, and a check that the answer is JSON
  * (Lever sometimes answers with HTML). Throws with a short reason; ingestFeed records it.
  */
-export function makeJsonGetter(opts: { timeoutMs?: number; retries?: number } = {}): JsonGetter {
+export function makeJsonGetter(opts: { timeoutMs?: number; retries?: number; deadline?: number } = {}): JsonGetter {
   const timeoutMs = opts.timeoutMs ?? 20_000;
   const retries = opts.retries ?? 1;
   return async (url, init) => {
     let lastError = "unknown error";
     for (let attempt = 0; attempt <= retries; attempt++) {
+      // A hard stop for the whole run: no attempt may start, or last, past the deadline.
+      const left = opts.deadline == null ? timeoutMs : Math.min(timeoutMs, opts.deadline - Date.now());
+      if (left < 1000) {
+        lastError = "run time limit reached";
+        break;
+      }
       try {
         const res = await fetch(url, {
           headers: { Accept: "application/json", "User-Agent": "LettrJobFeed/1.0 (+https://getlettr.com)", ...init?.headers },
-          signal: AbortSignal.timeout(timeoutMs),
+          signal: AbortSignal.timeout(left),
           redirect: "follow",
         });
         if (!res.ok) {

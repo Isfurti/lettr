@@ -18,20 +18,41 @@ function decodeEntities(s: string): string {
 }
 
 /**
+ * Text that Postgres will accept as JSON: no NUL or other control characters (new lines and tabs stay),
+ * and no half of an emoji left by a cut.
+ */
+export function cleanText(s: string): string {
+  return s
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
+    .replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "");
+}
+
+/** Cuts by whole characters (an emoji is one), never in the middle of one. */
+function cutChars(s: string, max: number): string {
+  const chars = Array.from(s);
+  return chars.length <= max ? s : chars.slice(0, max).join("");
+}
+
+/**
  * Feeds send HTML, sometimes entity-escaped (Greenhouse does). This returns plain
  * text with paragraph and list breaks kept. Never returns markup.
  */
 export function htmlToText(input: string | null | undefined): string {
   if (!input) return "";
-  let s = decodeEntities(input);
+  let s = input;
+  // A feed that escapes its HTML (&lt;p&gt;) has no real tags: undo that one level of escaping, then
+  // read the HTML inside it like any other (its own entities are decoded once, at the end).
+  if (!/<[a-z!/]/i.test(s) && /&lt;\/?[a-z]/i.test(s)) s = s.replace(/&(lt|gt|amp);/gi, (_m, e: string) => ({ lt: "<", gt: ">", amp: "&" })[e.toLowerCase()]!);
   s = s
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, " ")
     .replace(/<\s*br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|h[1-6]|ul|ol|tr)>/gi, "\n\n")
-    .replace(/<li[^>]*>/gi, "\n- ")
-    .replace(/<[^>]*>/g, " ");
+    .replace(/<\/(p|div|h[1-6]|ul|ol|tr)\s*>/gi, "\n\n")
+    .replace(/<li\b[^>]*>/gi, "\n- ")
+    // Only tag-shaped text is removed, so "salary < 100k and > 50k" survives.
+    .replace(/<\/?[a-z][^>]*>/gi, " ");
   s = decodeEntities(s);
-  return s
+  return cleanText(s)
     .replace(/[ \t\f\v ]+/g, " ")
     .replace(/ *\n */g, "\n")
     .replace(/\n{3,}/g, "\n\n")
@@ -43,7 +64,7 @@ export const FULL_CHARS = 20000;
 
 export function clip(text: string, max: number): string {
   if (text.length <= max) return text;
-  const cut = text.slice(0, max);
+  const cut = cutChars(text, max);
   const at = cut.lastIndexOf(" ");
   return `${(at > max * 0.6 ? cut.slice(0, at) : cut).trimEnd()}...`;
 }
@@ -91,13 +112,16 @@ const SCAM: [string, RegExp][] = [
   ["asks for a fee", /\b(registration|processing|training|security|application|refundable|joining)\s+(fee|fees|deposit)\b/i],
   ["asks for a fee", /\b(pay|send|deposit)\b[^.\n]{0,40}\bto\s+(start|get hired|secure (the|your) (job|position))\b/i],
   ["gift cards or money-transfer apps", /\b(buy gift\s*cards?|gift\s*cards? (for|to) (clients?|customers?)|western union|moneygram)\b/i],
-  ["cheque or mystery-shopper scheme", /\b(mystery shopper|check cashing|cheque cashing|reship(ping)?)\b/i],
+  ["cheque or mystery-shopper scheme", /\b(mystery shopper|reship(ping)?)\b/i],
   ["too-good pay claim", /\bearn\s+(up to\s+)?[$₹£€]?\s?\d[\d,]*\s*(\/|per|a)\s*(day|hour|hr)\b[^.]{0,60}\b(from home|no experience|part[- ]time)/i],
   ["no experience and instant pay", /\bno experience (needed|required|necessary)\b[^.]{0,60}\b(earn|income|paid daily|daily pay)\b/i],
 ];
 
+// "We never ask for a processing fee" is a warning, not a scam: drop negated fee phrases first.
+const NEGATED_FEE = /\b(never|no|not|without|n't|nor)\b[^.\n]{0,60}\b(fees?|deposits?)\b/gi;
+
 export function scamReason(title: string, description: string): string | null {
-  const text = `${title}\n${description}`;
+  const text = `${title}\n${description}`.replace(NEGATED_FEE, " ");
   for (const [reason, re] of SCAM) if (re.test(text)) return reason;
   return null;
 }
@@ -113,9 +137,10 @@ function cleanInt(n: number | null | undefined): number | null {
  * missing title, company or id, or an apply link that is not http(s).
  */
 export function normalizeJob(raw: RawJob, policy: DisplayPolicy): NormalizedJob | null {
-  const title = raw.title?.replace(/\s+/g, " ").trim().slice(0, 200);
-  const companyName = raw.companyName?.replace(/\s+/g, " ").trim().slice(0, 150);
-  const sourceJobId = String(raw.sourceJobId ?? "").trim().slice(0, 200);
+  const line = (s: string | null | undefined, max: number) => cutChars(cleanText(s ?? "").replace(/\s+/g, " ").trim(), max);
+  const title = line(raw.title, 200);
+  const companyName = line(raw.companyName, 150);
+  const sourceJobId = line(String(raw.sourceJobId ?? ""), 200);
   const applyUrl = safeHttpUrl(raw.applyUrl);
   if (!title || !companyName || !sourceJobId || !applyUrl) return null;
 
@@ -125,7 +150,7 @@ export function normalizeJob(raw: RawJob, policy: DisplayPolicy): NormalizedJob 
       ? clip(fullText, EXCERPT_CHARS)
       : clip(fullText, FULL_CHARS)
     : null;
-  const locationText = raw.locationText ? raw.locationText.replace(/\s+/g, " ").trim().slice(0, 200) || null : null;
+  const locationText = line(raw.locationText, 200) || null;
   const cc = raw.countryCode?.trim().toUpperCase();
   const currency = raw.currency?.trim().toUpperCase();
   let min = cleanInt(raw.salaryMin);

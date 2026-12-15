@@ -1,4 +1,4 @@
-import type { SourceReader } from "../types";
+import { markIncomplete, type RawJob, type SourceReader } from "../types";
 import { annualise, arr, num, obj, str } from "./util";
 
 const PER_PAGE = 500;
@@ -15,7 +15,8 @@ export const usajobs: SourceReader = async (_b, get) => {
   const email = process.env.USAJOBS_EMAIL;
   if (!key || !email) throw new Error("USAJOBS_API_KEY and USAJOBS_EMAIL are not set");
   const headers = { Host: "data.usajobs.gov", "User-Agent": email, "Authorization-Key": key };
-  const jobs = [];
+  const jobs: RawJob[] = [];
+  let cut = false;
   for (let page = 1; page <= MAX_PAGES; page++) {
     const data = obj(
       await get(`https://data.usajobs.gov/api/search?ResultsPerPage=${PER_PAGE}&Page=${page}&WhoMayApply=public&SortField=opendate&SortDirection=desc`, { headers })
@@ -43,6 +44,7 @@ export const usajobs: SourceReader = async (_b, get) => {
       });
     }
     if (items.length < PER_PAGE) break;
+    if (page === MAX_PAGES) cut = true;
   }
-  return jobs;
+  return markIncomplete(jobs, cut);
 };

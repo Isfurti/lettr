@@ -14,6 +14,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 /** Leaves room to finish the board in progress, expire old jobs and answer. */
 const BUDGET_MS = 230_000;
+/** No request may run past this, so the function is never cut off in the middle of a save. */
+const HARD_STOP_MS = 270_000;
 
 /**
  * Job feed ingestion for one slice of the companies: /api/cron/jobs-ingest/0 to /5 (vercel.json runs each once
@@ -37,8 +39,13 @@ export async function GET(req: Request, ctx: { params: Promise<{ slice: string }
       }
       boards = boardsForSlice(BOARDS, slice);
     }
-    const { results, skipped, elapsedMs } = await runSlice({ boards, get: makeJsonGetter(), budgetMs: BUDGET_MS });
+    // Expiry first: it is cheap and must happen even if the boards use all the time.
     const expired = await expireOldJobs(new Date());
+    const { results, skipped, elapsedMs } = await runSlice({
+      boards,
+      get: makeJsonGetter({ deadline: Date.now() + HARD_STOP_MS }),
+      budgetMs: BUDGET_MS,
+    });
     const failed = results.filter((r) => r.error && !r.error.startsWith("removal skipped")).length;
     return NextResponse.json({
       ok: true,
