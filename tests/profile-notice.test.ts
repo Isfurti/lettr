@@ -17,6 +17,7 @@ async function member(o: { birthDate?: string | null; resume?: boolean; createdA
   users.push(id);
   await createUser({ id, email: `pn-${id}@example.com`, passwordHash: "x", emailVerified: true });
   if (o.birthDate) await pool.query("UPDATE users SET birth_date = $2 WHERE id = $1", [id, o.birthDate]);
+  if (o.birthDate === undefined && o.resume !== false) await pool.query("UPDATE users SET birth_date = NULL WHERE id = $1", [id]);
   if (o.resume !== false) {
     await upsertResume({ id: randomUUID(), userId: id, title: "Main", template: "classic", data: JSON.stringify({ ...emptyResume, contact: { fullName: "Pat", email: `pn-${id}@example.com` } }) });
   }
@@ -48,7 +49,7 @@ describe("making rows for current members", () => {
     const teen = await member({ birthDate: "2010-06-01" });
     const turning18 = await member({ birthDate: "2008-12-16" }); // 18 tomorrow in India
     const exactly18 = await member({ birthDate: "2008-12-15" });
-    while (!(await backfillProfileRows({ batchSize: 500, now: NOON })).done);
+    while (!(await backfillProfileRows({ batchSize: 500, now: NOON, userIds: users })).done);
     for (const m of [adult, unanswered, exactly18]) {
       const r = await row(m.id);
       expect(r, m.id).toBeTruthy();
@@ -62,13 +63,14 @@ describe("making rows for current members", () => {
   it("is safe to run twice, keeps a member's own profile, and works in small batches", async () => {
     const a = await member();
     const own = await member();
+    await pool.query("UPDATE users SET birth_date = '1990-01-01' WHERE id = $1", [own.id]);
     const saved = await saveProfile(own.id, { headline: "Mine" }, NOON);
     if (!saved.ok) throw new Error("save failed");
     const before = (await row(own.id)).slug;
     let guard = 0;
-    while (!(await backfillProfileRows({ batchSize: 1, now: NOON })).done && guard++ < 5000);
+    while (!(await backfillProfileRows({ batchSize: 1, now: NOON, userIds: users })).done && guard++ < 5000);
     const slugA = (await row(a.id)).slug;
-    expect(await backfillProfileRows({ batchSize: 500, now: NOON })).toMatchObject({ created: 0, done: true });
+    expect(await backfillProfileRows({ batchSize: 500, now: NOON, userIds: users })).toMatchObject({ created: 0, done: true });
     expect((await row(a.id)).slug).toBe(slugA);
     expect(await row(own.id)).toMatchObject({ slug: before, headline: "Mine" });
   });
@@ -76,7 +78,7 @@ describe("making rows for current members", () => {
   it("a made row is not visible to anyone until the notice has gone out", async () => {
     const owner = await member();
     const viewer = await member();
-    while (!(await backfillProfileRows({ batchSize: 500, now: NOON })).done);
+    while (!(await backfillProfileRows({ batchSize: 500, now: NOON, userIds: users })).done);
     const { slug } = await row(owner.id);
     expect((await loadProfile(slug, viewer.id, NOON)).status).toBe("not_found");
     expect((await loadProfile(slug, viewer.id, new Date("2030-01-01T00:00:00Z"))).status).toBe("not_found");
@@ -99,7 +101,7 @@ describe("the send rule", () => {
 describe("sending the notice", () => {
   async function waiting() {
     const m = await member();
-    while (!(await backfillProfileRows({ batchSize: 500, now: NOON })).done);
+    while (!(await backfillProfileRows({ batchSize: 500, now: NOON, userIds: users })).done);
     return m;
   }
 
@@ -219,3 +221,57 @@ describe("the admin route", () => {
   });
 });
 
+describe("review fixes", () => {
+  const envFor = (...ms: { email: string }[]) => ({ PROFILE_NOTICES: "send", VERCEL_ENV: "preview", NOTICE_TEST_RECIPIENTS: ms.map((m) => m.email).join(",") });
+
+  it("members who would be skipped never block the ones behind them", async () => {
+    const teens = [await member(), await member(), await member()];
+    const adult = await member();
+    while (!(await backfillProfileRows({ batchSize: 500, now: NOON, userIds: users })).done);
+    // They gave a birth date after their row was made, so the row is waiting but must never be emailed.
+    for (const t of teens) await pool.query("UPDATE users SET birth_date = '2012-01-01' WHERE id = $1", [t.id]);
+    await pool.query("UPDATE member_profiles SET created_at = '2000-01-01' WHERE user_id = ANY($1)", [teens.map((t) => t.id)]); // front of the queue
+    const { sent, send } = sendOk();
+    const out = await sendProfileNotices({ now: NOON, env: envFor(...teens, adult), send, limit: 1 });
+    expect(out.sent).toBe(1);
+    expect(sent.map((x) => x.to)).toEqual([adult.email]);
+    // And a real member that is not on the test list does not stand in the way either.
+    const other = await member();
+    const later = await member();
+    while (!(await backfillProfileRows({ batchSize: 500, now: NOON, userIds: users })).done);
+    await pool.query("UPDATE member_profiles SET created_at = '2000-01-02' WHERE user_id = $1", [other.id]);
+    const again = await sendProfileNotices({ now: NOON, env: envFor(later), send: sendOk().send, limit: 1 });
+    expect(again.sent).toBe(1);
+    expect((await row(other.id)).notice_sent_at).toBeNull();
+  });
+
+  it("the visible date is written only after the email has gone", async () => {
+    const m = await member();
+    while (!(await backfillProfileRows({ batchSize: 500, now: NOON, userIds: users })).done);
+    let during: { notice_sent_at: Date | null; visible_from: Date | null } | undefined;
+    const out = await sendProfileNotices({
+      now: NOON,
+      env: envFor(m),
+      limit: 5,
+      send: async () => {
+        during = await row(m.id);
+        return { sent: true };
+      },
+    });
+    expect(out.sent).toBe(1);
+    expect(during!.notice_sent_at).not.toBeNull();
+    expect(during!.visible_from).toBeNull(); // while the email is being sent the profile is still hidden
+    expect((await row(m.id)).visible_from).not.toBeNull();
+  });
+
+  it("a run that dies after the claim leaves the profile hidden, is not retried, and is counted as stuck", async () => {
+    const m = await member();
+    while (!(await backfillProfileRows({ batchSize: 500, now: NOON, userIds: users })).done);
+    await pool.query("UPDATE member_profiles SET notice_sent_at = $2 WHERE user_id = $1", [m.id, NOON]); // what a killed run leaves behind
+    const { sent, send } = sendOk();
+    await sendProfileNotices({ now: new Date("2026-12-16T06:30:00Z"), env: envFor(m), send, limit: 200 });
+    expect(sent).toHaveLength(0);
+    expect((await row(m.id)).visible_from).toBeNull();
+    expect((await previewProfileNotices({ now: NOON, env: envFor(m) })).stuck).toBeGreaterThanOrEqual(1);
+  });
+});

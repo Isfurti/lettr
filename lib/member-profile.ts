@@ -201,7 +201,7 @@ export async function loadProfileForDownload(slug: string, viewerId: string, now
 /* ---------- Writing ---------- */
 
 export type ProfilePatch = { resumeId?: string; headline?: string; showCity?: boolean; showLinks?: boolean; hidden?: boolean };
-export type SaveResult = { ok: true; profile: ProfileRow; created: boolean } | { ok: false; error: "no_resume" | "bad_resume" };
+export type SaveResult = { ok: true; profile: ProfileRow; created: boolean } | { ok: false; error: "no_resume" | "bad_resume" | "birth_date_needed" };
 
 const cleanHeadline = (s: string) => Array.from(s.replace(/\s+/g, " ").trim()).slice(0, HEADLINE_MAX).join("");
 
@@ -236,6 +236,12 @@ export async function saveProfile(userId: string, patch: ProfilePatch, now: Date
 
     let row: ProfileRow;
     if (!have) {
+      // A new profile needs the date of birth: the page asks for it, but the server must not rely on the page.
+      const dob = await client.query("SELECT birth_date FROM users WHERE id = $1", [userId]);
+      if (!dob.rows[0]?.birth_date) {
+        await client.query("ROLLBACK");
+        return { ok: false, error: "birth_date_needed" };
+      }
       const ins = await client.query(
         `INSERT INTO member_profiles (user_id, resume_id, slug, headline, show_city, show_links, hidden_at, visible_from)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
@@ -267,18 +273,19 @@ export async function saveProfile(userId: string, patch: ProfilePatch, now: Date
   }
 }
 
-/** The member deletes their profile page. The address stops working for good. */
-export async function deleteProfile(userId: string): Promise<boolean> {
+/**
+ * The member deletes their profile page. The address stops working for good. A profile an admin took down cannot be
+ * deleted: otherwise the member could delete it and make a new one, which starts visible.
+ */
+export async function deleteProfile(userId: string): Promise<"deleted" | "none" | "taken_down"> {
   await ensureSchema();
-  const r = await pool.query("DELETE FROM member_profiles WHERE user_id = $1", [userId]);
-  return (r.rowCount ?? 0) > 0;
+  const r = await pool.query("DELETE FROM member_profiles WHERE user_id = $1 AND disabled_at IS NULL", [userId]);
+  if (r.rowCount) return "deleted";
+  const still = await pool.query("SELECT 1 FROM member_profiles WHERE user_id = $1", [userId]);
+  return still.rowCount ? "taken_down" : "none";
 }
 
 /* ---------- Reports and takedown ---------- */
-
-export function isReportReason(v: unknown): v is ReportReason {
-  return typeof v === "string" && (REPORT_REASONS as readonly string[]).includes(v);
-}
 
 /** Records a report about the profile at this address. False when there is no such profile or the reporter is its owner. */
 export async function createProfileReport(p: { slug: string; reporterId: string; reporterEmail: string; reason: ReportReason; details: string }): Promise<boolean> {

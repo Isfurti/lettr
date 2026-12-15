@@ -125,8 +125,21 @@ export async function syncSkillsFromResume(userId: string): Promise<SearchProfil
   if (!have) return ensureSearchProfile(userId);
   const resume = await mainResume(userId, have.sourceResumeId);
   if (!resume) return have;
-  const skills = skillsFromResume(resume.data, have.removedSkills);
-  await pool.query("UPDATE search_profiles SET skills = $2, source_resume_id = $3, updated_at = now() WHERE user_id = $1", [userId, skills, resume.id]);
+  // The list of removed skills is read again under the row lock, so a skill the member removes while this runs is not
+  // written back.
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const cur = await client.query("SELECT removed_skills FROM search_profiles WHERE user_id = $1 FOR UPDATE", [userId]);
+    const skills = skillsFromResume(resume.data, (cur.rows[0]?.removed_skills as string[] | undefined) ?? have.removedSkills);
+    await client.query("UPDATE search_profiles SET skills = $2, source_resume_id = $3, updated_at = now() WHERE user_id = $1", [userId, skills, resume.id]);
+    await client.query("COMMIT");
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
   return getSearchProfile(userId);
 }
 

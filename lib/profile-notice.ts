@@ -24,7 +24,7 @@ export type BackfillResult = { created: number; done: boolean };
  * count as adults) with at least one resume of their own. It makes at most `batchSize` rows, so a run stays short; call it
  * again until `done`. Rows start with no visible date, no city, no links and no headline. Safe to run twice.
  */
-export async function backfillProfileRows(opts: { batchSize?: number; now?: Date } = {}): Promise<BackfillResult> {
+export async function backfillProfileRows(opts: { batchSize?: number; now?: Date; userIds?: string[] } = {}): Promise<BackfillResult> {
   await ensureSchema();
   const batchSize = Math.max(1, Math.min(opts.batchSize ?? 200, 1000));
   const today = todayInIndia(opts.now ?? new Date());
@@ -36,9 +36,10 @@ export async function backfillProfileRows(opts: { batchSize?: number; now?: Date
       WHERE NOT EXISTS (SELECT 1 FROM member_profiles p WHERE p.user_id = u.id)
         AND EXISTS (SELECT 1 FROM resumes r WHERE r.user_id = u.id AND r.parent_id IS NULL)
         AND (u.birth_date IS NULL OR u.birth_date <= ($2::date - interval '18 years'))
+        AND ($3::text[] IS NULL OR u.id = ANY($3))
       ORDER BY u.created_at, u.id
       LIMIT $1`,
-    [batchSize, today]
+    [batchSize, today, opts.userIds ?? null]
   );
   let created = 0;
   for (const c of candidates.rows as { user_id: string; resume_id: string; birth_date: string | null }[]) {
@@ -88,20 +89,27 @@ export function sendPolicy(env: Record<string, string | undefined> = process.env
 
 type Due = { user_id: string; email: string; birth_date: string | null };
 
-async function dueMembers(limit: number): Promise<Due[]> {
+/**
+ * Members whose profile is waiting for its notice. When `eligible` is given, members who would be skipped anyway (under
+ * 18, or an address the policy blocks) are left out in the query itself: otherwise they would sit at the front of the
+ * queue for ever and a run with a small limit would never reach anyone after them.
+ */
+async function dueMembers(limit: number, eligible?: { today: string; emails: string[] | null }): Promise<Due[]> {
   const r = await pool.query(
     `SELECT p.user_id, u.email, to_char(u.birth_date, 'YYYY-MM-DD') AS birth_date
        FROM member_profiles p JOIN users u ON u.id = p.user_id
       WHERE p.notice_sent_at IS NULL AND p.visible_from IS NULL
         AND p.hidden_at IS NULL AND p.disabled_at IS NULL AND p.resume_id IS NOT NULL
+        AND ($2::date IS NULL OR u.birth_date IS NULL OR u.birth_date <= ($2::date - interval '18 years'))
+        AND ($3::text[] IS NULL OR lower(u.email) = ANY($3))
       ORDER BY p.created_at, p.user_id
       LIMIT $1`,
-    [limit]
+    [limit, eligible?.today ?? null, eligible?.emails ?? null]
   );
   return r.rows as Due[];
 }
 
-export type NoticePreview = { waiting: number; wouldSend: number; blocked: number; policy: SendPolicy["mode"] };
+export type NoticePreview = { waiting: number; wouldSend: number; blocked: number; policy: SendPolicy["mode"]; /** Claimed by a run that died before it finished. Hidden, never emailed twice, so left alone: look at them by hand. */ stuck: number };
 
 /** Counts only. Sends nothing and changes nothing. */
 export async function previewProfileNotices(opts: { now?: Date; env?: Record<string, string | undefined> } = {}): Promise<NoticePreview> {
@@ -115,10 +123,15 @@ export async function previewProfileNotices(opts: { now?: Date; env?: Record<str
     waiting++;
     if (policy.mode === "everyone" || (policy.mode === "allowlist" && policy.emails.has(m.email.toLowerCase()))) wouldSend++;
   }
-  return { waiting, wouldSend, blocked: waiting - wouldSend, policy: policy.mode };
+  const stuck = (await pool.query("SELECT count(*)::int AS n FROM member_profiles WHERE notice_sent_at IS NOT NULL AND visible_from IS NULL")).rows[0].n as number;
+  return { waiting, wouldSend, blocked: waiting - wouldSend, policy: policy.mode, stuck };
 }
 
 export type SendResult = { sent: number; skipped: number; failed: number; policy: SendPolicy["mode"] };
+
+/** Most members one run will email, and how long it keeps going. A run that is cut off is simply run again. */
+export const MAX_NOTICES_PER_RUN = 200;
+const RUN_BUDGET_MS = 100_000;
 
 /**
  * Sends the notice to members whose profile has no date yet, at most `limit` per call, and records the visible date
@@ -143,16 +156,24 @@ export async function sendProfileNotices(opts: {
   const visibleOn = visibleFrom.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
   const msg = profileNoticeEmail({ visibleOn });
 
-  for (const m of await dueMembers(Math.max(1, Math.min(opts.limit ?? 50, 500)))) {
+  const started = Date.now();
+  const due = await dueMembers(Math.max(1, Math.min(opts.limit ?? 50, MAX_NOTICES_PER_RUN)), {
+    today,
+    emails: policy.mode === "allowlist" ? [...policy.emails] : null,
+  });
+  for (const m of due) {
+    if (Date.now() - started > RUN_BUDGET_MS) break; // out of time: the rest wait for the next run
     const allowed = policy.mode === "everyone" || policy.emails.has(m.email.toLowerCase());
     if (!allowed || (m.birth_date && ageOn(m.birth_date, today) < ADULT_AGE)) {
       out.skipped++;
       continue;
     }
+    // Step 1: claim. Only notice_sent_at is set, so if the run dies from here on, the profile stays hidden (no date) and
+    // the member is never emailed twice. Step 2: after the email has really gone, give the profile its visible date.
     const claim = await pool.query(
-      `UPDATE member_profiles SET notice_sent_at = $2, visible_from = $3, updated_at = now()
+      `UPDATE member_profiles SET notice_sent_at = $2, updated_at = now()
         WHERE user_id = $1 AND notice_sent_at IS NULL AND visible_from IS NULL AND hidden_at IS NULL AND disabled_at IS NULL`,
-      [m.user_id, now, visibleFrom]
+      [m.user_id, now]
     );
     if (!claim.rowCount) {
       out.skipped++;
@@ -160,10 +181,11 @@ export async function sendProfileNotices(opts: {
     }
     const res = await send({ to: m.email, subject: msg.subject, text: msg.text }).catch(() => ({ sent: false }));
     if (res.sent) {
+      await pool.query("UPDATE member_profiles SET visible_from = $3, updated_at = now() WHERE user_id = $1 AND notice_sent_at = $2", [m.user_id, now, visibleFrom]);
       out.sent++;
     } else {
       out.failed++;
-      await pool.query("UPDATE member_profiles SET notice_sent_at = NULL, visible_from = NULL WHERE user_id = $1 AND notice_sent_at = $2", [m.user_id, now]);
+      await pool.query("UPDATE member_profiles SET notice_sent_at = NULL WHERE user_id = $1 AND notice_sent_at = $2 AND visible_from IS NULL", [m.user_id, now]);
     }
   }
   return out;

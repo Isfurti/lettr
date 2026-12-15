@@ -62,6 +62,8 @@ const csvCell = (v: string | number | null) => {
   const s = v === null ? "" : String(v);
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
+/** Text from a customer must not run as a formula when the CA opens the file in Excel. */
+const textCell = (v: string | null) => (v !== null && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
 const money = (minor: number) => (minor / 100).toFixed(2);
 const istDate = (d: string | Date) => new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const taxLabel = (t: string) => (t === "intra" ? "B2C/B2B intra-state" : t === "inter" ? "Inter-state" : "Export");
@@ -74,8 +76,8 @@ export function registerCsv(rows: InvoiceRow[]): string {
   ];
   const lines = rows.map((r) =>
     [
-      r.number, istDate(r.issued_at), r.buyer_name, r.buyer_email, r.buyer_gstin, r.buyer_state_code, r.buyer_country,
-      taxLabel(r.tax_type), r.sac, r.currency, money(r.taxable), money(r.cgst), money(r.sgst), money(r.igst), money(r.total), r.payment_ref,
+      r.number, istDate(r.issued_at), textCell(r.buyer_name), textCell(r.buyer_email), textCell(r.buyer_gstin), r.buyer_state_code, r.buyer_country,
+      taxLabel(r.tax_type), r.sac, r.currency, money(r.taxable), money(r.cgst), money(r.sgst), money(r.igst), money(r.total), textCell(r.payment_ref),
     ].map(csvCell).join(",")
   );
   return [header.join(","), ...lines].join("\n");

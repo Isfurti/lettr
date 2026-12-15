@@ -33,6 +33,8 @@ export async function sendEmail(params: {
         subject: params.subject,
         text: params.text,
       }),
+      // A hung call must not hold a whole batch (or a request) until the platform kills it.
+      signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) return { sent: false, reason: `Resend returned ${res.status}` };
     return { sent: true };

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 const Body = z
-  .object({ action: z.enum(["preview", "create_rows", "send"]), limit: z.number().int().min(1).max(500).optional() })
+  .object({ action: z.enum(["preview", "create_rows", "send"]), limit: z.number().int().min(1).max(1000).optional() })
   .strict();
 
 /**
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   if (sendPolicy().mode === "off") {
     return NextResponse.json({ error: "Sending is switched off. Nothing was emailed." }, { status: 409 });
   }
-  const r = await sendProfileNotices({ limit });
+  const r = await sendProfileNotices({ limit }); // the run caps itself (MAX_NOTICES_PER_RUN, time budget); call again until sent is 0
   await logAdminAction({ adminUserId: admin.id, action: "profile_notices_sent", detail: `${r.sent} sent, ${r.skipped} skipped, ${r.failed} failed (${r.policy})` });
   return NextResponse.json(r);
 }

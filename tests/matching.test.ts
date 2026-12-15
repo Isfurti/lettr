@@ -13,7 +13,7 @@ vi.mock("@/lib/auth", () => ({ auth: async () => (signedIn ? { user: { id: signe
 const NOON = new Date("2026-12-15T06:30:00Z"); // 12:00 in India, 15 December
 const BEFORE_MIDNIGHT = new Date("2026-12-15T18:29:00Z"); // 23:59 in India, 15 December
 const AFTER_MIDNIGHT = new Date("2026-12-15T18:31:00Z"); // 00:01 in India, 16 December
-const LONG_AFTER = "2027-03-01";
+const LONG_AFTER = "2099-03-01"; // far ahead, so the tests that use the real clock keep working
 
 const users: string[] = [];
 const jobs: string[] = [];

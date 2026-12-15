@@ -55,7 +55,9 @@ async function member(o: { verified?: boolean; birthDate?: string | null; resume
   const id = randomUUID();
   users.push(id);
   await createUser({ id, email: `mp-${id}@example.com`, passwordHash: "x", emailVerified: o.verified ?? true, name: "Asha" });
-  if (o.birthDate) await pool.query("UPDATE users SET birth_date = $2 WHERE id = $1", [id, o.birthDate]);
+  // Everyone answers the date-of-birth question unless a test says otherwise; a profile cannot be made without it.
+  const dob = o.birthDate === undefined ? "1990-01-01" : o.birthDate;
+  if (dob) await pool.query("UPDATE users SET birth_date = $2 WHERE id = $1", [id, dob]);
   let resumeId: string | null = null;
   if (o.resume !== false) {
     resumeId = randomUUID();
@@ -206,9 +208,9 @@ describe("making and changing a profile", () => {
     if (!out.ok) throw new Error("save failed");
     const viewer = await member();
     expect((await loadProfile(out.profile.slug, viewer.id)).status).toBe("ok");
-    expect(await deleteProfile(m.id)).toBe(true);
+    expect(await deleteProfile(m.id)).toBe("deleted");
     expect((await loadProfile(out.profile.slug, viewer.id)).status).toBe("not_found");
-    expect(await deleteProfile(m.id)).toBe(false);
+    expect(await deleteProfile(m.id)).toBe("none");
   });
 });
 
@@ -379,8 +381,12 @@ describe("the API routes", () => {
     expect((await route.POST(json({ slug: out.profile.slug, reason: "spam" }))).status).toBe(401);
     await member();
     expect((await route.POST(json({ slug: out.profile.slug, reason: "rude" }))).status).toBe(400);
-    expect((await route.POST(json({ slug: "nothere1234567", reason: "spam" }))).status).toBe(404);
+    // Same answer for an address that does not exist, so the endpoint cannot be used to find real addresses.
+    expect((await route.POST(json({ slug: "nothere1234567", reason: "spam" }))).status).toBe(201);
+    expect((await pool.query("SELECT count(*)::int AS n FROM member_profile_reports WHERE profile_user_id = $1", [owner.id])).rows[0].n).toBe(0);
     expect((await route.POST(json({ slug: out.profile.slug, reason: "spam", details: "x" }))).status).toBe(201);
+    await member({ verified: false });
+    expect((await route.POST(json({ slug: out.profile.slug, reason: "spam" }))).status).toBe(403);
   });
 
   it("/api/admin/profiles: only the admin, with a reason, and every action is audit-logged", async () => {
@@ -483,5 +489,43 @@ describe("migration 0008", () => {
     await expect(pool.query("INSERT INTO member_profiles (user_id, slug) VALUES ($1,$2)", [b.id, slug])).rejects.toThrow(/idx_member_profiles_slug/);
     const row = (await pool.query("SELECT * FROM member_profiles WHERE user_id = $1", [a.id])).rows[0];
     expect(row).toMatchObject({ headline: "", show_city: false, show_links: false, hidden_at: null, disabled_at: null });
+  });
+});
+
+describe("review fixes", () => {
+  const json = (body: unknown) => new Request("http://x", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  it("a profile that was taken down cannot be deleted and made again", async () => {
+    const m = await member();
+    const out = await save(m.id, {});
+    if (!out.ok) throw new Error("save failed");
+    const admin = await member();
+    expect(await setProfileTakedown(m.id, admin.id, true, "Private info")).toBe(true);
+    expect(await deleteProfile(m.id)).toBe("taken_down");
+    signedIn = { id: m.id, email: m.email };
+    const route = await import("@/app/api/member-profile/route");
+    expect((await route.DELETE()).status).toBe(403);
+    // The row is still there, still taken down, with the same address.
+    const row = (await pool.query("SELECT slug, disabled_at FROM member_profiles WHERE user_id = $1", [m.id])).rows[0];
+    expect(row.slug).toBe(out.profile.slug);
+    expect(row.disabled_at).not.toBeNull();
+    // Saving does not bring it back either.
+    await save(m.id, { headline: "again" });
+    expect((await pool.query("SELECT disabled_at FROM member_profiles WHERE user_id = $1", [m.id])).rows[0].disabled_at).not.toBeNull();
+    // Once an admin restores it, the member may delete it.
+    await setProfileTakedown(m.id, admin.id, false, "");
+    expect(await deleteProfile(m.id)).toBe("deleted");
+  });
+
+  it("a profile cannot be made before the date of birth is given", async () => {
+    const m = await member({ birthDate: null });
+    expect(await save(m.id, {})).toEqual({ ok: false, error: "birth_date_needed" });
+    expect((await pool.query("SELECT 1 FROM member_profiles WHERE user_id = $1", [m.id])).rowCount).toBe(0);
+    signedIn = { id: m.id, email: m.email };
+    const route = await import("@/app/api/member-profile/route");
+    const res = await route.PUT(json({}));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/date of birth/i);
+    await pool.query("UPDATE users SET birth_date = '1990-01-01' WHERE id = $1", [m.id]);
+    expect((await save(m.id, {})).ok).toBe(true);
   });
 });

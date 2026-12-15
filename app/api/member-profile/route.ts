@@ -68,10 +68,11 @@ export async function PUT(req: Request) {
 
   const out = await saveProfile(id, parsed.data);
   if (!out.ok) {
-    return NextResponse.json(
-      { error: out.error === "no_resume" ? "Make a resume first, then you can share it as a profile." : "Pick one of your own resumes." },
-      { status: 400 }
-    );
+    const error =
+      out.error === "no_resume" ? "Make a resume first, then you can share it as a profile."
+      : out.error === "birth_date_needed" ? "Tell us your date of birth first, then you can share a profile."
+      : "Pick one of your own resumes.";
+    return NextResponse.json({ error }, { status: 400 });
   }
   return NextResponse.json(view(await getOwnProfile(id), await isUnder18(id)), { status: out.created ? 201 : 200, headers: NO_STORE });
 }
@@ -80,6 +81,8 @@ export async function PUT(req: Request) {
 export async function DELETE() {
   const id = await userId();
   if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  await deleteProfile(id);
+  if ((await deleteProfile(id)) === "taken_down") {
+    return NextResponse.json({ error: "Your profile was taken down by Lettr, so it can't be deleted. Contact support if you think this is a mistake." }, { status: 403, headers: NO_STORE });
+  }
   return NextResponse.json({ ok: true }, { headers: NO_STORE });
 }

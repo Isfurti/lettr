@@ -1430,6 +1430,43 @@ export async function createApplication(userId: string, a: ApplicationInput): Pr
   return res.rows[0];
 }
 
+/**
+ * Adds a tracker entry only if `guard` (given the current count) allows it, counting and inserting under the same
+ * per-member lock the job Save uses, so parallel adds cannot pass the limit together. Returns the guard's rejection
+ * when it says no.
+ */
+export async function createApplicationGuarded<R>(
+  userId: string,
+  a: ApplicationInput,
+  guard: (tracked: number) => R | null
+): Promise<{ ok: true; application: ApplicationRow } | { ok: false; rejection: R }> {
+  await ensureSchema();
+  const resumeId = await ownResumeId(userId, a.resumeId);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [userId]);
+    const n = (await client.query("SELECT COUNT(*)::int AS n FROM job_applications WHERE user_id = $1", [userId])).rows[0].n as number;
+    const rejection = guard(n);
+    if (rejection !== null) {
+      await client.query("ROLLBACK");
+      return { ok: false, rejection };
+    }
+    const res = await client.query(
+      `INSERT INTO job_applications (id, user_id, company, role, url, location, status, applied_on, next_step, next_step_on, notes, job_post, resume_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING ${APP_COLUMNS}`,
+      [randomUUID(), userId, a.company, a.role ?? "", a.url ?? null, a.location ?? null, a.status ?? "saved", a.appliedOn ?? null, a.nextStep ?? null, a.nextStepOn ?? null, a.notes ?? null, a.jobPost ?? null, resumeId]
+    );
+    await client.query("COMMIT");
+    return { ok: true, application: res.rows[0] };
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
 export async function updateApplication(userId: string, id: string, a: Partial<ApplicationInput>): Promise<ApplicationRow | null> {
   await ensureSchema();
   const cols: Record<keyof ApplicationInput, string> = {

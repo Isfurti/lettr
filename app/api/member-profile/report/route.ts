@@ -24,10 +24,11 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Pick a reason for the report." }, { status: 400 });
   const user = await getUserById(id);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user.email_verified) return NextResponse.json({ error: "Verify your email first." }, { status: 403 });
   const limit = await checkAndRecordRateLimit(id, "profile-report", 10, 24 * 60);
   if (!limit.allowed) return NextResponse.json({ error: "You've sent several reports today. We'll look at them." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
 
-  const ok = await createProfileReport({ slug: parsed.data.slug, reporterId: id, reporterEmail: user.email, reason: parsed.data.reason, details: parsed.data.details ?? "" });
-  if (!ok) return NextResponse.json({ error: "We couldn't find that profile." }, { status: 404 });
+  // The answer is the same whether or not the address exists, so this cannot be used to find out which addresses are real.
+  await createProfileReport({ slug: parsed.data.slug, reporterId: id, reporterEmail: user.email, reason: parsed.data.reason, details: parsed.data.details ?? "" });
   return NextResponse.json({ ok: true }, { status: 201 });
 }
