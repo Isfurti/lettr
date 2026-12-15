@@ -17,11 +17,12 @@ describe("renewing Pro plans", () => {
   it("renew at the same prices as the plans, in every region including India", () => {
     for (const k of Object.keys(REGION_PRICES)) {
       const p = REGION_PRICES[k];
-      expect(renewingAmountMinor(p, "monthly"), k).toBe(p.monthly * 100);
-      expect(renewingAmountMinor(p, "quarter"), k).toBe(p.quarter * 100);
-      expect(renewingAmountMinor(p, "yearly"), k).toBe(p.yearly * 100);
+      expect(renewingAmountMinor(p, "monthly"), k).toBe(Math.round(p.monthly * 100));
+      expect(renewingAmountMinor(p, "quarter"), k).toBe(Math.round(p.quarter * 100));
     }
-    expect(renewingAmountMinor(REGION_PRICES.IN, "monthly")).toBe(39900);
+    expect(renewingAmountMinor(REGION_PRICES.IN, "monthly")).toBe(146000);
+    expect(renewingAmountMinor(REGION_PRICES.US, "monthly")).toBe(2560);
+    expect(renewingAmountMinor(REGION_PRICES.US, "quarter")).toBe(6490);
   });
 
   it("map to the right Razorpay periods", () => {
@@ -29,7 +30,7 @@ describe("renewing Pro plans", () => {
     expect(razorpayPeriod("quarter")).toEqual({ period: "monthly", interval: 3 });
     expect(razorpayPeriod("yearly")).toEqual({ period: "yearly", interval: 1 });
     expect(RENEWAL_PERIOD.quarter).toBe("every 3 months");
-    expect(renewingDescription("yearly")).toBe("Lettr Pro - yearly, renews automatically");
+    expect(renewingDescription("yearly")).toBe("Lettr Premium - yearly, renews automatically");
   });
 
   it("stay off until switched on", () => {

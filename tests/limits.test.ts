@@ -137,7 +137,7 @@ describe("canUseAiAgent - moved to Pro-only", () => {
   it("blocks free users", () => {
     const result = canUseAiAgent("free");
     expect(result.allowed).toBe(false);
-    if (!result.allowed) expect(result.reason).toMatch(/pro/i);
+    if (!result.allowed) expect(result.reason).toMatch(/premium/i);
   });
 
   it("allows pro users", () => {
@@ -157,7 +157,7 @@ describe("canUseTemplate - free tier limited to 2 templates", () => {
   it("blocks free users from Pro-only templates", () => {
     const result = canUseTemplate("free", "sidebar");
     expect(result.allowed).toBe(false);
-    if (!result.allowed) expect(result.reason).toMatch(/pro/i);
+    if (!result.allowed) expect(result.reason).toMatch(/premium/i);
   });
 
   it("blocks free users from every non-free template, not just one example", () => {

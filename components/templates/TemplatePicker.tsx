@@ -74,7 +74,7 @@ export function TemplatePicker({ names, free }: { names: Record<string, string>;
                 <div key={p.id} className="bg-sand rounded-2xl p-4 min-w-0">
                   <p className="font-brand font-extrabold text-lg">
                     {names[p.id] ?? p.id}{" "}
-                    <span className={`text-xs font-extrabold align-middle px-2 py-0.5 rounded-full ${free[p.id] ? "bg-gold text-ink" : "bg-ink text-gold"}`}>{free[p.id] ? "Free" : "Pro"}</span>
+                    <span className={`text-xs font-extrabold align-middle px-2 py-0.5 rounded-full ${free[p.id] ? "bg-gold text-ink" : "bg-ink text-gold"}`}>{free[p.id] ? "Free" : "Premium"}</span>
                   </p>
                   <p className="mt-1 text-slate leading-relaxed">{p.reason}</p>
                   <a href={`#tpl-${p.id}`} className="mt-3 inline-flex items-center min-h-11 font-bold text-brand-blue hover:underline">

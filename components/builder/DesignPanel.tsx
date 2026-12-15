@@ -145,13 +145,13 @@ export function DesignPanel({
                       type="button"
                       onClick={() => setTemplate(id)}
                       aria-pressed={on}
-                      aria-label={`${id} template${pro ? " (Pro)" : ""}`}
+                      aria-label={`${id} template${pro ? " (Premium)" : ""}`}
                       className={`group/t text-left rounded-xl p-1.5 border-2 ${on ? "border-brand-blue bg-brand-blue-soft" : "border-rule hover:border-ink"}`}
                     >
                       <span className="relative block aspect-[3/4] rounded-md overflow-hidden border border-rule">
                         <TemplateThumbnail id={id} data={thumbData} renderWidth={560} />
                         {pro && (
-                          <span className="absolute top-1 right-1 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-ink text-gold">Pro</span>
+                          <span className="absolute top-1 right-1 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-ink text-gold">Premium</span>
                         )}
                       </span>
                       <span className="block mt-1 px-0.5 text-xs font-bold capitalize text-center">{id}</span>
@@ -201,7 +201,7 @@ export function DesignPanel({
                 className="inline-flex items-center gap-1.5 min-h-10 px-3 rounded-full border-2 border-dashed border-rule text-xs font-bold text-slate hover:border-ink"
               >
                 <span aria-hidden="true" className="w-4 h-4 rounded-full" style={{ background: "conic-gradient(#e11d48,#f59e0b,#16a34a,#0ea5e9,#7c3aed,#e11d48)" }} />
-                Any colour <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-ink text-gold">Pro</span>
+                Any colour <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-ink text-gold">Premium</span>
               </Link>
             )}
           </div>

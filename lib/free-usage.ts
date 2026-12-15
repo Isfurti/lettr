@@ -8,7 +8,7 @@ import { limitTier, PLAN_LIMITS, type LimitTier, type UsagePeriod } from "./limi
 /**
  * How much of a limited feature someone has used, and recording a new use.
  * Free plan: once per person for life, matched on the account, the email and
- * the browser. Older free accounts and Pro: per calendar month.
+ * the browser. Older free accounts and Premium: per calendar month.
  */
 
 const DEVICE_COOKIE = "lettr_did";

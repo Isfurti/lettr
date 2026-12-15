@@ -41,7 +41,7 @@ export default async function InterviewPage() {
             ctx.tier === "free"
               ? left > 0
                 ? "Your free practice interview: 6 questions with feedback on each answer."
-                : "You've used your free practice interview. Pro gives you 40 a month."
+                : "You've used your free practice interview. Premium gives you 40 a month."
               : ctx.tier === "free_legacy"
                 ? `${left} of ${limit} free practice interviews left this month.`
                 : `${left} left this month.`

@@ -107,7 +107,7 @@ export function StartInterview({
           {error.text}{" "}
           {error.upgrade && (
             <Link href="/pricing" className="font-bold underline">
-              See Pro
+              See Premium
             </Link>
           )}
         </p>
@@ -263,7 +263,7 @@ export function InterviewSession({ initial }: { initial: InterviewSessionRow }) 
             {error.text}{" "}
             {error.upgrade && (
               <Link href="/pricing" className="font-bold underline">
-                See Pro
+                See Premium
               </Link>
             )}
           </p>

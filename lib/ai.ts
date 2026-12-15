@@ -34,7 +34,7 @@ function getClient() {
 // exactly where routing saves the most in aggregate.
 //
 // Cover letters are the exception that follows the plan: free-plan letters
-// use MODEL_FAST, Pro letters use MODEL (see coverLetterModel in ai-costs.ts).
+// use MODEL_FAST, Premium letters use MODEL (see coverLetterModel in ai-costs.ts).
 const MODEL = MODELS.sonnet;
 const MODEL_FAST = MODELS.haiku;
 

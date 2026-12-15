@@ -26,7 +26,7 @@ const STEPS = [
 const FAQ = [
   { q: "Do I still need a cover letter?", a: "Often, yes. Many recruiters skip them, but for competitive roles, career changes and small companies a short, specific letter can tip the balance. A generic one does nothing, which is why Lettr writes it from your own resume and the actual job post." },
   { q: "How long should a cover letter be?", a: "Under a page: three or four short paragraphs, about 200-320 words." },
-  { q: "Is it free?", a: "A free Lettr account writes your first cover letter free. Pro includes unlimited cover letters (fair-use limits apply) and uses our best writing model." },
+  { q: "Is it free?", a: "A free Lettr account writes your first cover letter free. Premium includes unlimited cover letters (fair-use limits apply) and uses our best writing model." },
   { q: "Will it make things up?", a: "No. It only uses achievements that are in your resume. Read it through and add a personal line before you send it." },
 ];
 
@@ -73,7 +73,7 @@ export default async function CoverLetterWriterPage() {
         <h2 className={H2}>10 letter designs</h2>
         <p className="mt-2 text-slate max-w-2xl">
           Every design uses your name, contact details and accent colour.{" "}
-          {pro ? "All 10 come with your Pro plan." : "Classic and Modern are free; the other 8 come with Pro."}
+          {pro ? "All 10 come with your Premium plan." : "Classic and Modern are free; the other 8 come with Premium."}
         </p>
         <ul className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           {LETTER_TEMPLATES.map((t) => (

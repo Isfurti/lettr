@@ -178,8 +178,8 @@ export type ResumeRow = {
 };
 
 /**
- * Paid Pro ends when its time runs out. Checked whenever a user is loaded, so
- * nobody keeps Pro past their end date; the daily billing job does the same
+ * Paid Premium ends when its time runs out. Checked whenever a user is loaded, so
+ * nobody keeps Premium past their end date; the daily billing job does the same
  * for everyone at once.
  */
 async function withProExpiry(row: UserRow | undefined): Promise<UserRow | undefined> {
@@ -370,7 +370,7 @@ export async function setUserRegionIfMissing(
 }
 
 /**
- * Admin plan change. Pro given here has no end date; taking Pro away also
+ * Admin plan change. Premium given here has no end date; taking Premium away also
  * clears any paid time so it can't come back on its own.
  */
 export async function updateUserPlan(params: { userId: string; plan: "free" | "pro" }) {
@@ -378,7 +378,7 @@ export async function updateUserPlan(params: { userId: string; plan: "free" | "p
   await pool.query("UPDATE users SET plan = $1, pro_until = NULL WHERE id = $2", [params.plan, params.userId]);
 }
 
-// ---------- Pro passes (Razorpay orders) ----------
+// ---------- Premium passes (Razorpay orders) ----------
 
 export type PaymentRow = {
   order_id: string;
@@ -416,8 +416,8 @@ export async function getPaymentRecord(orderId: string): Promise<PaymentRow | un
 }
 
 /**
- * Marks an order paid and adds its months of Pro, in one transaction. Time
- * is added after any Pro the person still has left. Returns null if the
+ * Marks an order paid and adds its months of Premium, in one transaction. Time
+ * is added after any Premium the person still has left. Returns null if the
  * order was already marked paid (the checkout and the webhook both report
  * the same payment), so the time is only ever added once.
  */
@@ -461,7 +461,7 @@ export async function markPaymentPaid(
   }
 }
 
-/** Money taken for Pro passes in the last `days` days, per currency (amounts in paise/cents). */
+/** Money taken for Premium passes in the last `days` days, per currency (amounts in paise/cents). */
 export async function paymentTotals(days: number): Promise<{ currency: string; total: number; count: number }[]> {
   await ensureSchema();
   const res = await pool.query(
@@ -473,7 +473,7 @@ export async function paymentTotals(days: number): Promise<{ currency: string; t
   return res.rows;
 }
 
-/** Moves everyone whose paid Pro has run out back to Free. Returns how many. */
+/** Moves everyone whose paid Premium has run out back to Free. Returns how many. */
 export async function expireLapsedPro(): Promise<number> {
   await ensureSchema();
   const res = await pool.query(
@@ -482,7 +482,7 @@ export async function expireLapsedPro(): Promise<number> {
   return res.rowCount ?? 0;
 }
 
-/** Paid Pro ending within the next `days` days that hasn't had a reminder for this end date. */
+/** Paid Premium ending within the next `days` days that hasn't had a reminder for this end date. */
 export async function listProEndingSoon(days: number): Promise<UserRow[]> {
   await ensureSchema();
   const res = await pool.query(
@@ -490,7 +490,7 @@ export async function listProEndingSoon(days: number): Promise<UserRow[]> {
      WHERE plan = 'pro' AND pro_until IS NOT NULL
        AND pro_until > now() AND pro_until <= now() + make_interval(days => $1)
        AND (pro_reminder_sent_for IS NULL OR pro_reminder_sent_for <> pro_until)
-       -- Auto-renewing Pro gets a "renews soon" email instead.
+       -- Auto-renewing Premium gets a "renews soon" email instead.
        AND NOT EXISTS (
          SELECT 1 FROM pro_subscriptions s
          WHERE s.user_id = users.id AND s.status = 'active' AND NOT s.cancel_at_cycle_end
@@ -590,11 +590,11 @@ export async function updateSupportMessageStatus(id: string, status: "open" | "r
 
 export type AdminOverview = {
   totalUsers: number;
-  /** All Pro accounts: paid Pro passes + Pro given by an admin. */
+  /** All Premium accounts: paid Premium passes + Premium given by an admin. */
   proUsers: number;
-  /** Pro bought with a pass (has an end date) - the only ones that bring in money. */
+  /** Premium bought with a pass (has an end date) - the only ones that bring in money. */
   paidProUsers: number;
-  /** Pro given by an admin (no end date) - free to them, no revenue. */
+  /** Premium given by an admin (no end date) - free to them, no revenue. */
   compedProUsers: number;
   freeUsers: number;
   totalResumes: number;
@@ -610,7 +610,7 @@ export type AdminOverview = {
 /**
  * Platform-wide numbers for the admin portal. Pass the admin's own email to
  * leave that account out, so the owner's testing doesn't inflate user,
- * Pro or conversion figures.
+ * Premium or conversion figures.
  */
 export async function getAdminOverview(excludeEmail?: string | null): Promise<AdminOverview> {
   await ensureSchema();
@@ -673,7 +673,7 @@ export type RecentUserRow = {
   name: string | null;
   plan: string;
   created_at: string;
-  /** Pro someone paid for (it has an end date), as opposed to Pro given by an admin. */
+  /** Premium someone paid for (it has an end date), as opposed to Premium given by an admin. */
   paid_pro: boolean;
 };
 
@@ -1581,7 +1581,7 @@ export async function deleteAiExamplesForUser(userId: string) {
 }
 
 
-/* ---------- Auto-renewing Pro plans ---------- */
+/* ---------- Auto-renewing Premium plans ---------- */
 
 function monthsForPlan(plan: string): number {
   return plan === "yearly" ? 12 : plan === "quarter" ? 3 : 1;
@@ -1667,10 +1667,10 @@ export async function markSubscriptionCancelling(id: string) {
 }
 
 /**
- * Records one successful subscription charge and moves Pro's end date to the
+ * Records one successful subscription charge and moves Premium's end date to the
  * end of the newly paid month (plus a few days' grace). Razorpay reports the
  * same charge through the checkout and the webhook, so a charge already
- * recorded is skipped and null is returned. Never shortens Pro time someone
+ * recorded is skipped and null is returned. Never shortens Premium time someone
  * already has.
  */
 export async function recordSubscriptionCharge(p: {

@@ -68,7 +68,7 @@ export default async function DashboardPage({
   const score = mostRecent ? mostRecent.quality : null;
   const isPaidPro = Boolean(user && hasPaidPro(user));
   const proUntil = isPaidPro && user?.pro_until ? formatProDate(user.pro_until) : null;
-  const passName = user && isPlanId(user.pro_plan) ? PRO_PASSES[user.pro_plan].name : "Pro pass";
+  const passName = user && isPlanId(user.pro_plan) ? PRO_PASSES[user.pro_plan].name : "Premium pass";
   const autoSub = user ? await getActiveSubscriptionForUser(user.id) : undefined;
   const renewsOn = autoSub?.current_end ? formatProDate(autoSub.current_end) : null;
 
@@ -104,7 +104,7 @@ export default async function DashboardPage({
         </Suspense>
         {upgraded && plan === "pro" && (
           <div className="mb-6 bg-gold-soft text-ink font-bold rounded-2xl px-5 py-4">
-            Welcome to Pro! Every Pro feature is unlocked{proUntil ? ` until ${proUntil}` : ""}. Your invoice is below.
+            Welcome to Premium! Every Premium feature is unlocked{proUntil ? ` until ${proUntil}` : ""}. Your invoice is below.
           </div>
         )}
         {drive_connected && (
@@ -238,7 +238,7 @@ export default async function DashboardPage({
                     {allowances.period === "month"
                       ? `${allowances.coverLetters.limit} free a month`
                       : allowances.coverLetters.used >= allowances.coverLetters.limit
-                        ? "Pro"
+                        ? "Premium"
                         : "1 free"}
                   </span>
                 )}
@@ -275,7 +275,7 @@ export default async function DashboardPage({
           </Link>
           <Link href="/dashboard/linkedin" className="group bg-white border-2 border-rule hover:border-ink rounded-[28px] p-6 flex flex-col">
             <p className="font-extrabold">LinkedIn profile</p>
-            <p className="mt-2 text-slate flex-1">Get a profile score, a stronger headline, About and experience, all from your own words. Pro.</p>
+            <p className="mt-2 text-slate flex-1">Get a profile score, a stronger headline, About and experience, all from your own words. Premium.</p>
             <span className="mt-3 font-bold text-brand-blue group-hover:underline">Improve my profile →</span>
           </Link>
         </div>
@@ -323,7 +323,7 @@ export default async function DashboardPage({
               <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <h2 className="font-brand font-extrabold text-2xl">Your free plan</h2>
                 <Link href="/pricing" className="inline-flex items-center min-h-11 font-bold text-brand-blue hover:underline">
-                  Get unlimited with Pro
+                  Get unlimited with Premium
                 </Link>
               </div>
               <div className="space-y-5">
@@ -364,19 +364,19 @@ export default async function DashboardPage({
                 <>
                   <p className="font-bold">
                     {autoSub.cancel_at_cycle_end
-                      ? `You're on Pro until ${proUntil}. It won't renew.`
-                      : `You're on Pro, renewing ${RENEWAL_PERIOD[isPlanId(autoSub.plan_id) ? autoSub.plan_id : "monthly"]} at ${formatMinor(autoSub.amount, autoSub.currency)}.`}
+                      ? `You're on Premium until ${proUntil}. It won't renew.`
+                      : `You're on Premium, renewing ${RENEWAL_PERIOD[isPlanId(autoSub.plan_id) ? autoSub.plan_id : "monthly"]} at ${formatMinor(autoSub.amount, autoSub.currency)}.`}
                   </p>
                   <p className="text-sm text-slate mt-1">
                     {autoSub.cancel_at_cycle_end
-                      ? "You won't be charged again. Your resumes stay saved after Pro ends."
+                      ? "You won't be charged again. Your resumes stay saved after Premium ends."
                       : `Next renewal ${renewsOn ? `on ${renewsOn}` : "soon"}. We email you 3 days before.`}
                   </p>
                 </>
               ) : (
                 <>
                   <p className="font-bold">
-                    {isPaidPro ? `You're on Pro (${passName}) until ${proUntil}.` : "You're on Pro (added by the Lettr team)."}
+                    {isPaidPro ? `You're on Premium (${passName}) until ${proUntil}.` : "You're on Premium (added by the Lettr team)."}
                   </p>
                   {isPaidPro && (
                     <p className="text-sm text-slate mt-1">

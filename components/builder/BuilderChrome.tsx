@@ -18,7 +18,7 @@ export function BuilderTabs({
   tabs: BuilderTab[];
   active: string;
   onChange: (id: string) => void;
-  /** Show the little "Pro" badge on Pro-only tabs (free plan and guests). */
+  /** Show the little "Premium" badge on Premium-only tabs (free plan and guests). */
   showPro: boolean;
   trailing?: React.ReactNode;
 }) {
@@ -40,7 +40,7 @@ export function BuilderTabs({
               {t.label}
               {t.pro && showPro && (
                 <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${on ? "bg-gold text-ink" : "bg-ink text-gold"}`}>
-                  Pro
+                  Premium
                 </span>
               )}
             </button>
@@ -120,7 +120,7 @@ export function ScoreStamp({ score }: { score: number }) {
 /**
  * Lettr's margin notes: the score's tips, shown next to the resume with a
  * button that jumps to the section to fix. Free users and guests see the
- * single most useful tip (same as the Score tab); Pro sees all of them.
+ * single most useful tip (same as the Score tab); Premium sees all of them.
  */
 export function LettrNotes({
   data,
@@ -189,7 +189,7 @@ export function LettrNotes({
         <p className="text-sm text-slate">
           {hidden} more {hidden === 1 ? "tip" : "tips"} with{" "}
           <Link href={upgradeHref} className="font-bold text-brand-blue hover:underline">
-            Pro
+            Premium
           </Link>
           .
         </p>

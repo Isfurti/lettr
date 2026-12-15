@@ -156,7 +156,7 @@ export default function SupportPage() {
 const HELP = [
   {
     q: "How do I download my resume?",
-    a: "Open your resume in the builder and press Download PDF. PDFs are unlimited and clean on every plan, with no watermark. Pro adds Word (.docx) and Google Drive.",
+    a: "Open your resume in the builder and press Download PDF. PDFs are unlimited and clean on every plan, with no watermark. Premium adds Word (.docx) and Google Drive.",
   },
   {
     q: "Can I import the resume I already have?",
@@ -171,8 +171,8 @@ const HELP = [
     a: "Open the ATS score tab in the builder. Lettr checks what applicant tracking systems care about: a readable layout, contact details, clear dates, numbers in your bullets and more. Paste a job post to add keyword matching, and ask the analyst for rewrites. Add only what's true for you.",
   },
   {
-    q: "How do I cancel Pro?",
-    a: "If your plan renews automatically, cancel it from your dashboard: you won't be charged again, and Pro runs until the end of the time you've paid for. One-time passes don't renew, so there's nothing to cancel; they end on the date shown on your dashboard. Either way your resumes stay saved on the free plan.",
+    q: "How do I cancel Premium?",
+    a: "If your plan renews automatically, cancel it from your dashboard: you won't be charged again, and Premium runs until the end of the time you've paid for. One-time passes don't renew, so there's nothing to cancel; they end on the date shown on your dashboard. Either way your resumes stay saved on the free plan.",
   },
   {
     q: "How do I delete my account?",

@@ -33,7 +33,7 @@ export function AppSidebar({
   eyebrow?: string;
   isAdmin?: boolean;
   plan?: string;
-  /** When paid Pro ends, already formatted (e.g. "25 Nov 2026"). Empty for Pro given by the Lettr team. */
+  /** When paid Premium ends, already formatted (e.g. "25 Nov 2026"). Empty for Premium given by the Lettr team. */
   proUntil?: string | null;
   /** Optional free-plan usage to show in the plan card (e.g. PDF downloads). */
   usage?: SidebarUsage;
@@ -62,9 +62,9 @@ export function AppSidebar({
       document.body.style.overflow = overflow;
     };
   }, [menuOpen]);
-  // Free users are sent to upgrade; Pro users see their plan there and can
+  // Free users are sent to upgrade; Premium users see their plan there and can
   // add more time (passes don't renew on their own).
-  const NAV_ITEMS = [...BASE_NAV_ITEMS, { href: "/pricing", label: plan === "pro" ? "Your plan" : "Upgrade to Pro", icon: Crown }];
+  const NAV_ITEMS = [...BASE_NAV_ITEMS, { href: "/pricing", label: plan === "pro" ? "Your plan" : "Upgrade to Premium", icon: Crown }];
 
   // "Interview practice" stays highlighted inside one interview, and so on.
   const isActive = (href: string) => pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
@@ -188,7 +188,7 @@ export function AppSidebar({
                   href="/pricing"
                   className="btn-press mt-3 flex items-center justify-center min-h-11 rounded-full bg-gold text-ink font-extrabold shadow-[0_4px_0_var(--gold-deep)]"
                 >
-                  Go Pro
+                  Go Premium
                 </Link>
               </div>
             )}
@@ -199,7 +199,7 @@ export function AppSidebar({
               >
                 <span className="flex items-center gap-2">
                   <ProBadge />
-                  <span className="font-extrabold">Lettr Pro</span>
+                  <span className="font-extrabold">Lettr Premium</span>
                 </span>
                 <span className="block text-sm text-white/70 mt-1.5">
                   {proUntil ? `Active until ${proUntil}` : "Active"}

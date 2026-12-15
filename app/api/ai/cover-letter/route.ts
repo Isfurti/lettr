@@ -43,7 +43,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
   }
 
-  // Free plan: Haiku. Pro: Sonnet.
+  // Free plan: Haiku. Premium: Sonnet.
   const model = coverLetterModel(plan);
   const prompt = buildCoverLetterPrompt(parsed.data);
   const cacheKey = aiCacheKey("cover_letter", [model, userId, prompt]);

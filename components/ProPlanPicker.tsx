@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ProCheckoutButton, type CheckoutState } from "@/components/ProCheckoutButton";
 
 export type PickerPlan = {
-  id: "monthly" | "quarter" | "yearly";
+  id: "monthly" | "quarter";
   /** Short label for the switch, e.g. "3 months". */
   tab: string;
   name: string;
@@ -14,7 +14,7 @@ export type PickerPlan = {
   /** "₹500 a month · you save ₹298" style line, empty for monthly. */
   note: string;
   savePercent: number;
-  /** Button text when Pro is already running, e.g. "Add 3 months". */
+  /** Button text when Premium is already running, e.g. "Add 3 months". */
   addLabel: string;
 };
 
@@ -31,10 +31,10 @@ const FEATURES = (templateCount: number) => [
 ];
 
 /**
- * The Monthly / 3 months / Yearly switch above the plan cards, and the one Pro
+ * The Monthly / 3 months switch above the plan cards, and the one Premium
  * card it controls. Starts on the 3-month pass. `children` is the Free card.
  * Plans are one-time passes until `renewing` is on; then every plan renews
- * automatically. With passes, buying while on Pro adds the time.
+ * automatically. With passes, buying while on Premium adds the time.
  */
 export function ProPlanPicker({
   plans,
@@ -48,7 +48,7 @@ export function ProPlanPicker({
   plans: PickerPlan[];
   templateCount: number;
   checkout: CheckoutState;
-  /** End date of the Pro pass this person already has, e.g. "17 Jan 2027". */
+  /** End date of the Premium pass this person already has, e.g. "17 Jan 2027". */
   proUntil?: string | null;
   /** True once Razorpay Subscriptions is on: every plan renews automatically. */
   renewing?: boolean;
@@ -101,13 +101,8 @@ export function ProPlanPicker({
               Most popular
             </span>
           )}
-          {plan.id === "yearly" && (
-            <span className="absolute -top-3.5 right-6 bg-gold text-ink text-xs font-extrabold px-3 py-1.5 rounded-full rotate-[4deg]">
-              Best value
-            </span>
-          )}
           <h2 className="font-brand font-extrabold text-2xl">
-            Pro <span className="text-gold">· {plan.name}</span>
+            Premium <span className="text-gold">· {plan.name}</span>
           </h2>
           <p className="mt-1 text-white/70">{plan.blurb}</p>
           <div
@@ -147,12 +142,12 @@ export function ProPlanPicker({
           </ul>
           {proUntil && checkout === "has-pro" && (
             <p className="mb-3 text-sm text-white/80">
-              You&apos;re on Pro until {proUntil}. You can pick a plan after that.
+              You&apos;re on Premium until {proUntil}. You can pick a plan after that.
             </p>
           )}
           {proUntil && checkout === "ready" && (
             <p className="mb-3 text-sm text-white/80">
-              You&apos;re on Pro until {proUntil}. Buying now adds the time after that.
+              You&apos;re on Premium until {proUntil}. Buying now adds the time after that.
             </p>
           )}
           <ProCheckoutButton
@@ -160,7 +155,7 @@ export function ProPlanPicker({
             plan={plan.id}
             state={checkout}
             mode={renewing ? "auto" : "pass"}
-            label={proUntil ? plan.addLabel : "Get Pro"}
+            label={proUntil ? plan.addLabel : "Get Premium"}
           />
           <p className="mt-3 text-center text-xs text-white/60">
             {renewing

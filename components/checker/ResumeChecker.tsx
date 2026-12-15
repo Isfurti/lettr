@@ -109,7 +109,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
         return;
       }
       if (res.status === 402) {
-        setOpenError("Your free plan already has a resume. Upgrade to Pro for more, or edit your existing one.");
+        setOpenError("Your free plan already has a resume. Upgrade to Premium for more, or edit your existing one.");
         return;
       }
       if (!res.ok) {
@@ -337,7 +337,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
                 <p className="text-sm font-bold text-red-700">
                   {openError}{" "}
                   <Link href="/pricing" className="underline">
-                    See Pro
+                    See Premium
                   </Link>
                 </p>
               )}

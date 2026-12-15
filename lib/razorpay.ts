@@ -161,7 +161,7 @@ export async function fetchSubscription(id: string): Promise<RazorpaySubscriptio
   return rzp<RazorpaySubscription>(`/subscriptions/${encodeURIComponent(id)}`, { method: "GET" }, "load the subscription");
 }
 
-/** Stops future charges. Pro keeps running until the end of the period already paid for. */
+/** Stops future charges. Premium keeps running until the end of the period already paid for. */
 export async function cancelSubscriptionAtCycleEnd(id: string): Promise<RazorpaySubscription> {
   return rzp<RazorpaySubscription>(
     `/subscriptions/${encodeURIComponent(id)}/cancel`,

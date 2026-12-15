@@ -9,7 +9,7 @@ const RENEWING = subscriptionsEnabled();
 
 export const metadata: Metadata = {
   title: "Cancellation & Refund Policy | Lettr",
-  description: "How Lettr Pro plans, renewals, cancellations and refunds work.",
+  description: "How Lettr Premium plans, renewals, cancellations and refunds work.",
   alternates: { canonical: "/refund-policy" },
   robots: { index: true, follow: true },
 };
@@ -23,17 +23,17 @@ const mail = COMPANY.contactEmail ? (
 const SECTIONS: LegalSection[] = [
   {
     id: "passes",
-    title: "How Pro is sold",
+    title: "How Premium is sold",
     body: RENEWING ? (
       <p>
-        Lettr Pro is sold as plans that renew automatically every month, every 3 months or every year, with prices on our{" "}
+        Lettr Premium is sold as plans that renew automatically every month, every 3 months or every year, with prices on our{" "}
         <Link href="/pricing">pricing page</Link>. You&apos;re charged at the start of each period until you cancel, and we
         email you 3 days before each renewal. If a renewal can&apos;t be charged, Razorpay retries it over the next few days,
-        and Pro ends if it still fails. One-time passes bought earlier run until their end date as before.
+        and Premium ends if it still fails. One-time passes bought earlier run until their end date as before.
       </p>
     ) : (
       <p>
-        Lettr Pro is sold as one-time passes for 1, 3 or 12 months, with prices on our{" "}
+        Lettr Premium is sold as one-time passes for 1 or 3 months, with prices on our{" "}
         <Link href="/pricing">pricing page</Link>. A pass is a single payment. It does not renew automatically, and you are
         never charged again unless you buy another pass.
       </p>
@@ -44,12 +44,12 @@ const SECTIONS: LegalSection[] = [
     title: "Cancellation",
     body: RENEWING ? (
       <p>
-        You can cancel any time from your dashboard. You won&apos;t be charged again, and Pro keeps running until the end of
+        You can cancel any time from your dashboard. You won&apos;t be charged again, and Premium keeps running until the end of
         the time you&apos;ve paid for. After that your account moves to the free plan with all your resumes kept.
       </p>
     ) : (
       <p>
-        Because passes don&apos;t renew, there is nothing to cancel. Pro simply ends at the end of the time you paid for, and
+        Because passes don&apos;t renew, there is nothing to cancel. Premium simply ends at the end of the time you paid for, and
         your account moves to the free plan with all your resumes kept. We email you a few days before it ends.
       </p>
     ),
@@ -60,11 +60,11 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          You can try every Pro feature on the free plan before paying, so payments are not refundable once Pro has
+          You can try every Premium feature on the free plan before paying, so payments are not refundable once Premium has
           started, except where the law requires it.
         </p>
         <p>
-          If you were charged twice, charged in error, or paid but Pro didn&apos;t switch on and we can&apos;t fix it, email{" "}
+          If you were charged twice, charged in error, or paid but Premium didn&apos;t switch on and we can&apos;t fix it, email{" "}
           {mail} within 7 days of the payment with the email on your account. Approved refunds are sent back to the
           original payment method within 5–7 working days; your bank may take a little longer to show it.
         </p>

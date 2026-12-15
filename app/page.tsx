@@ -99,13 +99,13 @@ const BEFORE_AFTER_POINTS = [
 const JOURNEY = [
   { n: "1", t: "Get noticed", b: "Start from a guided form or import the resume you already have. A live score shows what to fix next." },
   { n: "2", t: "Match the job", b: "Paste a job post. See your match score and the exact keywords you're missing." },
-  { n: "3", t: "Polish with AI", b: "Rewrite weak bullets in one tap and try a cover letter free. Unlimited AI and the Resume Agent come with Pro." },
+  { n: "3", t: "Polish with AI", b: "Rewrite weak bullets in one tap and try a cover letter free. Unlimited AI and the Resume Agent come with Premium." },
   { n: "4", t: "Download & apply", b: "Pick a template and download a clean PDF, ready for any job site or email." },
 ];
 
 const HOW_YOU_HUNT = [
   { t: "Works on your phone", b: "Build, edit and download from the browser on any phone. No app to install." },
-  { t: "Priced for your country", b: "Pro costs what's fair where you live, shown in your currency." },
+  { t: "Priced for your country", b: "Premium costs what's fair where you live, shown in your currency." },
   { t: "Readable by hiring software", b: "Simple, single-column-friendly templates that applicant tracking systems can parse." },
   { t: "Bring your old resume", b: "Upload a PDF, Word file or LinkedIn profile for a free score, then fix it in the builder." },
 ];
@@ -120,7 +120,7 @@ const GALLERY = [
 const FAQ = [
   {
     q: "Is Lettr really free?",
-    a: `Yes. The free plan gives you one resume, the Classic and Modern templates, the live ATS score, a PDF download and a free try of every AI tool (${FREE_AI_REWRITES} rewrites, a cover letter, an ATS review and a practice interview). No card needed. Pro unlocks everything else.`,
+    a: `Yes. The free plan gives you one resume, the Classic and Modern templates, the live ATS score, a PDF download and a free try of every AI tool (${FREE_AI_REWRITES} rewrites, a cover letter, an ATS review and a practice interview). No card needed. Premium unlocks everything else.`,
   },
   {
     q: "Do I need an account to start?",
@@ -135,14 +135,14 @@ const FAQ = [
     a: "No. It rewrites what you tell it. When a number would help but you haven't given one, it leaves a blank like [X]% for you to fill in with the real figure.",
   },
   {
-    q: "What does Pro cost?",
+    q: "What does Premium cost?",
     a: "It depends on your country, and you'll always see the price in your currency before you pay. See the pricing page for yours.",
   },
   {
-    q: "Does Pro renew automatically?",
+    q: "Does Premium renew automatically?",
     a: subscriptionsEnabled()
-      ? "Yes. Every plan renews automatically until you cancel, and we email you 3 days before each renewal. Cancel any time from your dashboard and Pro runs until the end of the time you've paid for."
-      : "No. Pro is a one-time payment for 1, 3 or 12 months, so there's nothing to cancel and no surprise charges. Buy more time whenever you like.",
+      ? "Yes. Every plan renews automatically until you cancel, and we email you 3 days before each renewal. Cancel any time from your dashboard and Premium runs until the end of the time you've paid for."
+      : "No. Premium is a one-time payment for 1 or 3 months, so there's nothing to cancel and no surprise charges. Buy more time whenever you like.",
   },
 ];
 
@@ -165,7 +165,7 @@ export default async function Home() {
       "@type": "Offer",
       price: "0",
       priceCurrency: "USD",
-      description: "Free plan available; Pro plan with regional pricing",
+      description: "Free plan available; Premium plan with regional pricing",
     },
     publisher: { "@type": "Organization", name: operatorName(), founder: { "@type": "Person", name: COMPANY.founder.name } },
   };
@@ -435,7 +435,7 @@ export default async function Home() {
                 <p className="mt-3 flex items-center gap-2 font-bold group-hover:text-brand-blue transition-colors">
                   {t.name}
                   <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full ${t.pro ? "bg-ink text-gold" : "bg-gold text-ink"}`}>
-                    {t.pro ? "Pro" : "Free"}
+                    {t.pro ? "Premium" : "Free"}
                   </span>
                 </p>
               </Link>
@@ -504,7 +504,7 @@ export default async function Home() {
           </Reveal>
           <Reveal delay={100} className="bg-ink text-white rounded-[28px] p-7 flex flex-col shadow-[8px_8px_0_var(--gold)]">
             <div className="flex items-center gap-3">
-              <p className="font-brand font-extrabold text-3xl">Pro</p>
+              <p className="font-brand font-extrabold text-3xl">Premium</p>
               <span className="bg-gold text-ink text-xs font-extrabold px-2.5 py-1 rounded-full">Priced for your country</span>
             </div>
             <p className="mt-1 text-white/70">For when you&apos;re applying seriously.</p>

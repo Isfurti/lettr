@@ -15,7 +15,7 @@ export default async function AdminAnalyticsPage() {
 
   const users = overview.totalUsers;
   const per = (n: number) => (users === 0 ? "0" : (n / users).toFixed(1));
-  // Conversion counts only people actually paying - comped Pro accounts
+  // Conversion counts only people actually paying - comped Premium accounts
   // would make this look healthier than it is.
   const conversionRate = users === 0 ? 0 : Math.round((overview.paidProUsers / users) * 100);
   const activeRate = users === 0 ? 0 : Math.round((overview.activeUsers30Days / users) * 100);
@@ -46,7 +46,7 @@ export default async function AdminAnalyticsPage() {
             value={overview.aiRewritesTotal.toLocaleString()}
             sub="bullet + summary, counted toward the free limit"
           />
-          <AdminStatCard label="Comped Pro accounts" value={overview.compedProUsers.toLocaleString()} sub="Pro without payment" />
+          <AdminStatCard label="Comped Premium accounts" value={overview.compedProUsers.toLocaleString()} sub="Premium without payment" />
         </div>
 
         <div className="grid lg:grid-cols-2 gap-5">

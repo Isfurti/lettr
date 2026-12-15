@@ -75,7 +75,7 @@ export function trackResumeDownload(fileType: "pdf" | "docx") {
 }
 
 /**
- * A Pro pass was paid for. `amountMinor` is in the smallest unit (paise, cents),
+ * A Premium pass was paid for. `amountMinor` is in the smallest unit (paise, cents),
  * as Razorpay returns it. Resolves after a short pause so the hits can leave
  * before the page navigates away.
  */
@@ -87,7 +87,7 @@ export async function trackPurchase(p: { transactionId: string; amountMinor: num
     transaction_id: p.transactionId,
     value,
     currency,
-    items: [{ item_id: `pro_${p.plan}`, item_name: `Lettr Pro (${p.plan})`, price: value, quantity: 1 }],
+    items: [{ item_id: `pro_${p.plan}`, item_name: `Lettr Premium (${p.plan})`, price: value, quantity: 1 }],
   });
   if (ADS_ID && ADS_PURCHASE_LABEL) {
     gtag("event", "conversion", { send_to: `${ADS_ID}/${ADS_PURCHASE_LABEL}`, value, currency, transaction_id: p.transactionId });

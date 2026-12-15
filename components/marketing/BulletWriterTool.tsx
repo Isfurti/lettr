@@ -91,7 +91,7 @@ export function BulletWriterTool() {
           )}
           {error.upgrade && (
             <Link href="/pricing" className="font-bold underline">
-              See Pro
+              See Premium
             </Link>
           )}
         </p>

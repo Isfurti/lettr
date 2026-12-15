@@ -130,7 +130,7 @@ export const CAREER_STAGES: CareerStage[] = [
     situation: "You have years of wins. You just don't have hours to rewrite your resume for every opening.",
     helps: [
       "Paste a job post and see your match score and missing keywords.",
-      "The AI Resume Agent edits your resume when you ask in plain words (Pro).",
+      "The AI Resume Agent edits your resume when you ask in plain words (Premium).",
       "Keep several versions, one for each kind of role.",
     ],
     cta: "Tailor my resume",

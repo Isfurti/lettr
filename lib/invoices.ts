@@ -12,7 +12,7 @@ export type IssueInvoiceInput = {
   buyerStateCode?: string | null;
   /** ISO country code of the buyer, e.g. "IN". */
   buyerCountry: string;
-  /** What was bought, e.g. "Lettr Pro - 3-month pass". */
+  /** What was bought, e.g. "Lettr Premium - 3-month pass". */
   description: string;
   currency: string;
   /** Amount paid including GST, in paise/cents. */
@@ -97,7 +97,7 @@ export function sampleInvoice(kind: "intra" | "inter" | "export" = "intra", sell
     buyer_gstin: null,
     buyer_state_code: country === "IN" ? state : null,
     buyer_country: country,
-    description: "Lettr Pro - 3-month pass",
+    description: "Lettr Premium - 3-month pass",
     sac: config.sac,
     seller_gstin: config.gstin,
     currency: kind === "export" ? "USD" : "INR",

@@ -45,7 +45,7 @@ const FAQ = [
   { q: "Will my CV get through applicant tracking systems (ATS)?", a: "Lettr's templates use real, single-column text that ATS software reads correctly, and the live ATS score shows what job sites will read and what to fix. You can also upload an existing CV to the free ATS CV checker." },
   { q: "Should I put a photo on my CV?", a: "In the UK and Ireland, no: employers don't expect it. In Germany, Austria and Switzerland a professional photo is still common. Lettr lets you add one or leave it off." },
   { q: "Do I need a Europass CV?", a: "Only if the employer or programme asks for one, which is mostly EU institutions and some study or exchange schemes. Most companies across Europe are happy with a clear, standard CV." },
-  { q: "Can I download my CV in Word?", a: "PDF is free. Word download comes with Pro, for employers or agencies that ask for a .docx file." },
+  { q: "Can I download my CV in Word?", a: "PDF is free. Word download comes with Premium, for employers or agencies that ask for a .docx file." },
 ];
 
 const CV_EXAMPLES = ["data-analyst-uk", "registered-nurse-uk-nhs", "mechanical-engineer-germany", "software-engineer-usa"];

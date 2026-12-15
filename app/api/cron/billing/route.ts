@@ -11,9 +11,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Daily job (vercel.json): moves people whose Pro pass ran out back to Free,
- * emails anyone whose Pro ends in the next few days, and emails anyone whose
- * auto-renewing Pro renews in the next few days.
+ * Daily job (vercel.json): moves people whose Premium pass ran out back to Free,
+ * emails anyone whose Premium ends in the next few days, and emails anyone whose
+ * auto-renewing Premium renews in the next few days.
  *
  * Only Vercel's scheduler can call this (it sends CRON_SECRET). If CRON_SECRET is
  * not set, nobody can.

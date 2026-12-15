@@ -77,7 +77,7 @@ export function ResumeEditor({
   googleDriveConnected: boolean;
   /** A template picked elsewhere ("Use this template") to switch to; saved like any other change. */
   templateOverride?: string;
-  /** Free-plan counters ("1 of 1 used"). Not needed on Pro. */
+  /** Free-plan counters ("1 of 1 used"). Not needed on Premium. */
   allowances?: PlanAllowances;
   initialTab?: EditorTab;
 }) {
@@ -158,7 +158,7 @@ export function ResumeEditor({
   const savedRef = useRef(savedSnapshot);
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
   const deletedRef = useRef(false);
-  /** Free plan with a Pro template picked: it previews, but only Pro can save it. */
+  /** Free plan with a Premium template picked: it previews, but only Premium can save it. */
   const proTemplatePreview = plan === "free" && !isTemplateFree(template);
 
   useEffect(() => {
@@ -171,7 +171,7 @@ export function ResumeEditor({
         const cur = latest.current;
         if (deletedRef.current) return true;
         if (mode === "auto" && cur.snapshot === savedRef.current) return true;
-        // On the free plan a Pro template can be previewed but not saved, so
+        // On the free plan a Premium template can be previewed but not saved, so
         // automatic saves keep the content and leave the saved template alone.
         const keepTemplate = mode === "auto" && plan === "free" && !isTemplateFree(cur.template);
         setSaveStatus("saving");
@@ -267,7 +267,7 @@ export function ResumeEditor({
       });
       if (res.status === 402) {
         const body = await res.json().catch(() => ({}));
-        setPdfUpgradeRequired(body.error ?? "Upgrade to Pro to export this.");
+        setPdfUpgradeRequired(body.error ?? "Upgrade to Premium to export this.");
         return null;
       }
       if (!res.ok) {
@@ -371,7 +371,7 @@ export function ResumeEditor({
       });
       if (res.status === 402) {
         const body = await res.json().catch(() => ({}));
-        setDocxUpgradeRequired(body.error ?? "DOCX export is a Pro feature.");
+        setDocxUpgradeRequired(body.error ?? "DOCX export is a Premium feature.");
         return;
       }
       if (!res.ok) {
@@ -491,7 +491,7 @@ export function ResumeEditor({
               {proTemplatePreview && saveStatus !== "error" && (
                 <span className="font-semibold">
                   {saveStatus === "saving" || dirty || saveStatus === "saved" ? " · " : ""}
-                  Pro template: preview only
+                  Premium template: preview only
                 </span>
               )}
             </p>
@@ -508,7 +508,7 @@ export function ResumeEditor({
             {TEMPLATES.map((t) => (
               <option key={t} value={t}>
                 {t[0].toUpperCase() + t.slice(1)}
-                {plan === "free" && !isTemplateFree(t) ? " (Pro)" : ""}
+                {plan === "free" && !isTemplateFree(t) ? " (Premium)" : ""}
               </option>
             ))}
           </select>
@@ -564,7 +564,7 @@ export function ResumeEditor({
                 </button>
                 <button role="menuitem" onClick={() => void exportDocx()} className="flex items-center gap-2 w-full text-left px-4 min-h-11 hover:bg-sand">
                   Download Word (.docx)
-                  {plan === "free" && <span className="text-[10px] font-extrabold bg-ink text-gold px-1.5 py-0.5 rounded-full">Pro</span>}
+                  {plan === "free" && <span className="text-[10px] font-extrabold bg-ink text-gold px-1.5 py-0.5 rounded-full">Premium</span>}
                 </button>
                 {driveStatus === "connect" ? (
                   <a role="menuitem" href="/api/google/connect" className="flex items-center px-4 min-h-11 font-bold text-brand-blue hover:bg-sand">
@@ -582,7 +582,7 @@ export function ResumeEditor({
                     className="flex items-center gap-2 w-full text-left px-4 min-h-11 hover:bg-sand disabled:opacity-60"
                   >
                     {driveStatus === "loading" ? "Uploading…" : "Save to Google Drive"}
-                    {plan === "free" && <span className="text-[10px] font-extrabold bg-ink text-gold px-1.5 py-0.5 rounded-full">Pro</span>}
+                    {plan === "free" && <span className="text-[10px] font-extrabold bg-ink text-gold px-1.5 py-0.5 rounded-full">Premium</span>}
                   </button>
                 )}
                 <div className="border-t border-rule my-1" />
@@ -634,7 +634,7 @@ export function ResumeEditor({
           </span>
           <div className="flex items-center gap-3 shrink-0">
             <Link href="/pricing" className="underline font-bold">
-              Remove it with Pro →
+              Remove it with Premium →
             </Link>
             <button
               onClick={() => setPdfFooterNote(false)}
@@ -648,7 +648,7 @@ export function ResumeEditor({
       )}
       {(saveError || upgradeMessage || driveStatus === "upgrade") && (
         <div className="bg-red-50 text-red-700 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-          <span>{saveError || upgradeMessage || "Google Drive export is a Pro feature."}</span>
+          <span>{saveError || upgradeMessage || "Google Drive export is a Premium feature."}</span>
           <div className="flex items-center gap-3 shrink-0">
             {(upgradeMessage || driveStatus === "upgrade" || saveError?.toLowerCase().includes("pro")) && (
               <Link href="/pricing" className="underline font-bold">Upgrade →</Link>
@@ -839,13 +839,13 @@ function UpgradeGate({
   if (!locked) return <>{children}</>;
   return (
     <div className="max-w-xl bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-8 text-center">
-      <span className="inline-block bg-ink text-gold text-xs font-extrabold px-3 py-1 rounded-full mb-3">Pro feature</span>
-      <p className="text-lg text-slate mb-6">{feature} is available on the Pro plan.</p>
+      <span className="inline-block bg-ink text-gold text-xs font-extrabold px-3 py-1 rounded-full mb-3">Premium feature</span>
+      <p className="text-lg text-slate mb-6">{feature} is available on the Premium plan.</p>
       <Link
         href="/pricing"
         className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-gold text-ink font-extrabold shadow-[0_4px_0_var(--gold-deep)]"
       >
-        See Pro
+        See Premium
       </Link>
     </div>
   );
@@ -868,7 +868,7 @@ export function EditForm({
   setData: React.Dispatch<React.SetStateAction<ResumeData>>;
   plan?: Plan;
   rewrites?: Allowance;
-  /** Fresher bullet drafts left. Only passed on the free plan; Pro is unlimited. */
+  /** Fresher bullet drafts left. Only passed on the free plan; Premium is unlimited. */
   fresher?: Allowance;
   period?: UsagePeriod;
   /** For the template picker in the Design panel. */
@@ -1597,7 +1597,7 @@ function SummaryField({
         <p className="text-xs text-red-600 mt-1">
           {error}{" "}
           {error.toLowerCase().includes("upgrade") && (
-            <Link href="/pricing" className="underline font-medium">See Pro →</Link>
+            <Link href="/pricing" className="underline font-medium">See Premium →</Link>
           )}
         </p>
       )}
@@ -1806,7 +1806,7 @@ function ExperienceCard({
               <p className="text-xs text-red-600 mt-1">
                 {bulletError[i]}{" "}
                 {bulletError[i].toLowerCase().includes("upgrade") && (
-                  <Link href="/pricing" className="underline font-medium">See Pro →</Link>
+                  <Link href="/pricing" className="underline font-medium">See Premium →</Link>
                 )}
               </p>
             )}
@@ -2023,7 +2023,7 @@ export function ScorePanel({
   /** Passed where the resume can be edited; without it no fix buttons are shown. */
   setData?: React.Dispatch<React.SetStateAction<ResumeData>>;
   guest?: boolean;
-  /** AI fixes left. Only passed on the free plan; Pro is unlimited. */
+  /** AI fixes left. Only passed on the free plan; Premium is unlimited. */
   aiFixes?: Allowance;
   period?: UsagePeriod;
 }) {
@@ -2056,7 +2056,7 @@ export function ScorePanel({
       {!isPro && (() => {
         // Free users still get the single most useful next step - a score
         // with zero guidance is frustrating. The full per-section breakdown
-        // stays Pro.
+        // stays Premium.
         const topTip = [...result.sections].sort((a, b) => a.score - b.score).find((sec) => sec.tips.length > 0);
         return (
           <>
@@ -2069,9 +2069,9 @@ export function ScorePanel({
               </div>
             )}
             <div className="bg-white border border-rule rounded-xl p-4 text-sm text-ink-soft flex items-center justify-between gap-3">
-              <span>Pro shows a section-by-section breakdown with every tip.</span>
+              <span>Premium shows a section-by-section breakdown with every tip.</span>
               <Link href="/pricing" className="text-brand-blue font-medium hover:underline shrink-0">
-                See Pro →
+                See Premium →
               </Link>
             </div>
           </>
@@ -2189,7 +2189,7 @@ function CoverLetterPanel({
             ? `Free plan: ${allowance?.limit ?? 1} free cover letter${(allowance?.limit ?? 1) === 1 ? "" : "s"}${allowance && allowance.used >= allowance.limit ? " (used)" : ""}.`
             : `Free plan: ${allowance?.limit ?? 3} cover letters a month.`}{" "}
           <Link href="/pricing" className="font-bold text-brand-blue underline">
-            Pro
+            Premium
           </Link>{" "}
           includes unlimited cover letters (fair-use limits apply) and uses our best writing model.
         </p>
@@ -2219,7 +2219,7 @@ function CoverLetterPanel({
             {error}{" "}
             {upgrade && (
               <Link href="/pricing" className="font-bold underline">
-                See Pro
+                See Premium
               </Link>
             )}
           </p>

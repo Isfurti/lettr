@@ -452,7 +452,7 @@ export function ApplicationsBoard({
                 {error}{" "}
                 {needsPro && (
                   <a href="/pricing" className="font-bold underline">
-                    See Pro
+                    See Premium
                   </a>
                 )}
               </p>

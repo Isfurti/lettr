@@ -79,10 +79,10 @@ export async function sendProConfirmationEmail(params: {
 }): Promise<{ sent: boolean; reason?: string }> {
   return sendEmail({
     to: params.email,
-    subject: "You're on Lettr Pro",
+    subject: "You're on Lettr Premium",
     text:
-      `Thanks for buying the Lettr Pro ${params.passName}. Every Pro feature is now unlocked.\n\n` +
-      `Your Pro runs until ${params.proUntil}. It won't renew on its own, so you'll never be charged again unless you buy another pass.\n\n` +
+      `Thanks for buying the Lettr Premium ${params.passName}. Every Premium feature is now unlocked.\n\n` +
+      `Your Premium runs until ${params.proUntil}. It won't renew on its own, so you'll never be charged again unless you buy another pass.\n\n` +
       `Your invoice is on your dashboard: ${getAppUrl()}/dashboard\n\n${EMAIL_SIGN_OFF}`,
   });
 }
@@ -90,36 +90,36 @@ export async function sendProConfirmationEmail(params: {
 export async function sendProEndingSoonEmail(params: { email: string; proUntil: string }): Promise<{ sent: boolean; reason?: string }> {
   return sendEmail({
     to: params.email,
-    subject: "Your Lettr Pro ends soon",
+    subject: "Your Lettr Premium ends soon",
     text:
-      `Your Lettr Pro ends on ${params.proUntil}. After that your account moves to the free plan, and all your resumes stay saved.\n\n` +
+      `Your Lettr Premium ends on ${params.proUntil}. After that your account moves to the free plan, and all your resumes stay saved.\n\n` +
       (process.env.RAZORPAY_SUBSCRIPTIONS?.trim().toLowerCase() === "on"
-        ? `To keep Pro, pick a plan once it ends:\n${getAppUrl()}/pricing\n\n${EMAIL_SIGN_OFF}`
-        : `To keep Pro, buy another pass before then and the new time is added after your current end date:\n${getAppUrl()}/pricing\n\n${EMAIL_SIGN_OFF}`),
+        ? `To keep Premium, pick a plan once it ends:\n${getAppUrl()}/pricing\n\n${EMAIL_SIGN_OFF}`
+        : `To keep Premium, buy another pass before then and the new time is added after your current end date:\n${getAppUrl()}/pricing\n\n${EMAIL_SIGN_OFF}`),
   });
 }
 
-/* ---------- Auto-renewing Pro plans ---------- */
+/* ---------- Auto-renewing Premium plans ---------- */
 
 type RenewalDetails = { email: string; price: string; period: string; renewsOn: string };
 
 export async function sendAutoRenewStartedEmail(p: RenewalDetails): Promise<{ sent: boolean; reason?: string }> {
   return sendEmail({
     to: p.email,
-    subject: "You're on Lettr Pro",
+    subject: "You're on Lettr Premium",
     text:
-      `Thanks for joining Lettr Pro. Every Pro feature is now unlocked.\n\n` +
+      `Thanks for joining Lettr Premium. Every Premium feature is now unlocked.\n\n` +
       `Your plan renews automatically at ${p.price} ${p.period}. The next renewal is on ${p.renewsOn}, and we'll email you 3 days before each one.\n\n` +
-      `Cancel any time from your dashboard and Pro keeps running until the end of the time you've paid for:\n${getAppUrl()}/dashboard\n\n${EMAIL_SIGN_OFF}`,
+      `Cancel any time from your dashboard and Premium keeps running until the end of the time you've paid for:\n${getAppUrl()}/dashboard\n\n${EMAIL_SIGN_OFF}`,
   });
 }
 
 export async function sendRenewalReceiptEmail(p: RenewalDetails): Promise<{ sent: boolean; reason?: string }> {
   return sendEmail({
     to: p.email,
-    subject: "Your Lettr Pro renewed",
+    subject: "Your Lettr Premium renewed",
     text:
-      `Your Lettr Pro renewed (${p.price}). The next renewal is on ${p.renewsOn}.\n\n` +
+      `Your Lettr Premium renewed (${p.price}). The next renewal is on ${p.renewsOn}.\n\n` +
       `Your invoice is on your dashboard, where you can also cancel any time:\n${getAppUrl()}/dashboard\n\n${EMAIL_SIGN_OFF}`,
   });
 }
@@ -127,19 +127,19 @@ export async function sendRenewalReceiptEmail(p: RenewalDetails): Promise<{ sent
 export async function sendRenewalReminderEmail(p: RenewalDetails): Promise<{ sent: boolean; reason?: string }> {
   return sendEmail({
     to: p.email,
-    subject: "Your Lettr Pro renews in 3 days",
+    subject: "Your Lettr Premium renews in 3 days",
     text:
-      `Just a heads-up: your Lettr Pro renews on ${p.renewsOn} at ${p.price}.\n\n` +
-      `Nothing to do if you want to keep it. To stop it, cancel from your dashboard before then. Pro keeps running until the end of the time you've paid for:\n${getAppUrl()}/dashboard\n\n${EMAIL_SIGN_OFF}`,
+      `Just a heads-up: your Lettr Premium renews on ${p.renewsOn} at ${p.price}.\n\n` +
+      `Nothing to do if you want to keep it. To stop it, cancel from your dashboard before then. Premium keeps running until the end of the time you've paid for:\n${getAppUrl()}/dashboard\n\n${EMAIL_SIGN_OFF}`,
   });
 }
 
 export async function sendAutoRenewCancelledEmail(params: { email: string; proUntil: string }): Promise<{ sent: boolean; reason?: string }> {
   return sendEmail({
     to: params.email,
-    subject: "Your Lettr Pro won't renew",
+    subject: "Your Lettr Premium won't renew",
     text:
-      `You've cancelled your Pro plan, so you won't be charged again. Pro keeps running until ${params.proUntil}, then your account moves to the free plan. All your resumes stay saved.\n\n` +
+      `You've cancelled your Premium plan, so you won't be charged again. Premium keeps running until ${params.proUntil}, then your account moves to the free plan. All your resumes stay saved.\n\n` +
       `You can come back any time from ${getAppUrl()}/pricing\n\n${EMAIL_SIGN_OFF}`,
   });
 }

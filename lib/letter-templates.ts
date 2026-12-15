@@ -4,7 +4,7 @@ import type { ResumeData } from "./types";
 
 /**
  * Letter designs for cover letters and resignation letters, separate from the resume templates. Two are free,
- * the rest are Pro, the same split as resume templates. Every design uses
+ * the rest are Premium, the same split as resume templates. Every design uses
  * the resume's name, contact details and accent colour.
  */
 export const LETTER_TEMPLATES = [
@@ -32,7 +32,7 @@ export function canUseLetterTemplate(tier: LimitTier, id: string): { allowed: bo
   if (tier === "pro" || t.free) return { allowed: true };
   return {
     allowed: false,
-    reason: `The ${t.name} letter design is a Pro feature. Upgrade to unlock every design, or pick Classic or Modern.`,
+    reason: `The ${t.name} letter design is a Premium feature. Upgrade to unlock every design, or pick Classic or Modern.`,
   };
 }
 

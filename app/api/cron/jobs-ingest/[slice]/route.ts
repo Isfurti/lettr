@@ -10,7 +10,7 @@ import { publicMessage } from "@/lib/public-error";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-// One call has a time limit (300 s on every plan, more on Pro), so the companies are split into slices.
+// One call has a time limit (300 s on every plan, more on Premium), so the companies are split into slices.
 export const maxDuration = 300;
 /** Leaves room to finish the board in progress, expire old jobs and answer. */
 const BUDGET_MS = 230_000;

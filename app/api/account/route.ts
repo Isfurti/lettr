@@ -4,7 +4,7 @@ import { getUserById, deleteUserAccount } from "@/lib/db";
 
 /**
  * Self-serve account deletion. Removes the user row; resumes and activity
- * cascade-delete with it (see deleteUserAccount in lib/db.ts). Pro passes don't renew, so
+ * cascade-delete with it (see deleteUserAccount in lib/db.ts). Premium passes don't renew, so
  * there's never a payment left running after the account is gone.
  */
 export async function DELETE(req: Request) {

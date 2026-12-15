@@ -63,7 +63,7 @@ export function PaymentsWarning({ missing, partlyReady = false }: { missing: str
       <p className="font-medium">
         {partlyReady
           ? "Payments work, but the Razorpay webhook isn't set up — a payment can be missed if the buyer closes the tab too early."
-          : "Payments are not set up — nobody can upgrade to Pro right now."}
+          : "Payments are not set up — nobody can upgrade to Premium right now."}
       </p>
       <p className="text-xs mt-1">
         Add these in Vercel → Project → Settings → Environment Variables, then redeploy:{" "}
@@ -77,13 +77,13 @@ export function PaymentsWarning({ missing, partlyReady = false }: { missing: str
 export function PlanBadge({ plan, paid }: { plan: string; paid: boolean }) {
   if (plan !== "pro") return <span className="whitespace-nowrap text-xs font-mono uppercase px-2 py-0.5 rounded-xl bg-sand">Free</span>;
   return paid ? (
-    <span className="whitespace-nowrap text-xs font-mono uppercase px-2 py-0.5 rounded-xl bg-green-50 text-green-800">Pro · paid</span>
+    <span className="whitespace-nowrap text-xs font-mono uppercase px-2 py-0.5 rounded-xl bg-green-50 text-green-800">Premium · paid</span>
   ) : (
     <span
-      title="Pro given by an admin - not paid for, no revenue"
+      title="Premium given by an admin - not paid for, no revenue"
       className="whitespace-nowrap text-xs font-mono uppercase px-2 py-0.5 rounded-xl bg-amber-50 text-amber-800"
     >
-      Pro · comp
+      Premium · comp
     </span>
   );
 }

@@ -5,18 +5,18 @@ import Link from "next/link";
 import type { PlanId } from "@/lib/plans";
 import { trackPurchase } from "@/lib/analytics";
 
-/** What the Pro button can do for this visitor, worked out on the server. */
+/** What the Premium button can do for this visitor, worked out on the server. */
 export type CheckoutState =
   /** Payments aren't switched on yet. */
   | "closed"
   /** Prices are in a currency we can't take yet (outside India). */
   | "unavailable"
   | "signed-out"
-  /** Has Pro from the Lettr team, nothing to buy. */
+  /** Has Premium from the Lettr team, nothing to buy. */
   | "comped"
   /** Already on a renewing plan. */
   | "subscribed"
-  /** Has paid Pro time still running (e.g. a one-time pass); can pick a plan after it ends. */
+  /** Has paid Premium time still running (e.g. a one-time pass); can pick a plan after it ends. */
   | "has-pro"
   | "ready";
 
@@ -74,9 +74,9 @@ export function ProCheckoutButton({
 
   if (state === "closed") return <button type="button" disabled className={MUTED}>Opens at launch</button>;
   if (state === "unavailable") return <button type="button" disabled className={MUTED}>Coming soon in your country</button>;
-  if (state === "comped") return <button type="button" disabled className={MUTED}>You have Pro</button>;
-  if (state === "subscribed") return <button type="button" disabled className={MUTED}>You&apos;re on Pro</button>;
-  if (state === "has-pro") return <button type="button" disabled className={MUTED}>You have Pro</button>;
+  if (state === "comped") return <button type="button" disabled className={MUTED}>You have Premium</button>;
+  if (state === "subscribed") return <button type="button" disabled className={MUTED}>You&apos;re on Premium</button>;
+  if (state === "has-pro") return <button type="button" disabled className={MUTED}>You have Premium</button>;
   if (state === "signed-out") {
     return (
       <Link href="/signup?continue=pricing" className={BUTTON}>

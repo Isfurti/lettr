@@ -8,7 +8,7 @@ import { PublicNav } from "@/components/PublicNav";
 import { auth } from "@/lib/auth";
 import { getActiveSubscriptionForUser, getUserById } from "@/lib/db";
 import { TEMPLATE_IDS } from "@/lib/templates";
-import { pricesForViewer, savingsPercent, perMonth, REGION_PRICES, type PlanId } from "@/lib/plans";
+import { pricesForViewer, savingsPercent, perMonth, REGION_PRICES, toCents } from "@/lib/plans";
 import { isAdminEmail } from "@/lib/admin-auth";
 import { RegionPriceTable } from "@/components/RegionPriceTable";
 import { agentMonthlyCap } from "@/lib/ai-costs";
@@ -24,12 +24,12 @@ const PLAN_LIMITS_DAILY_PRO = DAILY_LIMITS.pro;
 
 export const metadata: Metadata = {
   title: "Pricing | Lettr — Free AI Resume Builder",
-  description: "Free resume builder with a live ATS score, unlimited clean PDFs and a free try of the AI. Upgrade to Pro for unlimited AI writing (fair use) and exports.",
+  description: "Free resume builder with a live ATS score, unlimited clean PDFs and a free try of the AI. Upgrade to Premium for unlimited AI writing (fair use) and exports.",
   alternates: { canonical: "/pricing" },
   openGraph: {
     images: [OG_IMAGE],
     title: "Lettr Pricing — Free to start, upgrade anytime",
-    description: "Build and score your resume free, download unlimited clean PDFs, and try the AI free. Pro adds unlimited AI writing (fair use), every template and exports. Regional pricing available.",
+    description: "Build and score your resume free, download unlimited clean PDFs, and try the AI free. Premium adds unlimited AI writing (fair use), every template and exports. Regional pricing available.",
     url: "/pricing",
   },
 };
@@ -62,12 +62,12 @@ const COMPARISON: { feature: string; free: string | boolean; pro: string | boole
 const faqs = (open: boolean, renewing: boolean) => [
   renewing
     ? {
-        q: "Does Pro renew automatically?",
-        a: "Yes. Every plan renews automatically at the end of its period (every month, every 3 months or every year) until you cancel. We email you 3 days before each renewal. Cancel any time from your dashboard and Pro keeps running until the end of the time you've paid for.",
+        q: "Does Premium renew automatically?",
+        a: "Yes. Every plan renews automatically at the end of its period (every month or every 3 months) until you cancel. We email you 3 days before each renewal. Cancel any time from your dashboard and Premium keeps running until the end of the time you've paid for.",
       }
     : {
-        q: "Does Pro renew automatically?",
-        a: "No. Every plan is a one-time payment for 1, 3 or 12 months, so there's nothing to cancel and you're never charged again by surprise. We email you a few days before Pro ends. Buy another pass any time and the new months are added after the time you have left.",
+        q: "Does Premium renew automatically?",
+        a: "No. Every plan is a one-time payment for 1 or 3 months, so there's nothing to cancel and you're never charged again by surprise. We email you a few days before Premium ends. Buy another pass any time and the new months are added after the time you have left.",
       },
   {
     q: "How does the resume score work?",
@@ -78,10 +78,10 @@ const faqs = (open: boolean, renewing: boolean) => [
     a: "Bullet points, your summary, cover letters, and resignation letters, generated fresh each time from your real experience — not filled-in templates.",
   },
   {
-    q: "What's the difference between the Pro plans?",
+    q: "What's the difference between the Premium plans?",
     a: renewing
-      ? "Nothing in what you get: Monthly, 3 months and Yearly all unlock every Pro feature. The longer plans just cost less per month."
-      : "Nothing in what you get: Monthly, the 3-month pass and Yearly all unlock every Pro feature. The longer plans just cost less per month.",
+      ? "Nothing in what you get: Monthly and 3 months both unlock every Premium feature. The longer plans just cost less per month."
+      : "Nothing in what you get: Monthly and the 3-month pass both unlock every Premium feature. The longer plans just cost less per month.",
   },
   open
     ? {
@@ -89,8 +89,8 @@ const faqs = (open: boolean, renewing: boolean) => [
         a: "Through Razorpay, with UPI (Google Pay, PhonePe, Paytm and others), debit or credit cards, netbanking or wallets. You get a GST invoice on your dashboard straight after paying.",
       }
     : {
-        q: "When can I buy Pro?",
-        a: "Pro opens at launch. Until then, the free plan works as described, and your resumes will carry over when you upgrade.",
+        q: "When can I buy Premium?",
+        a: "Premium opens at launch. Until then, the free plan works as described, and your resumes will carry over when you upgrade.",
       },
   {
     q: "Is there a free plan?",
@@ -98,7 +98,7 @@ const faqs = (open: boolean, renewing: boolean) => [
   },
   {
     q: "What does \"free once\" mean?",
-    a: "Each AI tool can be tried free once per person, not once per account, so please don't make extra accounts. After that, Pro unlocks it. Free accounts made before 7 October 2026 keep the monthly allowances they signed up with.",
+    a: "Each AI tool can be tried free once per person, not once per account, so please don't make extra accounts. After that, Premium unlocks it. Free accounts made before 7 October 2026 keep the monthly allowances they signed up with.",
   },
   {
     q: "Do you offer refunds?",
@@ -108,8 +108,8 @@ const faqs = (open: boolean, renewing: boolean) => [
   },
   {
     id: "fair-use",
-    q: "Is Pro really unlimited?",
-    a: `For normal job hunting, yes. To keep AI costs fair, every account has a daily limit, for example ${PLAN_LIMITS_DAILY_PRO.rewrite} AI rewrites, ${PLAN_LIMITS_DAILY_PRO.cover_letter} cover letters and ${PLAN_LIMITS_DAILY_PRO.agent} AI Agent messages a day on Pro. Limits reset at midnight India time.`,
+    q: "Is Premium really unlimited?",
+    a: `For normal job hunting, yes. To keep AI costs fair, every account has a daily limit, for example ${PLAN_LIMITS_DAILY_PRO.rewrite} AI rewrites, ${PLAN_LIMITS_DAILY_PRO.cover_letter} cover letters and ${PLAN_LIMITS_DAILY_PRO.agent} AI Agent messages a day on Premium. Limits reset at midnight India time.`,
   },
   {
     q: "Can I keep downloading PDFs on the free plan?",
@@ -162,15 +162,14 @@ export default async function PricingPage() {
   const isAdmin = isAdminEmail(session?.user?.email);
   const viewerRegion = Object.keys(REGION_PRICES).find((k) => REGION_PRICES[k] === prices);
 
-  const months = { monthly: 1, quarter: 3, yearly: 12 } as const;
+  const months = { monthly: 1, quarter: 3 } as const;
   const pickerPlans: PickerPlan[] = (
     [
       { id: "monthly", tab: "Monthly", name: "1 month", blurb: renewing ? "A quick push. Cancel any time." : "A quick push. Pay once, no renewal.", amount: prices.monthly, period: renewing ? "a month" : "for 1 month", addLabel: "Add 1 month" },
       { id: "quarter", tab: "3 months", name: "3 months", blurb: "Made for one focused job search.", amount: prices.quarter, period: renewing ? "every 3 months" : "for 3 months", addLabel: "Add 3 months" },
-      { id: "yearly", tab: "Yearly", name: "12 months", blurb: "For your whole career year.", amount: prices.yearly, period: renewing ? "a year" : "for 12 months", addLabel: "Add 12 months" },
     ] as const
   ).map((p) => {
-    const saved = prices.monthly * months[p.id] - p.amount;
+    const saved = toCents(prices.monthly * months[p.id] - p.amount);
     return {
       id: p.id,
       tab: p.tab,
@@ -182,7 +181,7 @@ export default async function PricingPage() {
         p.id === "monthly"
           ? ""
           : `${prices.format(perMonth(prices, p.id))} a month${saved > 0 ? ` · you save ${prices.format(saved)}` : ""}`,
-      savePercent: savingsPercent(prices, p.id as PlanId),
+      savePercent: savingsPercent(prices, p.id),
       addLabel: p.addLabel,
     };
   });
@@ -201,7 +200,7 @@ export default async function PricingPage() {
           Start free. Upgrade when it&apos;s worth it.
         </h1>
         <p className="mt-5 text-slate text-lg max-w-xl mx-auto">
-          Build, score and download one strong resume free, and try the AI free. Pro unlocks unlimited AI (fair use) and
+          Build, score and download one strong resume free, and try the AI free. Premium unlocks unlimited AI (fair use) and
           clean downloads.
         </p>
       </section>
@@ -238,9 +237,9 @@ export default async function PricingPage() {
         </ProPlanPicker>
         <p className="mt-8 text-center text-slate">
           {checkout === "closed"
-            ? "Pro opens soon. Until then, everything in the free plan is yours to use."
+            ? "Premium opens soon. Until then, everything in the free plan is yours to use."
             : checkout === "unavailable"
-            ? "Pro can be bought from India for now. Everything in the free plan is yours to use."
+            ? "Premium can be bought from India for now. Everything in the free plan is yours to use."
             : "Secure payments by Razorpay. GST invoice on your dashboard after paying."}
           {prices.taxNote ? ` ${prices.taxNote}` : ""}
         </p>
@@ -269,7 +268,7 @@ export default async function PricingPage() {
                 <tr className="border-b border-rule">
                   <th className="py-4 px-4 sm:px-6 w-1/2 font-extrabold">Feature</th>
                   <th className="py-4 px-3 text-center font-extrabold">Free</th>
-                  <th className="py-4 px-3 text-center font-extrabold bg-gold-soft">Pro</th>
+                  <th className="py-4 px-3 text-center font-extrabold bg-gold-soft">Premium</th>
                 </tr>
               </thead>
               <tbody>

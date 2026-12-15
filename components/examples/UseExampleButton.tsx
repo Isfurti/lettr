@@ -38,7 +38,7 @@ export function UseExampleButton({ data, template, label = "Use this example" }:
     let res: Response;
     try {
       res = await create(template);
-      // Free plans can't save Pro templates: fall back to Classic rather than blocking.
+      // Free plans can't save Premium templates: fall back to Classic rather than blocking.
       if (res.status === 402 && template !== "classic") res = await create("classic");
     } catch {
       setBusy(false);
@@ -47,7 +47,7 @@ export function UseExampleButton({ data, template, label = "Use this example" }:
     }
     setBusy(false);
     if (res.status === 402) {
-      setError("Your free plan already has a resume. Upgrade to Pro for more, or edit your existing one.");
+      setError("Your free plan already has a resume. Upgrade to Premium for more, or edit your existing one.");
       return;
     }
     if (!res.ok) {
@@ -83,7 +83,7 @@ export function UseExampleButton({ data, template, label = "Use this example" }:
         <p className="text-sm font-bold text-red-700">
           {error}{" "}
           <Link href="/pricing" className="underline">
-            See Pro
+            See Premium
           </Link>
         </p>
       )}

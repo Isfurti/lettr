@@ -120,11 +120,11 @@ const SECTIONS: LegalSection[] = [
         <p>
           The Free plan includes {PLAN_LIMITS.free.maxResumes} resume, the Classic and Modern templates, the ATS score and a
           one-time free try of the AI features ({PLAN_LIMITS.free.maxAiWritingAssists} AI rewrites, 1 cover letter, 1 ATS
-          analyst review and 1 practice interview). PDF downloads are unlimited and free of any Lettr branding. Pro unlocks the
+          analyst review and 1 practice interview). PDF downloads are unlimited and free of any Lettr branding. Premium unlocks the
           rest.{" "}
           {RENEWING
-            ? "Pro is sold as plans that renew automatically every month, every 3 months or every year"
-            : "Pro is sold as one-time passes for 1, 3 or 12 months"}
+            ? "Premium is sold as plans that renew automatically every month, every 3 months or every year"
+            : "Premium is sold as one-time passes for 1 or 3 months"}
           , with prices shown on our <Link href="/pricing">pricing page</Link>.
         </p>
         <p>
@@ -137,15 +137,15 @@ const SECTIONS: LegalSection[] = [
             Prices are set for your country. Prices in Indian rupees include GST. Your plan renews automatically: you&apos;re
             charged the price shown at checkout at the start of each period (every month, every 3 months or every year)
             until you cancel, and we email you 3 days before each renewal. You can cancel any time from your dashboard;
-            you won&apos;t be charged again and Pro runs until the end of the time you&apos;ve paid for. If a renewal
-            can&apos;t be charged, Razorpay retries it over the next few days, and Pro ends if it still fails. One-time
-            passes bought earlier run until their end date as before. Pro is switched on straight after payment.
+            you won&apos;t be charged again and Premium runs until the end of the time you&apos;ve paid for. If a renewal
+            can&apos;t be charged, Razorpay retries it over the next few days, and Premium ends if it still fails. One-time
+            passes bought earlier run until their end date as before. Premium is switched on straight after payment.
           </p>
         ) : (
           <p>
             Prices are set for your country. Prices in Indian rupees include GST. Each pass is a single payment and does not
-            renew automatically: Pro ends at the end of the time you paid for, and we email you a few days before. If you
-            buy another pass while Pro is still running, the new time is added after your current end date. Pro is switched
+            renew automatically: Premium ends at the end of the time you paid for, and we email you a few days before. If you
+            buy another pass while Premium is still running, the new time is added after your current end date. Premium is switched
             on straight after payment.
           </p>
         )}
@@ -171,7 +171,7 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>
           Passes don&apos;t renew, so there is nothing to cancel and you won&apos;t be charged again unless you buy another
-          pass. You keep Pro until the end of the time you paid for.
+          pass. You keep Premium until the end of the time you paid for.
         </p>
         <p>
           Payments are not refundable for time already started, except where the law requires it or where we made a
@@ -187,7 +187,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          &quot;Unlimited&quot; Pro features are for one person&apos;s normal job search. AI features have daily fair-use
+          &quot;Unlimited&quot; Premium features are for one person&apos;s normal job search. AI features have daily fair-use
           limits on every plan, and some also have a monthly limit (for example, AI Resume Agent messages). Daily limits
           reset at midnight India time and are shown in the app when you reach them. Please don&apos;t:
         </p>

@@ -7,14 +7,14 @@ import type { PricingTier } from "./pricing-region";
  *
  * 1. Prompt caching on the AI Resume Agent (lib/ai-agent.ts uses
  *    withCacheBreakpoint below).
- * 2. Model by plan: free-plan cover letters use Haiku, Pro uses Sonnet.
+ * 2. Model by plan: free-plan cover letters use Haiku, Premium uses Sonnet.
  * 3. Reuse: the same resume + job post returns the saved answer (aiCacheKey).
  * 4. Monthly fair-use cap on AI Agent messages, lower in cheaper regions.
  * 5. Review analysis runs through the batch API (lib/review-batch.ts).
  */
 
 export const MODELS = {
-  /** Best writing and tool use. Pro cover letters and the AI Agent. */
+  /** Best writing and tool use. Premium cover letters and the AI Agent. */
   sonnet: "claude-sonnet-4-6",
   /** Fast and about 3x cheaper. Everything else. */
   haiku: "claude-haiku-4-5-20251001",
@@ -27,7 +27,7 @@ export function coverLetterModel(plan: "free" | "pro"): ModelId {
 }
 
 /**
- * AI Agent messages a Pro user can send per calendar month (India time).
+ * AI Agent messages a Premium user can send per calendar month (India time).
  * Lower where prices are lower, so a heavy user can't cost more than they pay.
  * Change these numbers freely; nothing else depends on them.
  */

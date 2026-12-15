@@ -16,7 +16,7 @@ const MAX_VERSIONS_PER_RESUME = 20;
 const Schema = z.object({ name: z.string().min(1).max(60), data: z.unknown() });
 
 /**
- * Saves a tailored version of a resume as its own row. Pro only. The original
+ * Saves a tailored version of a resume as its own row. Premium only. The original
  * row is only read: the version is a copy that carries the accepted changes.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -40,7 +40,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const user = await getUserById(userId);
   const ctx = await usageContext(user ?? { id: userId, email: session.user.email });
   if (ctx.tier !== "pro") {
-    return NextResponse.json({ error: "Saving a tailored version is a Pro feature.", upgradeRequired: true }, { status: 402 });
+    return NextResponse.json({ error: "Saving a tailored version is a Premium feature.", upgradeRequired: true }, { status: 402 });
   }
 
   const rate = await checkAndRecordRateLimit(userId, "resume-version", 20, 10);

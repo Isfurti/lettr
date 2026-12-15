@@ -73,8 +73,8 @@ export default async function AdminUsersPage({
           <span className="text-ink-soft">Show:</span>
           {[
             { key: undefined, label: "All" },
-            { key: "paid", label: "Paying Pro" },
-            { key: "comp", label: "Comped Pro" },
+            { key: "paid", label: "Paying Premium" },
+            { key: "comp", label: "Comped Premium" },
             { key: "free", label: "Free" },
           ].map((f) => (
             <Link

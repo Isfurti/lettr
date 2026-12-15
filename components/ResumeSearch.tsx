@@ -45,7 +45,7 @@ export function ResumeSearch({
       });
       const body = await res.json().catch(() => ({}));
       if (res.status === 402) {
-        setError(body.error ?? "Your plan's resume limit is reached. Upgrade to Pro for unlimited resumes.");
+        setError(body.error ?? "Your plan's resume limit is reached. Upgrade to Premium for unlimited resumes.");
         return;
       }
       if (!res.ok || !body.id) {
@@ -78,8 +78,8 @@ export function ResumeSearch({
       {error && (
         <p className="mb-4 text-sm bg-red-50 text-red-700 rounded-xl px-4 py-3">
           {error}{" "}
-          {error.includes("Pro") && (
-            <Link href="/pricing" className="underline font-bold">See Pro →</Link>
+          {error.includes("Premium") && (
+            <Link href="/pricing" className="underline font-bold">See Premium →</Link>
           )}
         </p>
       )}

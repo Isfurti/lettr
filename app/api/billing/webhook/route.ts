@@ -9,7 +9,7 @@ import { getPaymentRecord, getProSubscription, setSubscriptionStatus } from "@/l
  * "order.paid", "payment.captured" and, for auto-renew, "subscription.charged",
  * "subscription.activated", "subscription.halted", "subscription.cancelled"
  * and "subscription.completed"). Backs up the checkout: if the buyer closed
- * the tab before the checkout confirmed, Pro still switches on. Renewals only
+ * the tab before the checkout confirmed, Premium still switches on. Renewals only
  * ever arrive here.
  */
 export async function POST(req: Request) {
@@ -84,7 +84,7 @@ async function handleSubscriptionEvent(event: {
         });
       }
     } else if (event.event && STATUS_FOR_EVENT[event.event]) {
-      // Halted or cancelled just stops future charges: Pro runs out on its own
+      // Halted or cancelled just stops future charges: Premium runs out on its own
       // at the end of the paid period (plus grace) through the daily job.
       const end = sub.current_end ? new Date(sub.current_end * 1000) : null;
       await setSubscriptionStatus(sub.id, STATUS_FOR_EVENT[event.event], end);

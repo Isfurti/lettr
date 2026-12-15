@@ -24,7 +24,7 @@ type Proposal = {
 /**
  * Tailor to a job post. Shows a proposal and lets the person pick, change by
  * change. Nothing here touches the open resume: the picks are applied to a
- * copy and saved as a NEW version (Pro), so autosave can never write them
+ * copy and saved as a NEW version (Premium), so autosave can never write them
  * into the original.
  */
 export function TailorPanel({
@@ -152,7 +152,7 @@ export function TailorPanel({
         </button>
         {left !== null && (
           <span className="text-sm text-slate">
-            {allowance?.limit === 0 ? "Pro feature" : left === 0 ? "No tries left" : `${left} ${period === "month" ? "left this month" : "free try left"}`}
+            {allowance?.limit === 0 ? "Premium feature" : left === 0 ? "No tries left" : `${left} ${period === "month" ? "left this month" : "free try left"}`}
           </span>
         )}
         {tooShort && jobPost.length > 0 && <span className="text-sm text-slate">Paste a longer job post.</span>}
@@ -160,7 +160,7 @@ export function TailorPanel({
 
       {error && (
         <p role="alert" className="text-sm text-red-700">
-          {error.text} {error.upgrade && <Link href="/pricing" className="underline text-brand-blue">See Pro</Link>}
+          {error.text} {error.upgrade && <Link href="/pricing" className="underline text-brand-blue">See Premium</Link>}
         </p>
       )}
 
@@ -239,7 +239,7 @@ export function TailorPanel({
               </button>
             ) : (
               <p className="text-sm text-ink">
-                Saving a tailored version is a Pro feature. <Link href="/pricing" className="underline text-brand-blue font-bold">See Pro</Link>
+                Saving a tailored version is a Premium feature. <Link href="/pricing" className="underline text-brand-blue font-bold">See Premium</Link>
               </p>
             )}
             <p className="text-xs text-slate">Your original resume stays as it is.</p>

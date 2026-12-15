@@ -1,36 +1,47 @@
 import { getTierForCountry, MID_TIER_COUNTRIES, VALUE_TIER_COUNTRIES, type PricingTier } from "./pricing-region";
 
 /**
- * Pro plan prices shown on the pricing page, per price region.
+ * Premium plan prices shown on the pricing page, per price region.
  *
  * Display only for now: checkout is wired up just before launch, and until
  * then the plan buttons say "Opens at launch" so nobody is charged a price
  * that doesn't match this page. India prices include GST.
  */
+/** Every plan that can be stored on a payment or subscription, including the yearly plan that is no longer sold. */
 export type PlanId = "monthly" | "quarter" | "yearly";
+/** The plans on sale: a monthly plan and a 3-month plan. There is no yearly plan. */
+export type SellablePlanId = "monthly" | "quarter";
+export const SELLABLE_PLANS: readonly SellablePlanId[] = ["monthly", "quarter"];
 
 export type RegionPrices = {
   region: string;
   /** ISO currency code, so amounts in different currencies are never added together. */
   currency: "INR" | "USD" | "GBP" | "EUR" | "AUD";
-  /** Formats a whole-number amount in the region's currency, e.g. 399 → "₹399". */
+  /** Formats an amount in the region's currency: "₹1,460", "$25.60" (two places when there are cents). */
   format: (amount: number) => string;
   monthly: number;
   quarter: number;
-  yearly: number;
   taxNote?: string;
 };
 
-const fmt = (symbol: string, locale = "en-US") => (n: number) => `${symbol}${n.toLocaleString(locale)}`;
+/** Rounds to whole cents, so sums like 25.6 * 3 don't show 76.80000000000001. */
+export const toCents = (n: number) => Math.round(n * 100) / 100;
+
+/** Rupees are always whole; other currencies show two places only when there are cents. */
+const fmt = (symbol: string, locale = "en-US", whole = false) => (n: number) => {
+  const v = toCents(n);
+  const places = whole ? 0 : Number.isInteger(v) ? 0 : 2;
+  return `${symbol}${v.toLocaleString(locale, { minimumFractionDigits: places, maximumFractionDigits: places })}`;
+};
 
 export const REGION_PRICES: Record<string, RegionPrices> = {
-  IN: { region: "India", currency: "INR", format: fmt("₹", "en-IN"), monthly: 399, quarter: 999, yearly: 3299, taxNote: "Prices include GST." },
-  US: { region: "Standard", currency: "USD", format: fmt("$"), monthly: 19, quarter: 39, yearly: 119 },
-  GB: { region: "United Kingdom", currency: "GBP", format: fmt("£"), monthly: 15, quarter: 31, yearly: 95 },
-  EU: { region: "Europe", currency: "EUR", format: fmt("€"), monthly: 17, quarter: 35, yearly: 109 },
-  AU: { region: "Australia", currency: "AUD", format: fmt("A$"), monthly: 28, quarter: 57, yearly: 175 },
-  MID: { region: "Regional", currency: "USD", format: fmt("$"), monthly: 9, quarter: 19, yearly: 59 },
-  VALUE: { region: "Regional", currency: "USD", format: fmt("$"), monthly: 5, quarter: 10, yearly: 30 },
+  IN: { region: "India", currency: "INR", format: fmt("₹", "en-IN", true), monthly: 1460, quarter: 3490, taxNote: "Prices include GST." },
+  US: { region: "Standard", currency: "USD", format: fmt("$"), monthly: 25.6, quarter: 64.9 },
+  GB: { region: "United Kingdom", currency: "GBP", format: fmt("£"), monthly: 20.2, quarter: 51.6 },
+  EU: { region: "Europe", currency: "EUR", format: fmt("€"), monthly: 22.9, quarter: 58.2 },
+  AU: { region: "Australia", currency: "AUD", format: fmt("A$"), monthly: 37.7, quarter: 94.9 },
+  MID: { region: "Regional", currency: "USD", format: fmt("$"), monthly: 12.1, quarter: 31.6 },
+  VALUE: { region: "Regional", currency: "USD", format: fmt("$"), monthly: 6.7, quarter: 16.6 },
 };
 
 export const EURO_COUNTRIES = new Set([
@@ -67,22 +78,21 @@ export function pricesForViewer(
 }
 
 /** Percentage saved versus paying monthly for the same number of months, rounded down. */
-export function savingsPercent(prices: RegionPrices, plan: PlanId): number {
-  const months = plan === "quarter" ? 3 : plan === "yearly" ? 12 : 1;
-  const total = plan === "quarter" ? prices.quarter : plan === "yearly" ? prices.yearly : prices.monthly;
-  return Math.max(0, Math.floor((1 - total / (prices.monthly * months)) * 100));
+export function savingsPercent(prices: RegionPrices, plan: SellablePlanId): number {
+  const months = plan === "quarter" ? 3 : 1;
+  const total = Math.round((plan === "quarter" ? prices.quarter : prices.monthly) * 100);
+  const full = Math.round(prices.monthly * 100) * months;
+  return Math.max(0, Math.floor((1 - total / full) * 100));
 }
 
-/** What one month works out to on a longer plan, rounded to a whole number. */
-export function perMonth(prices: RegionPrices, plan: PlanId): number {
-  if (plan === "quarter") return Math.round(prices.quarter / 3);
-  if (plan === "yearly") return Math.round(prices.yearly / 12);
-  return prices.monthly;
+/** What one month works out to on a plan, to whole cents (rupees are shown whole by the formatter). */
+export function perMonth(prices: RegionPrices, plan: SellablePlanId): number {
+  return plan === "quarter" ? toCents(prices.quarter / 3) : prices.monthly;
 }
 
 /**
- * The Pro price a saved user sees on the pricing page (monthly plan), e.g.
- * "₹399/mo". The admin pages use this so they always match what people are shown.
+ * The Premium price a saved user sees on the pricing page (monthly plan), e.g.
+ * "₹1,460/mo". The admin pages use this so they always match what people are shown.
  */
 export function monthlyPriceForUser(user: { country_code: string | null; pricing_tier: string | null }): {
   prices: RegionPrices;
@@ -93,7 +103,7 @@ export function monthlyPriceForUser(user: { country_code: string | null; pricing
 }
 
 /**
- * Adds up monthly list prices per currency ("₹798 + $19"). A rough guide
+ * Adds up monthly list prices per currency ("₹2,920 + $25.60"). A rough guide
  * only: it doesn't know who's on a 3-month or yearly plan.
  */
 export function monthlyRevenueLabel(users: { country_code: string | null; pricing_tier: string | null }[]): string {

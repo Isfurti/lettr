@@ -5,7 +5,7 @@ import { sendAutoRenewStartedEmail, sendProConfirmationEmail, sendRenewalReceipt
 import { autoRenewProUntil, formatProDate, isPlanId, PRO_PASSES, passDescription, RENEWAL_PERIOD, renewingDescription } from "./pro-pass";
 
 /**
- * Records a successful Pro pass payment: adds the months of Pro, makes the
+ * Records a successful Premium pass payment: adds the months of Premium, makes the
  * GST invoice and emails a confirmation. Called by the checkout (right after
  * paying) and by the Razorpay webhook (in case the browser closed first).
  * Whichever arrives second finds the order already paid and does nothing.
@@ -45,7 +45,7 @@ export async function fulfilProPayment(orderId: string, paymentId: string): Prom
 
 /**
  * Records one charge on a renewing plan (the first one or a renewal): moves
- * Pro's end date, makes the invoice and emails the buyer. Called by the
+ * Premium's end date, makes the invoice and emails the buyer. Called by the
  * checkout and by the Razorpay webhook; whichever arrives second does nothing.
  */
 export async function fulfilSubscriptionCharge(p: {

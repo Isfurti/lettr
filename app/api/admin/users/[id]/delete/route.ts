@@ -11,7 +11,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   if (!target) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
   // Never let the admin delete their own account from here (they'd lock
-  // themselves out). Pro passes don't renew, so nobody is charged afterwards.
+  // themselves out). Premium passes don't renew, so nobody is charged afterwards.
   if (target.id === admin.id || isAdminEmail(target.email)) {
     return NextResponse.json({ error: "You can't delete your own admin account." }, { status: 400 });
   }

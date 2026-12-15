@@ -246,7 +246,7 @@ export function AtsPanel({
                     <strong>{report.keywords.missingKeywords.length - keywordsShown} more missing keywords</strong> are hidden on the
                     free plan.{" "}
                     <Link href={guest ? "/signup?continue=builder" : "/pricing"} className="font-bold text-brand-blue underline">
-                      {guest ? "Create a free account" : "See them all with Pro"}
+                      {guest ? "Create a free account" : "See them all with Premium"}
                     </Link>
                   </p>
                 )}
@@ -293,7 +293,7 @@ export function AtsPanel({
             )}
             {error.upgrade && (
               <Link href="/pricing" className="font-bold underline">
-                See Pro
+                See Premium
               </Link>
             )}
           </p>

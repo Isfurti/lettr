@@ -71,7 +71,7 @@ export default async function TemplatesPage({
           <p className="mt-5 text-lg text-slate leading-relaxed">
             {TEMPLATES.length} layouts, all built on the same structure hiring software can read.{" "}
             <strong className="text-ink">Classic and Modern are free</strong>; the other {TEMPLATES.length - freeCount} come
-            with Pro. Try any of them with your own details before you decide.
+            with Premium. Try any of them with your own details before you decide.
           </p>
         </div>
 

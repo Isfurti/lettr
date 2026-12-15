@@ -140,7 +140,7 @@ export function TemplatesGrid({
                   t.free ? "bg-gold text-ink" : "bg-ink text-gold"
                 }`}
               >
-                {t.free ? "Free" : "Pro"}
+                {t.free ? "Free" : "Premium"}
               </span>
               <div className="aspect-[1/1.25] rounded-md overflow-hidden">
                 <TemplateThumbnail id={t.id} data={sample.data} renderWidth={560} />

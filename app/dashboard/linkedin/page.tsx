@@ -36,9 +36,9 @@ export default async function LinkedInPage() {
         <p className="text-lg text-slate mt-1 mb-7">Get a better headline, About and experience. Lettr cannot read or change your LinkedIn page: you paste your text, and copy the result back yourself.</p>
         {ctx.tier !== "pro" ? (
           <div className="bg-white border-2 border-rule rounded-[28px] p-6 sm:p-8 max-w-xl">
-            <p className="font-extrabold text-xl">The LinkedIn profile tools are a Pro feature</p>
+            <p className="font-extrabold text-xl">The LinkedIn profile tools are a Premium feature</p>
             <p className="mt-2 text-slate">Get a profile score, stronger headlines, an About rewrite and better experience lines, using only what you wrote. Lettr never reads or changes your LinkedIn page.</p>
-            <Link href="/pricing" className="btn-press mt-5 inline-flex items-center min-h-12 px-7 rounded-full bg-gold text-ink font-extrabold shadow-[0_5px_0_var(--gold-deep)]">See Pro</Link>
+            <Link href="/pricing" className="btn-press mt-5 inline-flex items-center min-h-12 px-7 rounded-full bg-gold text-ink font-extrabold shadow-[0_5px_0_var(--gold-deep)]">See Premium</Link>
           </div>
         ) : (
         <LinkedInOptimizer

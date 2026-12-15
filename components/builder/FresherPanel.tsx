@@ -239,7 +239,7 @@ export function FresherPanel({
                 </button>
                 {allowance && (
                   <span className="text-sm text-ink-soft">
-                    {allowance.limit === 0 ? "Pro feature" : left === null ? "Unlimited drafts" : `${left} ${period === "month" ? "left this month" : "free left"}`}
+                    {allowance.limit === 0 ? "Premium feature" : left === null ? "Unlimited drafts" : `${left} ${period === "month" ? "left this month" : "free left"}`}
                   </span>
                 )}
               </div>
@@ -251,7 +251,7 @@ export function FresherPanel({
               {error}{" "}
               {upgrade && (
                 <Link href="/pricing" className="underline text-brand-blue">
-                  See Pro
+                  See Premium
                 </Link>
               )}
             </p>

@@ -6,7 +6,7 @@ import { generateLetterDocx } from "@/lib/generate-letter-docx";
 import { isLetterTemplateId, letterFileName, letterRequest } from "@/lib/letter-templates";
 import type { ResumeData } from "@/lib/types";
 
-/** Cover letter or resignation letter as an editable Word file (Pro, like resume Word export). */
+/** Cover letter or resignation letter as an editable Word file (Premium, like resume Word export). */
 export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

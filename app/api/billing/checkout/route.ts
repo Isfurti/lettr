@@ -3,17 +3,17 @@ import { auth } from "@/lib/auth";
 import { createPaymentRecord, getActiveSubscriptionForUser, getUserById } from "@/lib/db";
 import { ensureUserRegion } from "@/lib/user-region";
 import { getRegionPrices } from "@/lib/plans";
-import { isPlanId, passAmountMinor, passDescription, PRO_PASSES } from "@/lib/pro-pass";
+import { isSellablePlan, passAmountMinor, passDescription, PRO_PASSES } from "@/lib/pro-pass";
 import { createOrder, currencyAllowed, razorpayConfigured, subscriptionsEnabled } from "@/lib/razorpay";
 
 /**
- * Starts buying a Pro pass: makes a Razorpay order for the price shown to
+ * Starts buying a Premium pass: makes a Razorpay order for the price shown to
  * this person on the pricing page and returns what Razorpay Checkout needs.
  * The price always comes from the server, never from the browser.
  */
 export async function POST(req: Request) {
   const session = await auth();
-  if (!session?.user) return NextResponse.json({ error: "Please sign in to buy Pro." }, { status: 401 });
+  if (!session?.user) return NextResponse.json({ error: "Please sign in to buy Premium." }, { status: 401 });
 
   // Once Subscriptions is on, every plan renews automatically (see /api/billing/subscribe).
   if (subscriptionsEnabled()) {
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => ({}));
   const plan: unknown = body?.plan;
-  if (!isPlanId(plan)) return NextResponse.json({ error: "Pick a plan." }, { status: 400 });
+  if (!isSellablePlan(plan)) return NextResponse.json({ error: "Pick a plan." }, { status: 400 });
 
   const userId = (session.user as { id: string }).id;
   const found = await getUserById(userId);
@@ -31,12 +31,12 @@ export async function POST(req: Request) {
   const user = await ensureUserRegion(found, req.headers);
 
   if (user.plan === "pro" && !user.pro_until) {
-    return NextResponse.json({ error: "You already have Pro from the Lettr team." }, { status: 400 });
+    return NextResponse.json({ error: "You already have Premium from the Lettr team." }, { status: 400 });
   }
   const sub = await getActiveSubscriptionForUser(user.id);
   if (sub && !sub.cancel_at_cycle_end) {
     return NextResponse.json(
-      { error: "You're on the auto-renewing plan, so Pro already continues each month. Cancel it from your dashboard first if you'd rather buy a pass." },
+      { error: "You're on the auto-renewing plan, so Premium already continues each month. Cancel it from your dashboard first if you'd rather buy a pass." },
       { status: 400 }
     );
   }
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
   const prices = getRegionPrices(user.country_code, user.pricing_tier);
   if (!currencyAllowed(prices.currency)) {
     return NextResponse.json(
-      { error: "Pro can only be bought from India for now. Payments from your country open soon." },
+      { error: "Premium can only be bought from India for now. Payments from your country open soon." },
       { status: 403 }
     );
   }

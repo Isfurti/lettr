@@ -125,7 +125,7 @@ export function GuestResumeEditor({ initialTemplate }: { initialTemplate: string
             className="hidden md:block min-h-11 text-sm font-bold border-2 border-rule rounded-full px-3 bg-white max-w-[9.5rem] focus:outline-none focus:border-brand-blue"
           >
             {TEMPLATES.map((t) => (
-              <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}{!isTemplateFree(t) ? " (Pro)" : ""}</option>
+              <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}{!isTemplateFree(t) ? " (Premium)" : ""}</option>
             ))}
           </select>
           <button
@@ -254,7 +254,7 @@ export function GuestResumeEditor({ initialTemplate }: { initialTemplate: string
             </div>
             {!isTemplateFree(template) && (
               <p className="text-sm text-slate text-center">
-                {template[0].toUpperCase() + template.slice(1)} is a Pro template. Preview it freely, download it with Pro.
+                {template[0].toUpperCase() + template.slice(1)} is a Premium template. Preview it freely, download it with Premium.
               </p>
             )}
             <p className="text-sm text-slate text-center">
@@ -284,7 +284,7 @@ export function GuestResumeEditor({ initialTemplate }: { initialTemplate: string
             <p className="text-slate mb-6">
               Create a free account to download your resume as a PDF — takes 10 seconds. Your work is already
               saved and comes with you.
-              {!isTemplateFree(template) && " (You're using a Pro template, so the download will use Classic unless you upgrade.)"}
+              {!isTemplateFree(template) && " (You're using a Premium template, so the download will use Classic unless you upgrade.)"}
             </p>
             <div className="space-y-2">
               <Link

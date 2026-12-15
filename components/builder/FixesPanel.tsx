@@ -190,14 +190,14 @@ export function FixesPanel({
                       </button>
                     )}
                     {!guest && allowance && (
-                      <span className="text-sm text-ink-soft">{allowance.limit === 0 ? "Pro feature" : left === null ? "Unlimited" : `${left} ${period === "month" ? "left this month" : "free left"}`}</span>
+                      <span className="text-sm text-ink-soft">{allowance.limit === 0 ? "Premium feature" : left === null ? "Unlimited" : `${left} ${period === "month" ? "left this month" : "free left"}`}</span>
                     )}
                     <button type="button" onClick={() => setSkipped((s) => [...s, f.id])} className={`${BTN} border-2 border-rule bg-white text-ink hover:border-ink`}>Skip</button>
                   </div>
                 )}
                 {error?.id === f.id && (
                   <p role="alert" className="text-sm font-bold text-red-600">
-                    {error.text} {error.upgrade && <Link href="/pricing" className="underline text-brand-blue">See Pro</Link>}
+                    {error.text} {error.upgrade && <Link href="/pricing" className="underline text-brand-blue">See Premium</Link>}
                   </p>
                 )}
                 {options[f.id]?.map((o) => {
