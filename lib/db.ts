@@ -1689,6 +1689,24 @@ export async function getActiveSubscriptionForUser(userId: string): Promise<ProS
   return res.rows[0];
 }
 
+/**
+ * Every plan of this person that account deletion has to deal with: plans that still charge (active and not set to
+ * stop) and checkouts started but not yet paid (created), which could still switch on later.
+ */
+export async function listSubscriptionsToStop(userId: string): Promise<{ charging: ProSubscriptionRow[]; unpaid: ProSubscriptionRow[] }> {
+  await ensureSchema();
+  const res = await pool.query<ProSubscriptionRow>(
+    `SELECT * FROM pro_subscriptions
+     WHERE user_id = $1 AND ((status = 'active' AND NOT cancel_at_cycle_end) OR status = 'created')
+     ORDER BY created_at DESC`,
+    [userId]
+  );
+  return {
+    charging: res.rows.filter((r) => r.status === "active"),
+    unpaid: res.rows.filter((r) => r.status === "created"),
+  };
+}
+
 export async function setSubscriptionStatus(id: string, status: string, currentEnd?: Date | null) {
   await ensureSchema();
   await pool.query(

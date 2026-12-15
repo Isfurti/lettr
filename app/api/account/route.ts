@@ -29,10 +29,21 @@ export async function DELETE(req: Request) {
   const user = await getUserById(userId);
   if (!user) return NextResponse.json({ error: "Account not found" }, { status: 404 });
 
-  const result = await deleteAccountAskingAboutSubscription(userId, answer);
+  let result;
+  try {
+    result = await deleteAccountAskingAboutSubscription(userId, answer);
+  } catch (err) {
+    // A plan may already be cancelled at Razorpay by now. It is marked cancelled here too, so trying again just deletes.
+    Sentry.captureException(err, { extra: { userId } });
+    return NextResponse.json({ error: "We couldn't delete your account just now. Please try again, or email support." }, { status: 500 });
+  }
   if (result.status === "choice_needed") {
     return NextResponse.json(
-      { error: "You have a Premium plan that renews automatically. Choose what happens to it.", needsChoice: true },
+      {
+        error: "You have a Premium plan that renews automatically. Choose what happens to it.",
+        needsChoice: true,
+        subscriptionIds: result.subscriptionIds,
+      },
       { status: 409 }
     );
   }

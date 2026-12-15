@@ -170,6 +170,15 @@ export async function cancelSubscriptionAtCycleEnd(id: string): Promise<Razorpay
   );
 }
 
+/** Stops the subscription now, with no refund. Used when the member's account is deleted, so nothing renews. */
+export async function cancelSubscriptionNow(id: string): Promise<RazorpaySubscription> {
+  return rzp<RazorpaySubscription>(
+    `/subscriptions/${encodeURIComponent(id)}/cancel`,
+    { method: "POST", body: { cancel_at_cycle_end: 0 } },
+    "cancel the subscription"
+  );
+}
+
 /** Checks the signature Razorpay Checkout hands back after the first subscription payment. */
 export function verifySubscriptionSignature(params: {
   subscriptionId: string;

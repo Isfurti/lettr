@@ -12,8 +12,15 @@ import pool, {
 import { deleteAccountAskingAboutSubscription } from "@/lib/account-deletion";
 
 // Razorpay is replaced: the real cancel needs live keys (checked on staging in Razorpay test mode).
-const razorpay = vi.hoisted(() => ({ cancel: vi.fn<(id: string) => Promise<unknown>>(async () => ({})) }));
-vi.mock("@/lib/razorpay", async (orig) => ({ ...(await orig<typeof import("@/lib/razorpay")>()), cancelSubscriptionAtCycleEnd: razorpay.cancel }));
+const razorpay = vi.hoisted(() => ({
+  cancel: vi.fn<(id: string) => Promise<unknown>>(async () => ({})),
+  fetch: vi.fn<(id: string) => Promise<{ status: string }>>(async () => ({ status: "active" })),
+}));
+vi.mock("@/lib/razorpay", async (orig) => ({
+  ...(await orig<typeof import("@/lib/razorpay")>()),
+  cancelSubscriptionNow: razorpay.cancel,
+  fetchSubscription: razorpay.fetch,
+}));
 
 let signedIn: string | null = null;
 vi.mock("@/lib/auth", () => ({ auth: async () => (signedIn ? { user: { id: signedIn, email: "x@example.com" } } : null) }));
@@ -39,6 +46,8 @@ async function member(opts: { status?: string; cancelling?: boolean; subscribed?
 beforeEach(() => {
   razorpay.cancel.mockReset();
   razorpay.cancel.mockResolvedValue({});
+  razorpay.fetch.mockReset();
+  razorpay.fetch.mockResolvedValue({ status: "active" });
   signedIn = null;
 });
 
@@ -53,7 +62,7 @@ describe("deleting an account with a Premium plan that still renews", () => {
   it("asks first, and deletes nothing until the member answers", async () => {
     const { id } = await member();
     const r = await deleteAccountAskingAboutSubscription(id, undefined);
-    expect(r).toEqual({ status: "choice_needed" });
+    expect(r.status).toBe("choice_needed");
     expect(await userExists(id)).toBe(true);
     expect(razorpay.cancel).not.toHaveBeenCalled();
   });
@@ -64,9 +73,54 @@ describe("deleting an account with a Premium plan that still renews", () => {
     expect(r).toEqual({ status: "deleted", subscription: "ended" });
     expect(razorpay.cancel).toHaveBeenCalledExactlyOnceWith(subId);
     expect(await userExists(id)).toBe(false);
+    expect((await getProSubscription(subId!))?.status).toBe("cancelled");
   });
 
-  it("yes, but Razorpay refuses: the account stays, so no charge is left running for a deleted account", async () => {
+  it("yes, but Razorpay already stopped that plan: carries on and deletes", async () => {
+    const { id } = await member();
+    razorpay.cancel.mockRejectedValueOnce(new Error("already cancelled"));
+    razorpay.fetch.mockResolvedValueOnce({ status: "cancelled" });
+    expect(await deleteAccountAskingAboutSubscription(id, true)).toEqual({ status: "deleted", subscription: "ended" });
+    expect(await userExists(id)).toBe(false);
+  });
+
+  it("yes, but Razorpay refuses and the plan is still running (or can't be checked): the account stays", async () => {
+    const a = await member();
+    razorpay.cancel.mockRejectedValueOnce(new Error("down"));
+    razorpay.fetch.mockResolvedValueOnce({ status: "active" });
+    expect((await deleteAccountAskingAboutSubscription(a.id, true)).status).toBe("cancel_failed");
+    expect(await userExists(a.id)).toBe(true);
+    expect((await getProSubscription(a.subId!))?.status).toBe("active");
+
+    const b = await member();
+    razorpay.cancel.mockRejectedValueOnce(new Error("down"));
+    razorpay.fetch.mockRejectedValueOnce(new Error("down too"));
+    expect((await deleteAccountAskingAboutSubscription(b.id, true)).status).toBe("cancel_failed");
+    expect(await userExists(b.id)).toBe(true);
+  });
+
+  it("two plans that still charge: asks once naming both, and yes cancels both", async () => {
+    const { id, subId } = await member();
+    const second = `sub_${randomUUID()}`;
+    made.subs.push(second);
+    await createProSubscription({ id: second, userId: id, plan: "quarter", razorpayPlanId: "plan_y", amount: 349000, currency: "INR" });
+    await setSubscriptionStatus(second, "active");
+    const ask = await deleteAccountAskingAboutSubscription(id, undefined);
+    expect(ask.status === "choice_needed" && ask.subscriptionIds.sort()).toEqual([subId, second].sort());
+    expect(await deleteAccountAskingAboutSubscription(id, true)).toEqual({ status: "deleted", subscription: "ended" });
+    expect(razorpay.cancel).toHaveBeenCalledTimes(2);
+  });
+
+  it("a checkout started but never paid is cancelled too, even on no, and a failure there never blocks deletion", async () => {
+    const { id, subId } = await member({ status: "created" });
+    razorpay.cancel.mockRejectedValueOnce(new Error("can't cancel an unpaid plan"));
+    expect(await deleteAccountAskingAboutSubscription(id, undefined)).toEqual({ status: "deleted", subscription: "none" });
+    expect(razorpay.cancel).toHaveBeenCalledExactlyOnceWith(subId);
+    expect(await userExists(id)).toBe(false);
+    expect((await getProSubscription(subId!))?.status).toBe("cancelled");
+  });
+
+  it("yes, but Razorpay refuses (old check): the account stays, so no charge is left running for a deleted account", async () => {
     const { id } = await member();
     razorpay.cancel.mockRejectedValueOnce(new Error("Razorpay couldn't cancel the subscription: down"));
     const r = await deleteAccountAskingAboutSubscription(id, true);
@@ -116,7 +170,7 @@ describe("deleting an account that has nothing left to charge", () => {
     expect(razorpay.cancel).not.toHaveBeenCalled();
   });
 
-  it.each(["halted", "cancelled", "completed", "created"])("a %s plan: deletes without asking", async (status) => {
+  it.each(["halted", "cancelled", "completed"])("a %s plan: deletes without asking", async (status) => {
     const { id } = await member({ status });
     expect(await deleteAccountAskingAboutSubscription(id, undefined)).toEqual({ status: "deleted", subscription: "none" });
     expect(razorpay.cancel).not.toHaveBeenCalled();
@@ -142,7 +196,9 @@ describe("DELETE /api/account", () => {
     signedIn = id;
     const res = await call({ confirm: "DELETE" });
     expect(res.status).toBe(409);
-    expect((await res.json()).needsChoice).toBe(true);
+    const body = await res.json();
+    expect(body.needsChoice).toBe(true);
+    expect(body.subscriptionIds).toHaveLength(1);
     expect(await userExists(id)).toBe(true);
   });
 
@@ -159,6 +215,7 @@ describe("DELETE /api/account", () => {
     signedIn = a.id;
     const yes = await call({ confirm: "DELETE", endSubscription: true });
     expect(yes.status).toBe(200);
+    expect(await userExists(a.id)).toBe(false);
     expect((await yes.json()).subscription).toBe("ended");
     expect(razorpay.cancel).toHaveBeenCalledExactlyOnceWith(a.subId);
 
