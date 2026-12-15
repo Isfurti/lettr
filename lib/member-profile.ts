@@ -11,7 +11,7 @@ import type { ResumeData } from "./types";
  */
 
 export { REPORT_REASONS, REPORT_REASON_LABELS, type ReportReason } from "./report-reasons";
-import { REPORT_REASONS, type ReportReason } from "./report-reasons";
+import { type ReportReason } from "./report-reasons";
 export { HEADLINE_MAX } from "./profile-limits";
 import { HEADLINE_MAX } from "./profile-limits";
 export const REPORT_DETAILS_MAX = 1000;
