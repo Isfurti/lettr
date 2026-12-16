@@ -99,6 +99,20 @@ describe("deleting an account with a Premium plan that still renews", () => {
     expect(await userExists(b.id)).toBe(true);
   });
 
+  it("a plan whose renewal failed (pending, Razorpay is retrying) still counts as charging: asks, and yes cancels it", async () => {
+    const { id, subId } = await member({ status: "pending" });
+    const ask = await deleteAccountAskingAboutSubscription(id, undefined);
+    expect(ask.status === "choice_needed" && ask.subscriptionIds).toEqual([subId]);
+    expect(await deleteAccountAskingAboutSubscription(id, true)).toEqual({ status: "deleted", subscription: "ended" });
+    expect(razorpay.cancel).toHaveBeenCalledExactlyOnceWith(subId);
+  });
+
+  it("a halted plan has stopped charging: deletes without asking", async () => {
+    const { id } = await member({ status: "halted" });
+    expect(await deleteAccountAskingAboutSubscription(id, undefined)).toEqual({ status: "deleted", subscription: "none" });
+    expect(razorpay.cancel).not.toHaveBeenCalled();
+  });
+
   it("two plans that still charge: asks once naming both, and yes cancels both", async () => {
     const { id, subId } = await member();
     const second = `sub_${randomUUID()}`;

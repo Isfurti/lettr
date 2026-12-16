@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import { createHmac } from "node:crypto";
 import { REGION_PRICES } from "@/lib/plans";
 import {
-  AUTO_RENEW_GRACE_DAYS,
   autoRenewProUntil,
   razorpayPeriod,
   RENEWAL_PERIOD,
@@ -39,11 +38,11 @@ describe("renewing Pro plans", () => {
     expect(subscriptionsEnabled({ RAZORPAY_SUBSCRIPTIONS: "off" })).toBe(false);
   });
 
-  it("keep Pro a few days past the paid period so retries don't switch it off", () => {
-    const end = Date.UTC(2027, 0, 15) / 1000;
-    expect(autoRenewProUntil(end).getTime()).toBe(end * 1000 + AUTO_RENEW_GRACE_DAYS * 86_400_000);
+  it("end Premium on the last day of the paid period in India time, with no grace days", () => {
+    const end = Date.UTC(2027, 0, 15, 5, 0) / 1000; // 15 Jan, 10:30 in India
+    expect(autoRenewProUntil(end).toISOString()).toBe("2027-01-15T18:29:59.999Z"); // 23:59:59.999 in India
     const now = new Date(Date.UTC(2027, 0, 10));
-    expect(autoRenewProUntil(null, 3, now).getUTCMonth()).toBe(3); // about 3 months later, plus grace
+    expect(autoRenewProUntil(null, 3, now).getUTCMonth()).toBe(3); // about 3 months later
   });
 
   it("check the checkout signature", () => {

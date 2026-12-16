@@ -488,6 +488,29 @@ CREATE TABLE IF NOT EXISTS member_profile_reports (
 CREATE INDEX IF NOT EXISTS idx_member_profile_reports_status ON member_profile_reports (status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_member_profile_reports_profile ON member_profile_reports (profile_user_id);`,
   },
+  {
+    // Billing: failed renewals, events that arrive out of order, and refunds (task 21). Nothing here has left the dev machine.
+    id: "0009_billing",
+    sql: `
+-- When the newest status event (activated, pending, halted, cancelled, charged...) was sent by Razorpay. A status event
+-- older than this is ignored, so a late "halted" cannot undo a retry that worked.
+ALTER TABLE pro_subscriptions ADD COLUMN IF NOT EXISTS last_event_at TIMESTAMPTZ;
+
+-- Where a refund that Razorpay reports is recorded. Refunds themselves are made by hand in the Razorpay dashboard.
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS refunded_at TIMESTAMPTZ;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS refund_id TEXT;
+
+-- One row per payment event the handler has acted on. The row is written first and the work (an email, a refund
+-- record) happens only if the insert succeeded, so a repeated delivery never does it twice.
+-- event_id names the thing acted on, e.g. "renewal-failed:<payment id>" or "refund:<refund id>".
+CREATE TABLE IF NOT EXISTS billing_events (
+  event_id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  payment_id TEXT,
+  received_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_billing_events_payment ON billing_events (payment_id);`,
+  },
 ];
 
 export function checksum(sql: string): string {

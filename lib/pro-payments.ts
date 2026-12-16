@@ -57,6 +57,8 @@ export async function fulfilSubscriptionCharge(p: {
   currentEnd: number | null;
   /** The plan, if the caller knows it; used only for the fallback end date. */
   plan?: string;
+  /** The time Razorpay put on the event; the checkout passes nothing, meaning now. */
+  eventAt?: Date | null;
 }): Promise<boolean> {
   const plan = isPlanId(p.plan) ? p.plan : "monthly";
   const months = PRO_PASSES[plan].months;
@@ -68,6 +70,7 @@ export async function fulfilSubscriptionCharge(p: {
     currency: p.currency,
     currentEnd,
     proUntil: autoRenewProUntil(p.currentEnd, months),
+    eventAt: p.eventAt,
   });
   if (!result) return false;
   const { user, first, sub } = result;

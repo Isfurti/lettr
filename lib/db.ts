@@ -493,7 +493,7 @@ export async function listProEndingSoon(days: number): Promise<UserRow[]> {
        -- Auto-renewing Premium gets a "renews soon" email instead.
        AND NOT EXISTS (
          SELECT 1 FROM pro_subscriptions s
-         WHERE s.user_id = users.id AND s.status = 'active' AND NOT s.cancel_at_cycle_end
+         WHERE s.user_id = users.id AND s.status IN ('active', 'pending') AND NOT s.cancel_at_cycle_end
        )`,
     [days]
   );
@@ -1632,11 +1632,13 @@ export type ProSubscriptionRow = {
   razorpay_plan_id: string;
   amount: number;
   currency: string;
-  /** created → active → cancelled / halted / completed */
+  /** created → active → pending (a renewal failed, Razorpay is retrying) → active again, or halted; also cancelled / completed */
   status: string;
   cancel_at_cycle_end: boolean;
   current_end: string | Date | null;
   reminder_sent_for: string | Date | null;
+  /** When Razorpay sent the newest status event we applied; an older status event is ignored. */
+  last_event_at: string | Date | null;
   created_at: string;
   updated_at: string;
 };
@@ -1679,30 +1681,35 @@ export async function getProSubscription(id: string): Promise<ProSubscriptionRow
   return res.rows[0];
 }
 
-/** The person's running auto-renew subscription (active, including one set to stop at the end of the month). */
+/**
+ * The person's running auto-renew subscription: active (including one set to stop at the end of the month) or
+ * pending, which is a renewal that failed and is being retried. A pending plan can still charge, so it can be cancelled
+ * and it blocks starting a second one. A halted plan has stopped charging and does not count.
+ */
 export async function getActiveSubscriptionForUser(userId: string): Promise<ProSubscriptionRow | undefined> {
   await ensureSchema();
   const res = await pool.query(
-    "SELECT * FROM pro_subscriptions WHERE user_id = $1 AND status = 'active' ORDER BY created_at DESC LIMIT 1",
+    "SELECT * FROM pro_subscriptions WHERE user_id = $1 AND status IN ('active', 'pending') ORDER BY created_at DESC LIMIT 1",
     [userId]
   );
   return res.rows[0];
 }
 
 /**
- * Every plan of this person that account deletion has to deal with: plans that still charge (active and not set to
- * stop) and checkouts started but not yet paid (created), which could still switch on later.
+ * Every plan of this person that account deletion has to deal with: plans that still charge (active or pending, and
+ * not set to stop; a pending plan is being retried, so it can still take money) and checkouts started but not yet
+ * paid (created), which could still switch on later.
  */
 export async function listSubscriptionsToStop(userId: string): Promise<{ charging: ProSubscriptionRow[]; unpaid: ProSubscriptionRow[] }> {
   await ensureSchema();
   const res = await pool.query<ProSubscriptionRow>(
     `SELECT * FROM pro_subscriptions
-     WHERE user_id = $1 AND ((status = 'active' AND NOT cancel_at_cycle_end) OR status = 'created')
+     WHERE user_id = $1 AND ((status IN ('active', 'pending') AND NOT cancel_at_cycle_end) OR status = 'created')
      ORDER BY created_at DESC`,
     [userId]
   );
   return {
-    charging: res.rows.filter((r) => r.status === "active"),
+    charging: res.rows.filter((r) => r.status === "active" || r.status === "pending"),
     unpaid: res.rows.filter((r) => r.status === "created"),
   };
 }
@@ -1716,6 +1723,30 @@ export async function setSubscriptionStatus(id: string, status: string, currentE
   );
 }
 
+/**
+ * Applies a status event from Razorpay (activated, pending, halted, cancelled, completed), unless a newer one was
+ * already applied: events arrive out of order, and a late "halted" must not undo a retry that worked. `eventAt` is the
+ * time Razorpay put on the event; two events in the same second are applied in the order they arrive.
+ * Returns false when the event was stale and ignored.
+ */
+export async function applySubscriptionEvent(p: {
+  id: string;
+  status: string;
+  currentEnd?: Date | null;
+  eventAt: Date | null;
+}): Promise<boolean> {
+  await ensureSchema();
+  const at = p.eventAt ?? new Date();
+  const res = await pool.query(
+    `UPDATE pro_subscriptions
+     SET status = $2, current_end = COALESCE($3, current_end), last_event_at = $4, updated_at = now()
+     WHERE id = $1 AND (last_event_at IS NULL OR last_event_at <= $4)
+     RETURNING id`,
+    [p.id, p.status, p.currentEnd ?? null, at]
+  );
+  return (res.rowCount ?? 0) > 0;
+}
+
 export async function markSubscriptionCancelling(id: string) {
   await ensureSchema();
   await pool.query("UPDATE pro_subscriptions SET cancel_at_cycle_end = true, updated_at = now() WHERE id = $1", [id]);
@@ -1723,10 +1754,14 @@ export async function markSubscriptionCancelling(id: string) {
 
 /**
  * Records one successful subscription charge and moves Premium's end date to the
- * end of the newly paid month (plus a few days' grace). Razorpay reports the
+ * end of the newly paid period (its last day, India time). Razorpay reports the
  * same charge through the checkout and the webhook, so a charge already
  * recorded is skipped and null is returned. Never shortens Premium time someone
- * already has.
+ * already has. A retry that works after a failed renewal comes through here too:
+ * the plan switches back to active and Premium returns.
+ * `eventAt` is the time Razorpay put on the event (the checkout passes nothing, meaning now). The money and the
+ * Premium time are always recorded, but a charge older than the newest status event applied does not change the
+ * plan's status or end date, so a late charge cannot undo a later halt or cancel.
  */
 export async function recordSubscriptionCharge(p: {
   subscriptionId: string;
@@ -1735,6 +1770,7 @@ export async function recordSubscriptionCharge(p: {
   currency: string;
   currentEnd: Date | null;
   proUntil: Date;
+  eventAt?: Date | null;
 }): Promise<{ user: UserRow | undefined; first: boolean; sub: ProSubscriptionRow } | null> {
   await ensureSchema();
   const client = await pool.connect();
@@ -1761,10 +1797,13 @@ export async function recordSubscriptionCharge(p: {
       "SELECT COUNT(*)::int AS n FROM payments WHERE plan_id LIKE 'auto_%' AND order_id LIKE 'sub_%' AND order_id <> $1 AND user_id IS NOT DISTINCT FROM $2 AND paid_at >= $3",
       [`sub_${p.paymentId}`, sub.user_id, sub.created_at]
     );
-    await client.query(
-      "UPDATE pro_subscriptions SET status = 'active', current_end = COALESCE($2, current_end), updated_at = now() WHERE id = $1",
-      [p.subscriptionId, p.currentEnd]
-    );
+    const eventAt = p.eventAt ?? new Date();
+    if (!sub.last_event_at || new Date(sub.last_event_at).getTime() <= eventAt.getTime()) {
+      await client.query(
+        "UPDATE pro_subscriptions SET status = 'active', current_end = COALESCE($2, current_end), last_event_at = $3, updated_at = now() WHERE id = $1",
+        [p.subscriptionId, p.currentEnd, eventAt]
+      );
+    }
     let user: UserRow | undefined;
     if (sub.user_id) {
       const res = await client.query(
@@ -1801,4 +1840,62 @@ export async function listSubscriptionsRenewingSoon(days: number): Promise<(ProS
 export async function markSubscriptionReminderSent(id: string, currentEnd: string | Date) {
   await ensureSchema();
   await pool.query("UPDATE pro_subscriptions SET reminder_sent_for = $2 WHERE id = $1", [id, currentEnd]);
+}
+
+/**
+ * Claims the right to act on a payment event once (an email, a refund record). Returns true for the first caller and
+ * false for every repeat, so a delivery Razorpay sends twice never does the work twice. `eventId` names the thing
+ * acted on, e.g. "renewal-failed:<payment id>".
+ */
+export async function claimBillingEvent(p: { eventId: string; kind: string; paymentId: string | null }): Promise<boolean> {
+  await ensureSchema();
+  const res = await pool.query(
+    "INSERT INTO billing_events (event_id, kind, payment_id) VALUES ($1, $2, $3) ON CONFLICT (event_id) DO NOTHING RETURNING event_id",
+    [p.eventId, p.kind, p.paymentId]
+  );
+  return (res.rowCount ?? 0) > 0;
+}
+
+/** Gives a claim back, so a delivery that failed halfway (the email could not be sent) is tried again on the next one. */
+export async function releaseBillingEvent(eventId: string): Promise<void> {
+  await ensureSchema();
+  await pool.query("DELETE FROM billing_events WHERE event_id = $1", [eventId]);
+}
+
+/**
+ * Records a refund Razorpay reports, once per refund. Returns "recorded" the first time, "repeat" when this refund was
+ * already recorded, and "unknown_payment" when the payment is not one of ours. A payment holds one refund; a second,
+ * different refund on the same payment is logged in billing_events but does not overwrite the first.
+ */
+export async function recordRefund(p: { refundId: string; paymentId: string; refundedAt: Date }): Promise<"recorded" | "repeat" | "unknown_payment"> {
+  await ensureSchema();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const pay = await client.query("SELECT order_id FROM payments WHERE payment_id = $1 FOR UPDATE", [p.paymentId]);
+    if (!pay.rows[0]) {
+      await client.query("ROLLBACK");
+      return "unknown_payment";
+    }
+    const claimed = await client.query(
+      "INSERT INTO billing_events (event_id, kind, payment_id) VALUES ($1, 'refund', $2) ON CONFLICT (event_id) DO NOTHING RETURNING event_id",
+      [`refund:${p.refundId}`, p.paymentId]
+    );
+    if (!claimed.rows[0]) {
+      await client.query("ROLLBACK");
+      return "repeat";
+    }
+    await client.query("UPDATE payments SET refunded_at = $2, refund_id = $3 WHERE payment_id = $1 AND refund_id IS NULL", [
+      p.paymentId,
+      p.refundedAt,
+      p.refundId,
+    ]);
+    await client.query("COMMIT");
+    return "recorded";
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
 }

@@ -161,6 +161,19 @@ export async function fetchSubscription(id: string): Promise<RazorpaySubscriptio
   return rzp<RazorpaySubscription>(`/subscriptions/${encodeURIComponent(id)}`, { method: "GET" }, "load the subscription");
 }
 
+/**
+ * The subscription an invoice belongs to, or null. A failed renewal payment can name its invoice but not its
+ * subscription, so the webhook looks the subscription up here.
+ */
+export async function fetchInvoiceSubscriptionId(invoiceId: string): Promise<string | null> {
+  const invoice = await rzp<{ subscription_id?: string | null }>(
+    `/invoices/${encodeURIComponent(invoiceId)}`,
+    { method: "GET" },
+    "load the invoice"
+  );
+  return invoice.subscription_id ?? null;
+}
+
 /** Stops future charges. Premium keeps running until the end of the period already paid for. */
 export async function cancelSubscriptionAtCycleEnd(id: string): Promise<RazorpaySubscription> {
   return rzp<RazorpaySubscription>(

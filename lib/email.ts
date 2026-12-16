@@ -126,6 +126,38 @@ export async function sendRenewalReceiptEmail(p: RenewalDetails): Promise<{ sent
   });
 }
 
+/**
+ * Sent after each failed attempt to charge a renewal. Says what failed and what happens next; Premium ends on its
+ * end date, and Razorpay retries once a day for up to 3 days after it.
+ */
+export async function sendRenewalFailedEmail(p: {
+  email: string;
+  price: string;
+  /** What the bank or Razorpay said went wrong, if they said. */
+  reason?: string | null;
+  /** Premium's end date as shown to the member, e.g. "17 Jan 2027". */
+  premiumDate?: string | null;
+  /** True when that date has not passed yet. */
+  premiumStillRunning?: boolean;
+}): Promise<{ sent: boolean; reason?: string }> {
+  const reason = (p.reason ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
+  const premiumLine = p.premiumDate
+    ? p.premiumStillRunning
+      ? `Your Premium runs until ${p.premiumDate}.\n\n`
+      : `Your Premium ended on ${p.premiumDate}.\n\n`
+    : "";
+  return sendEmail({
+    to: p.email,
+    subject: "Your Lettr Premium payment didn't go through",
+    text:
+      `We couldn't take your Lettr Premium renewal of ${p.price}${reason ? `. The reason given: ${reason}` : ""}.\n\n` +
+      premiumLine +
+      `Razorpay tries again once a day for up to 3 days after the due date. If one of those tries works, Premium comes back on its own and there is nothing more to do. ` +
+      `Razorpay also emails you a link to change your card, which is the quickest way to fix this.\n\n` +
+      `You can check or change your plan here:\n${getAppUrl()}/dashboard\n\n${EMAIL_SIGN_OFF}`,
+  });
+}
+
 export async function sendRenewalReminderEmail(p: RenewalDetails): Promise<{ sent: boolean; reason?: string }> {
   return sendEmail({
     to: p.email,

@@ -64,12 +64,6 @@ export function formatProDate(date: string | Date): string {
  * bought a one-time pass before that keep it as it is.
  */
 
-/**
- * Days of Premium kept after the paid period ends. Razorpay retries a failed
- * renewal on the next three days, so Premium shouldn't switch off in between.
- */
-export const AUTO_RENEW_GRACE_DAYS = 3;
-
 /** Days before a renewal that the "renews soon" email goes out. */
 export const RENEWAL_REMINDER_DAYS = 3;
 
@@ -97,10 +91,25 @@ export function renewingAmountMinor(prices: RegionPrices, plan: SellablePlanId):
   return passAmountMinor(prices, plan);
 }
 
-/** When Premium should end for a subscription whose paid period ends at `currentEnd` (unix seconds). */
+/**
+ * The last moment of the calendar day (India time) that `date` falls on. Premium ends on its end date, so a
+ * renewal charge that arrives a few hours late does not drop anyone to Free in between.
+ */
+export function endOfIndiaDay(date: Date): Date {
+  const IST_OFFSET_MS = 5.5 * 3_600_000;
+  const DAY_MS = 86_400_000;
+  const startOfDayIst = Math.floor((date.getTime() + IST_OFFSET_MS) / DAY_MS) * DAY_MS - IST_OFFSET_MS;
+  return new Date(startOfDayIst + DAY_MS - 1);
+}
+
+/**
+ * When Premium should end for a subscription whose paid period ends at `currentEnd` (unix seconds): the end of
+ * that day in India time. There is no grace period: when a renewal fails, Razorpay retries on the next three
+ * days, and if a retry works Premium comes back (see recordSubscriptionCharge).
+ */
 export function autoRenewProUntil(currentEnd: number | null, months = 1, now: Date = new Date()): Date {
   const base = currentEnd ? new Date(currentEnd * 1000) : addMonths(now, months);
-  return new Date(base.getTime() + AUTO_RENEW_GRACE_DAYS * 86_400_000);
+  return endOfIndiaDay(base);
 }
 
 function addMonths(d: Date, months: number): Date {
