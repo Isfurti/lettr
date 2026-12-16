@@ -10,7 +10,8 @@ import { PROVIDERS } from "./sources";
 
 /** Providers that publish one public feed per company and need no key. */
 export const PROBE_PROVIDERS = ["greenhouse", "lever", "ashby"] as const;
-export type ProbeProvider = (typeof PROBE_PROVIDERS)[number];
+/** The three tried for a guessed name, plus the two a search can point at directly. */
+export type ProbeProvider = (typeof PROBE_PROVIDERS)[number] | "smartrecruiters" | "workable";
 
 export type Outcome = "found" | "empty" | "not_found" | "error";
 
@@ -38,8 +39,9 @@ export type CandidateResult = {
   cutOff?: boolean;
 };
 
-/** Board names to try for one company: the guess first, then the plain and hyphenated company name. */
+/** Board names to try for one company: the guess first, then the plain and hyphenated company name. A named provider means one exact name. */
 export function slugVariants(c: Candidate): string[] {
+  if (c.provider) return [c.slug];
   const words = c.company.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const list = [c.slug.toLowerCase(), words.replace(/ /g, ""), words.replace(/ /g, "-")].filter(Boolean);
   return [...new Set(list)];
@@ -98,9 +100,10 @@ export async function probeCandidates(
       }
       const attempts: Attempt[] = [];
       const variants = slugVariants(c);
+      const providers: readonly ProbeProvider[] = c.provider ? [c.provider] : PROBE_PROVIDERS;
       let cutOff = false;
       for (const [n, slug] of variants.entries()) {
-        const batch = await Promise.all(PROBE_PROVIDERS.map((p) => probeOne(p, slug, opts.get)));
+        const batch = await Promise.all(providers.map((p) => probeOne(p, slug, opts.get)));
         attempts.push(...batch);
         if (batch.some((a) => a.outcome === "found")) break;
         if (n < variants.length - 1 && clock() - started >= opts.budgetMs) {
@@ -150,7 +153,7 @@ export function summarize(results: CandidateResult[]) {
   };
 }
 
-/** The real run: short time limits and no retry, so 55 companies at three providers fit in one function call. */
+/** The real run: short time limits and no retry, so about 45 companies fit in one function call. */
 export function runProbe(candidates: Candidate[], opts: { budgetMs: number; hardStopMs: number }) {
   return probeCandidates(candidates, {
     get: makeJsonGetter({ timeoutMs: 12_000, retries: 0, deadline: Date.now() + opts.hardStopMs }),

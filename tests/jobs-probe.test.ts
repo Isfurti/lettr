@@ -1,3 +1,4 @@
+import { BOARDS } from "@/lib/jobs/boards";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INDIA_CANDIDATES } from "@/lib/jobs/candidates-india";
 import { makeJsonGetter, type JsonGetter } from "@/lib/jobs/http";
@@ -183,11 +184,45 @@ describe("what the page files where", () => {
   });
 });
 
+describe("a candidate with a named provider", () => {
+  it("tries only that provider and that exact board name", async () => {
+    const { get, calls } = fake({ "boards/exactname/jobs": gh([{ id: 1, title: "A", place: "Pune" }]) });
+    const { results } = await probeCandidates([{ company: "Some Co", slug: "ExactName", provider: "greenhouse" }], { get, budgetMs: 60_000 });
+    expect(results[0].attempts).toHaveLength(1);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain("ExactName");
+    expect(results[0].attempts[0]).toMatchObject({ provider: "greenhouse", slug: "ExactName", outcome: "not_found" });
+  });
+  it("finds jobs on the named provider and keeps the case of the name", async () => {
+    const { get, calls } = fake({ "boards/ExactName/jobs": gh([{ id: 1, title: "A", place: "Pune, India" }]) });
+    const { results } = await probeCandidates([{ company: "Some Co", slug: "ExactName", provider: "greenhouse" }], { get, budgetMs: 60_000 });
+    expect(calls).toHaveLength(1);
+    expect(results[0].attempts[0]).toMatchObject({ provider: "greenhouse", slug: "ExactName", outcome: "found", jobs: 1, india: 1 });
+  });
+  it("slugVariants gives one name when a provider is named", () => {
+    expect(slugVariants({ company: "Some Co", slug: "x", provider: "workable" })).toEqual(["x"]);
+  });
+});
+
 describe("the candidate list", () => {
+  it("does not repeat a company that is already in BOARDS", () => {
+    const have = new Set(BOARDS.map((b) => `${b.provider}:${b.board.toLowerCase()}`));
+    const slugs = new Set(BOARDS.map((b) => b.board.toLowerCase()));
+    for (const c of INDIA_CANDIDATES) {
+      if (c.provider) expect(have.has(`${c.provider}:${c.slug.toLowerCase()}`)).toBe(false);
+      else expect(slugs.has(c.slug.toLowerCase())).toBe(false);
+    }
+  });
+  it("has no search label in a company name", () => {
+    for (const c of INDIA_CANDIDATES) expect(c.company).not.toMatch(/found by search/i);
+  });
   it("has unique company names, plain board names, and only providers the check can read", () => {
     const names = INDIA_CANDIDATES.map((c) => c.company);
     expect(new Set(names).size).toBe(names.length);
-    for (const c of INDIA_CANDIDATES) expect(c.slug).toMatch(/^[a-z0-9][a-z0-9-]*$/);
+    for (const c of INDIA_CANDIDATES) expect(c.slug).toMatch(/^[A-Za-z0-9][A-Za-z0-9-]*$/);
     for (const p of PROBE_PROVIDERS) expect(PROVIDERS[p]?.id).toBe(p);
+    for (const c of INDIA_CANDIDATES) if (c.provider) expect(PROVIDERS[c.provider]?.id).toBe(c.provider);
+    // Names the check showed belong to other companies must not come back.
+    for (const gone of ["Slice", "Fi Money", "Scaler", "Coursera"]) expect(names).not.toContain(gone);
   });
 });

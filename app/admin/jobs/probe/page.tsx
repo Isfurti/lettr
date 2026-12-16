@@ -9,7 +9,7 @@ import { providerOf } from "@/lib/jobs/sources";
 
 export const metadata: Metadata = { title: "Check boards | Lettr Admin" };
 export const dynamic = "force-dynamic";
-// 55 companies at three providers each; the check stops starting companies at BUDGET_MS.
+// about 45 companies, three providers each for a guessed name; the check stops starting companies at BUDGET_MS.
 export const maxDuration = 120;
 const BUDGET_MS = 90_000;
 const HARD_STOP_MS = 110_000;
@@ -46,7 +46,7 @@ export default async function ProbePage({ searchParams }: { searchParams: Promis
       <main className="flex-1 min-w-0 px-4 sm:px-10 py-6 sm:py-10 w-full max-w-6xl">
         <h1 className="font-brand font-extrabold text-[36px] tracking-tight mb-1">Check boards</h1>
         <p className="text-ink-soft text-sm mb-6">
-          Tries {INDIA_CANDIDATES.length} India-hiring company names at Greenhouse, Lever and Ashby. It only reads the public feeds and saves no jobs.
+          Tries {INDIA_CANDIDATES.length} India-hiring company names at Greenhouse, Lever and Ashby, or at the one provider a search pointed to. It only reads the public feeds and saves no jobs.
           Names are guesses, so check the sample jobs to be sure a board is the right company.
         </p>
 
@@ -98,7 +98,7 @@ export default async function ProbePage({ searchParams }: { searchParams: Promis
                         <td className="px-3 py-2">{a.india}</td>
                         <td className="px-3 py-2 text-xs">
                           {a.feedCompany}
-                          {a.provider !== "greenhouse" && <span className="text-ink-soft"> (guessed from the board name)</span>}
+                          {(a.provider === "lever" || a.provider === "ashby") && <span className="text-ink-soft"> (guessed from the board name)</span>}
                         </td>
                         <td className="px-3 py-2 text-xs">
                           {a.samples.map((s, i) => (
@@ -118,10 +118,10 @@ export default async function ProbePage({ searchParams }: { searchParams: Promis
               <Group title="Could not be checked: an error, a time-out, or time ran out (run again, or try one by hand)">
                 {couldNot.map((r) => `${r.company}${r.cutOff ? " (cut off)" : ""}`)}
               </Group>
-              <Group title="Board exists but has no jobs right now (Ashby answers the same for a missing name, so be careful there)">
+              <Group title="Board exists but has no jobs right now (Ashby and SmartRecruiters answer the same for a missing name, so be careful there)">
                 {emptyOnly.map((r) => `${r.company} (${r.attempts.filter((a) => a.outcome === "empty").map((a) => `${a.provider}: ${a.slug}`).join(", ")})`)}
               </Group>
-              <Group title="Found nothing at any of the three providers">{nothing.map((r) => r.company)}</Group>
+              <Group title="Found nothing at the providers tried">{nothing.map((r) => r.company)}</Group>
               {notChecked.length > 0 && <Group title="Not tried (time ran out)">{notChecked.map((r) => r.company)}</Group>}
             </div>
           </>
