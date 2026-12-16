@@ -37,8 +37,9 @@ export async function sendEmail(params: {
       signal: AbortSignal.timeout(15_000),
     });
     // retryable: trying again later can help (Resend is down, slow or rate limiting). A 4xx such as a bad address or an
-    // unverified sender will fail the same way every time.
-    if (!res.ok) return { sent: false, reason: `Resend returned ${res.status}`, retryable: res.status >= 500 || res.status === 429 || res.status === 408 };
+    // bad request will fail the same way every time. 401 and 403 are a setup mistake (a rotated key, a domain not yet verified)
+    // that gets fixed, so they are retried and the email still goes out afterwards.
+    if (!res.ok) return { sent: false, reason: `Resend returned ${res.status}`, retryable: res.status >= 500 || [429, 408, 401, 403].includes(res.status) };
     return { sent: true };
   } catch (err) {
     return { sent: false, reason: err instanceof Error ? err.message : "Unknown error", retryable: true };
@@ -171,12 +172,16 @@ export async function sendRenewalReminderEmail(p: RenewalDetails): Promise<{ sen
   });
 }
 
-export async function sendAutoRenewCancelledEmail(params: { email: string; proUntil: string }): Promise<{ sent: boolean; reason?: string }> {
+export async function sendAutoRenewCancelledEmail(params: { email: string; proUntil: string | null }): Promise<{ sent: boolean; reason?: string }> {
   return sendEmail({
     to: params.email,
     subject: "Your Lettr Premium won't renew",
     text:
-      `You've cancelled your Premium plan, so you won't be charged again. Premium keeps running until ${params.proUntil}, then your account moves to the free plan. All your resumes stay saved.\n\n` +
+      `You've cancelled your Premium plan, so you won't be charged again. ` +
+      (params.proUntil
+        ? `Premium keeps running until ${params.proUntil}, then your account moves to the free plan. `
+        : `Your account is on the free plan. `) +
+      `All your resumes stay saved.\n\n` +
       `You can come back any time from ${getAppUrl()}/pricing\n\n${EMAIL_SIGN_OFF}`,
   });
 }

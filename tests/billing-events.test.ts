@@ -14,6 +14,7 @@ import pool, {
   listProEndingSoon,
   recordSubscriptionCharge,
   createPaymentRecord,
+  applySubscriptionEvent,
 } from "@/lib/db";
 import { handleBillingEvent, type BillingDeps, type RazorpayEvent } from "@/lib/billing-events";
 import { endOfIndiaDay } from "@/lib/pro-pass";
@@ -351,6 +352,20 @@ describe("a pending plan is still a running plan", () => {
   });
 });
 
+describe("an event with no time", () => {
+  it("is applied, and leaves the last event time alone", async () => {
+    const m = await member({ status: "active" });
+    await handleBillingEvent(statusEvent("subscription.halted", m.subId, 20), deps().d);
+    const before = (await getProSubscription(m.subId))?.last_event_at;
+    expect(before).not.toBeNull();
+    const ok = await applySubscriptionEvent({ id: m.subId, status: "active", currentEnd: null, eventAt: null });
+    expect(ok).toBe(true);
+    const after = await getProSubscription(m.subId);
+    expect(after?.status).toBe("active");
+    expect(new Date(after!.last_event_at!).getTime()).toBe(new Date(before!).getTime());
+  });
+});
+
 describe("the checkout and Razorpay's own events for the same charge", () => {
   it("Razorpay's earlier-stamped 'activated' still sets the period end after the checkout confirmed the charge", async () => {
     const m = await member();
@@ -415,6 +430,24 @@ describe("refunds", () => {
     expect(await handleBillingEvent(event, deps().d)).toBe("refund_repeat");
     const row = await pool.query("SELECT kind FROM billing_events WHERE event_id = $1", [`refund:${refundId}`]);
     expect(row.rows[0].kind).toBe("refund_unmatched");
+  });
+
+  it("does not mark an order's own payment as refunded when a different payment on that order is refunded", async () => {
+    const m = await member();
+    const orderId = `order_${randomUUID().slice(0, 12)}`;
+    const keptPay = `pay_kept_${randomUUID().slice(0, 8)}`;
+    await createPaymentRecord({ orderId, userId: m.id, planId: "pass_1m", months: 1, amount: 49900, currency: "INR" });
+    await pool.query("UPDATE payments SET payment_id = $2 WHERE order_id = $1", [orderId, keptPay]);
+    const refundId = `rfnd_dup_${randomUUID().slice(0, 8)}`;
+    const dupPay = `pay_dup_${randomUUID().slice(0, 8)}`;
+    const event: RazorpayEvent = {
+      event: "refund.processed",
+      created_at: at(50),
+      payload: { refund: { entity: { id: refundId, payment_id: dupPay, created_at: at(50) } }, payment: { entity: { id: dupPay, order_id: orderId } } },
+    };
+    expect(await handleBillingEvent(event, deps().d)).toBe("refund_unmatched");
+    const row = await pool.query("SELECT refund_id FROM payments WHERE order_id = $1", [orderId]);
+    expect(row.rows[0].refund_id).toBeNull();
   });
 
   it("matches a one-time order by its order id when its payment id was never stored", async () => {

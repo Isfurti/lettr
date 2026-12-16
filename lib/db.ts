@@ -1875,8 +1875,8 @@ export async function releaseBillingEvent(eventId: string): Promise<void> {
  * Records a refund Razorpay reports, once per refund. Returns "recorded" the first time, "repeat" when this refund was
  * already recorded, and "unmatched" when no payment of ours fits (the refund is then kept in billing_events as
  * 'refund_unmatched', so it is not lost and not reported twice). The payment is found by its payment id, or else by its
- * order id: a one-time order whose payment id was never stored (Premium never switched on, or a second charge for the
- * same order) can still be matched. A payment holds one refund; a second, different refund on the same payment is
+ * order id, but only when that order has no payment id stored (Premium never switched on): a duplicate payment on an
+ * order whose own payment is stored is never mistaken for it. A payment holds one refund; a second, different refund on the same payment is
  * logged in billing_events but does not overwrite the first.
  */
 export async function recordRefund(p: {
@@ -1890,7 +1890,7 @@ export async function recordRefund(p: {
   try {
     await client.query("BEGIN");
     const pay = await client.query(
-      "SELECT order_id FROM payments WHERE payment_id = $1 OR ($2::text IS NOT NULL AND order_id = $2) ORDER BY (payment_id = $1) DESC NULLS LAST LIMIT 1 FOR UPDATE",
+      "SELECT order_id FROM payments WHERE payment_id = $1 OR ($2::text IS NOT NULL AND order_id = $2 AND payment_id IS NULL) ORDER BY (payment_id = $1) DESC NULLS LAST LIMIT 1 FOR UPDATE",
       [p.paymentId, p.orderId ?? null]
     );
     const found: { order_id: string } | undefined = pay.rows[0];

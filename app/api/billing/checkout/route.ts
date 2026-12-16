@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { createPaymentRecord, getActiveSubscriptionForUser, getUserById } from "@/lib/db";
+import { cancelHaltedPlans } from "@/lib/halted-plans";
 import { ensureUserRegion } from "@/lib/user-region";
 import { getRegionPrices } from "@/lib/plans";
 import { isSellablePlan, passAmountMinor, passDescription, PRO_PASSES } from "@/lib/pro-pass";
@@ -57,6 +58,13 @@ export async function POST(req: Request) {
   }
 
   const amount = passAmountMinor(prices, plan);
+  // A halted renewing plan could be switched back on later (Razorpay emails a card-change link) and charge on top of
+  // this pass, so it is stopped first. If that fails, no order is made.
+  const stopped = await cancelHaltedPlans(user.id);
+  if (!stopped.ok) {
+    console.error("Could not stop a halted plan before selling a pass", stopped.error);
+    return NextResponse.json({ error: "We couldn't start checkout. Please try again, or contact support if it keeps happening." }, { status: 502 });
+  }
   try {
     const order = await createOrder({
       amount,

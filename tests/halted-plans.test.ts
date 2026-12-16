@@ -16,6 +16,9 @@ vi.mock("@/lib/razorpay", async (orig) => ({
 let signedIn: string | null = null;
 vi.mock("@/lib/auth", () => ({ auth: async () => (signedIn ? { user: { id: signedIn, email: "x@example.com" } } : null) }));
 
+const email = vi.hoisted(() => ({ cancelled: vi.fn<(p: { email: string; proUntil: string | null }) => Promise<{ sent: boolean }>>(async () => ({ sent: true })) }));
+vi.mock("@/lib/email", async (orig) => ({ ...(await orig<typeof import("@/lib/email")>()), sendAutoRenewCancelledEmail: email.cancelled }));
+
 import pool, { createUser, createProSubscription, setSubscriptionStatus, getProSubscription } from "@/lib/db";
 import { cancelHaltedPlans } from "@/lib/halted-plans";
 import { POST as cancelRoute } from "@/app/api/billing/subscription/cancel/route";
@@ -37,6 +40,7 @@ beforeEach(() => {
   razorpay.now.mockResolvedValue({});
   razorpay.atEnd.mockResolvedValue({});
   razorpay.fetch.mockResolvedValue({ status: "halted" });
+  email.cancelled.mockClear();
   signedIn = null;
 });
 afterAll(async () => {
@@ -93,5 +97,39 @@ describe("cancelling a plan from the dashboard", () => {
     expect(razorpay.now).toHaveBeenCalledExactlyOnceWith(m.subId);
     expect(razorpay.atEnd).not.toHaveBeenCalled();
     expect((await getProSubscription(m.subId))?.status).toBe("cancelled");
+  });
+
+  it("a pending plan Razorpay has already stopped (its retries ran out) is still cancelled for the member", async () => {
+    const m = await member("pending");
+    signedIn = m.id;
+    razorpay.now.mockRejectedValue(new Error("already cancelled"));
+    razorpay.fetch.mockResolvedValue({ status: "cancelled" });
+    expect((await cancelRoute()).status).toBe(200);
+    expect((await getProSubscription(m.subId))?.status).toBe("cancelled");
+  });
+
+  it("a pending plan that Razorpay has not stopped and will not cancel answers 502 and stays pending", async () => {
+    const m = await member("pending");
+    signedIn = m.id;
+    razorpay.now.mockRejectedValue(new Error("boom"));
+    razorpay.fetch.mockResolvedValue({ status: "pending" });
+    expect((await cancelRoute()).status).toBe(502);
+    expect((await getProSubscription(m.subId))?.status).toBe("pending");
+  });
+
+  it("when Premium has already run out (Free, plan pending) the cancel email does not promise Premium until a past date", async () => {
+    const m = await member("pending");
+    signedIn = m.id;
+    await pool.query("UPDATE users SET plan = 'free', pro_until = now() - interval '1 day' WHERE id = $1", [m.id]);
+    expect((await cancelRoute()).status).toBe(200);
+    expect(email.cancelled).toHaveBeenCalledExactlyOnceWith({ email: expect.stringContaining("@"), proUntil: null });
+  });
+
+  it("while Premium still runs, the cancel email names the date", async () => {
+    const m = await member("pending");
+    signedIn = m.id;
+    await pool.query("UPDATE users SET plan = 'pro', pro_until = now() + interval '2 days' WHERE id = $1", [m.id]);
+    await cancelRoute();
+    expect(email.cancelled.mock.calls[0][0].proUntil).toEqual(expect.any(String));
   });
 });

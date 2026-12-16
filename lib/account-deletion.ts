@@ -35,8 +35,9 @@ export const ALREADY_STOPPED = new Set(["cancelled", "completed", "expired"]);
  * so there is nothing left to ask about. The cancel runs BEFORE the delete: if it fails the account stays,
  * because deleting first would leave a plan charging for an account that no longer exists. Each plan that is
  * cancelled is also marked cancelled here at once, so a retry after a failed delete does not ask or cancel again.
- * A checkout started but never paid, and a halted plan, are cancelled too (best effort, whatever the member
- * answered), so neither can switch on later for an account that is gone.
+ * A checkout started but never paid is cancelled too (best effort, whatever the member answered). So is a halted
+ * plan, which the member could switch back on with the card-change link Razorpay emails: that cancel must work,
+ * or nothing is deleted.
  */
 export async function deleteAccountAskingAboutSubscription(
   userId: string,
@@ -62,10 +63,21 @@ export async function deleteAccountAskingAboutSubscription(
     }
   }
 
-  // Unpaid checkouts and halted plans do not charge now, but could switch on later (a payment finished on an old
-  // checkout page, or the card-change link Razorpay emails for a halted plan), so they are stopped too.
-  for (const sub of [...unpaid, ...halted]) {
+  // An unpaid checkout does not charge now but could switch on later (a payment finished on an old checkout page),
+  // so it is stopped too, best effort.
+  for (const sub of unpaid) {
     await razorpay.cancel(sub.id).catch(() => undefined);
+    await setSubscriptionStatus(sub.id, "cancelled");
+  }
+  // A halted plan can be switched back on by the member, so a cancel that did not work must stop the deletion
+  // (a charge for an account that is gone could not be explained or refunded by anyone).
+  for (const sub of halted) {
+    try {
+      await razorpay.cancel(sub.id);
+    } catch (error) {
+      const state = await razorpay.status(sub.id).catch(() => null);
+      if (!state || !ALREADY_STOPPED.has(state)) return { status: "cancel_failed", error };
+    }
     await setSubscriptionStatus(sub.id, "cancelled");
   }
 

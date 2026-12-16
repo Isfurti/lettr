@@ -357,7 +357,7 @@ export default async function DashboardPage({
           )}
         </div>
 
-        {plan === "pro" ? (
+        {plan === "pro" || autoSub?.status === "pending" ? (
           <section className="mt-5 bg-white rounded-[28px] border border-rule p-6 flex flex-wrap items-center justify-between gap-3">
             <div>
               {autoSub ? (
@@ -371,7 +371,9 @@ export default async function DashboardPage({
                   </p>
                   <p className="text-sm text-slate mt-1">
                     {autoSub.status === "pending"
-                      ? `Razorpay tries again once a day for up to 3 days. Premium runs until ${proUntil}, and comes back on its own if a try works. Razorpay emailed you a link to change your card.`
+                      ? plan === "pro"
+                        ? `Razorpay tries again once a day for up to 3 days. Premium runs until ${proUntil}, and comes back on its own if a try works. Razorpay emailed you a link to change your card.`
+                        : "Premium is paused. Razorpay tries again once a day for up to 3 days, and Premium comes back on its own if a try works. Razorpay emailed you a link to change your card. Your resumes stay saved."
                       : autoSub.cancel_at_cycle_end
                       ? "You won't be charged again. Your resumes stay saved after Premium ends."
                       : `Next renewal ${renewsOn ? `on ${renewsOn}` : "soon"}. We email you 3 days before.`}
@@ -392,7 +394,7 @@ export default async function DashboardPage({
                 </>
               )}
             </div>
-            {autoSub && !autoSub.cancel_at_cycle_end && <CancelAutoRenewButton proUntil={renewsOn ?? proUntil ?? "the end of the time you've paid for"} />}
+            {autoSub && !autoSub.cancel_at_cycle_end && <CancelAutoRenewButton proUntil={plan === "pro" ? renewsOn ?? proUntil ?? "the end of the time you've paid for" : null} />}
             {isPaidPro && !autoSub && !subscriptionsEnabled() && (
               <Link href="/pricing" className="inline-flex items-center min-h-11 font-bold text-brand-blue hover:underline">
                 Add more time →
