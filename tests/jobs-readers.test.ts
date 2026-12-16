@@ -44,6 +44,11 @@ describe("places", () => {
     expect(inferCountry("Pune, India")).toBe("IN");
     expect(inferCountry("Bengaluru")).toBe("IN");
     expect(inferCountry("Austin, TX")).toBe("US");
+    for (const p of ["Thane", "Mohali, Punjab", "Vadodara", "Goa", "Delhi NCR", "Mangaluru", "Guwahati", "Patna"]) {
+      expect(inferCountry(p)).toBe("IN");
+    }
+    expect(inferCountry("Bengaluru or Singapore")).toBeNull();
+    expect(inferCountry("Indianapolis, IN")).toBe("US");
     expect(inferCountry("San Francisco")).toBe("US");
     expect(inferCountry("London")).toBe("GB");
     expect(inferCountry("USA")).toBe("US");

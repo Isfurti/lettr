@@ -22,6 +22,9 @@ const INDIA_CITIES = [
   "bengaluru", "bangalore", "mumbai", "delhi", "new delhi", "gurgaon", "gurugram", "noida", "hyderabad", "chennai",
   "pune", "kolkata", "ahmedabad", "jaipur", "kochi", "chandigarh", "indore", "coimbatore", "thiruvananthapuram",
   "lucknow", "nagpur", "visakhapatnam", "bhubaneswar", "mysuru", "meerut",
+  "thane", "mohali", "surat", "vadodara", "bhopal", "goa", "trivandrum", "gandhinagar", "faridabad", "ghaziabad",
+  "mangalore", "mangaluru", "hubli", "madurai", "patna", "guwahati", "ncr", "vijayawada", "ranchi", "raipur",
+  "dehradun", "udaipur", "jodhpur", "kozhikode", "kanpur", "varanasi", "amritsar", "ludhiana", "nashik", "rajkot",
 ];
 const US_CITIES = [
   "new york", "san francisco", "los angeles", "seattle", "boston", "chicago", "austin", "denver", "atlanta", "dallas",
@@ -41,7 +44,12 @@ export function inferCountry(place: string | null | undefined): string | null {
   const t = place.toLowerCase().replace(/\bnew mexico\b/g, " nm ").replace(/\bnew south wales\b/g, " nsw ");
   const hits = new Set<string>();
   for (const [name, code] of Object.entries(COUNTRY_NAMES)) if (has(t, name)) hits.add(code);
-  if (hits.size === 1) return [...hits][0];
+  if (hits.size === 1) {
+    const only = [...hits][0];
+    // "Bengaluru or Singapore": an Indian city next to another country name is not one country.
+    if (only !== "IN" && INDIA_CITIES.some((c) => has(t, c))) return null;
+    return only;
+  }
   if (hits.size > 1) return null; // "India or United States": no single country
   if (INDIA_CITIES.some((c) => has(t, c))) return "IN";
   // "Cambridge, MA": a comma and a US state code beats a city name that exists in several countries.
