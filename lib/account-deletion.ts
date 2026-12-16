@@ -21,12 +21,12 @@ export type RazorpayCalls = {
   cancel: (subscriptionId: string) => Promise<unknown>;
   status: (subscriptionId: string) => Promise<string>;
 };
-const live: RazorpayCalls = {
+export const liveRazorpayCalls: RazorpayCalls = {
   cancel: (id) => cancelSubscriptionNow(id),
   status: async (id) => (await fetchSubscription(id)).status,
 };
 // A plan Razorpay already stopped: cancelling it again is refused, but there is nothing left to charge.
-const ALREADY_STOPPED = new Set(["cancelled", "completed", "expired"]);
+export const ALREADY_STOPPED = new Set(["cancelled", "completed", "expired"]);
 
 /**
  * Deletes an account, asking first about a live subscription (spec, section 8).
@@ -35,15 +35,15 @@ const ALREADY_STOPPED = new Set(["cancelled", "completed", "expired"]);
  * so there is nothing left to ask about. The cancel runs BEFORE the delete: if it fails the account stays,
  * because deleting first would leave a plan charging for an account that no longer exists. Each plan that is
  * cancelled is also marked cancelled here at once, so a retry after a failed delete does not ask or cancel again.
- * A checkout started but never paid is cancelled too (best effort, whatever the member answered), so it cannot
- * switch on later for an account that is gone.
+ * A checkout started but never paid, and a halted plan, are cancelled too (best effort, whatever the member
+ * answered), so neither can switch on later for an account that is gone.
  */
 export async function deleteAccountAskingAboutSubscription(
   userId: string,
   endSubscription: boolean | undefined,
-  razorpay: RazorpayCalls = live
+  razorpay: RazorpayCalls = liveRazorpayCalls
 ): Promise<DeletionResult> {
-  const { charging, unpaid } = await listSubscriptionsToStop(userId);
+  const { charging, unpaid, halted } = await listSubscriptionsToStop(userId);
 
   if (charging.length > 0 && endSubscription === undefined) {
     return { status: "choice_needed", subscriptionIds: charging.map((s) => s.id) };
@@ -62,7 +62,9 @@ export async function deleteAccountAskingAboutSubscription(
     }
   }
 
-  for (const sub of unpaid) {
+  // Unpaid checkouts and halted plans do not charge now, but could switch on later (a payment finished on an old
+  // checkout page, or the card-change link Razorpay emails for a halted plan), so they are stopped too.
+  for (const sub of [...unpaid, ...halted]) {
     await razorpay.cancel(sub.id).catch(() => undefined);
     await setSubscriptionStatus(sub.id, "cancelled");
   }

@@ -12,6 +12,8 @@ import pool, {
   setSubscriptionStatus,
   getActiveSubscriptionForUser,
   listProEndingSoon,
+  recordSubscriptionCharge,
+  createPaymentRecord,
 } from "@/lib/db";
 import { handleBillingEvent, type BillingDeps, type RazorpayEvent } from "@/lib/billing-events";
 import { endOfIndiaDay } from "@/lib/pro-pass";
@@ -221,6 +223,25 @@ describe("a failed renewal", () => {
     expect(up.sent).toHaveLength(1);
   });
 
+  it("a permanent send failure (bad address, unverified sender) is not retried: no error back to Razorpay, and no second try", async () => {
+    const m = await member({ status: "active" });
+    const event = paymentFailed(m.subId, 10, `pay_perm_${m.subId}`);
+    const bad = deps({ sendRenewalFailedEmail: async () => ({ sent: false, reason: "Resend returned 422", retryable: false }) });
+    expect(await handleBillingEvent(event, bad.d)).toBe("email_failed");
+    // The claim stays, so a redelivery does not try the same doomed send again.
+    const later = deps();
+    expect(await handleBillingEvent(event, later.d)).toBe("email_repeat");
+    expect(later.sent).toHaveLength(0);
+  });
+
+  it("does not look the invoice up when no email key is set", async () => {
+    const m = await member({ status: "active" });
+    const lookup = vi.fn(async () => m.subId);
+    const event = paymentFailed(null, 10, `pay_nokey2_${m.subId}`, { invoice_id: "inv_x" });
+    expect(await handleBillingEvent(event, deps({ emailConfigured: () => false, fetchInvoiceSubscriptionId: lookup }).d)).toBe("email_skipped");
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
   it("skips the email, and does not use up the claim, when no email key is set (a preview)", async () => {
     const m = await member({ status: "active" });
     const event = paymentFailed(m.subId, 10, `pay_nokey_${m.subId}`);
@@ -330,6 +351,30 @@ describe("a pending plan is still a running plan", () => {
   });
 });
 
+describe("the checkout and Razorpay's own events for the same charge", () => {
+  it("Razorpay's earlier-stamped 'activated' still sets the period end after the checkout confirmed the charge", async () => {
+    const m = await member();
+    const end = new Date(daysFromNow(30) * 1000);
+    // What /api/billing/subscribe/verify does: no event time.
+    await recordSubscriptionCharge({
+      subscriptionId: m.subId,
+      paymentId: `pay_co_${m.subId}`,
+      amount: 146000,
+      currency: "INR",
+      currentEnd: null,
+      proUntil: end,
+    });
+    expect((await getProSubscription(m.subId))?.current_end).toBeNull();
+    // Razorpay's event was stamped before our own processing finished: it must still be applied.
+    const applied = await handleBillingEvent(
+      { event: "subscription.activated", created_at: Math.floor(Date.now() / 1000) - 60, payload: { subscription: { entity: { id: m.subId, status: "active", current_end: Math.floor(end.getTime() / 1000) } } } },
+      deps().d
+    );
+    expect(applied).toBe("applied");
+    expect((await getProSubscription(m.subId))?.current_end).not.toBeNull();
+  });
+});
+
 describe("refunds", () => {
   const refundEvent = (refundId: string, paymentId: string, step: number): RazorpayEvent => ({
     event: "refund.processed",
@@ -363,8 +408,30 @@ describe("refunds", () => {
     expect(row.rows[0].refund_id).toBe(first);
   });
 
-  it("ignores a refund for a payment Lettr has no record of", async () => {
-    expect(await handleBillingEvent(refundEvent(`rfnd_x_${randomUUID().slice(0, 8)}`, "pay_unknown", 50), deps().d)).toBe("ignored");
+  it("keeps a refund for a payment Lettr has no record of, once, so it is not lost", async () => {
+    const refundId = `rfnd_x_${randomUUID().slice(0, 8)}`;
+    const event = refundEvent(refundId, `pay_unknown_${randomUUID().slice(0, 8)}`, 50);
+    expect(await handleBillingEvent(event, deps().d)).toBe("refund_unmatched");
+    expect(await handleBillingEvent(event, deps().d)).toBe("refund_repeat");
+    const row = await pool.query("SELECT kind FROM billing_events WHERE event_id = $1", [`refund:${refundId}`]);
+    expect(row.rows[0].kind).toBe("refund_unmatched");
+  });
+
+  it("matches a one-time order by its order id when its payment id was never stored", async () => {
+    const m = await member();
+    const orderId = `order_${randomUUID().slice(0, 12)}`;
+    await createPaymentRecord({ orderId, userId: m.id, planId: "pass_1m", months: 1, amount: 49900, currency: "INR" });
+    const refundId = `rfnd_o_${randomUUID().slice(0, 8)}`;
+    const event: RazorpayEvent = {
+      event: "refund.processed",
+      created_at: at(50),
+      payload: { refund: { entity: { id: refundId, payment_id: `pay_late_${randomUUID().slice(0, 8)}`, created_at: at(50) } }, payment: { entity: { id: `pay_late_${orderId}`, order_id: orderId } } },
+    };
+    // the refund entity's payment id is the one Razorpay knows; the payment entity carries the order
+    event.payload!.refund!.entity!.payment_id = event.payload!.payment!.entity!.id;
+    expect(await handleBillingEvent(event, deps().d)).toBe("refund_recorded");
+    const row = await pool.query("SELECT refund_id FROM payments WHERE order_id = $1", [orderId]);
+    expect(row.rows[0].refund_id).toBe(refundId);
   });
 });
 

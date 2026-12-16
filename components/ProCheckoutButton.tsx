@@ -16,6 +16,8 @@ export type CheckoutState =
   | "comped"
   /** Already on a renewing plan. */
   | "subscribed"
+  /** A renewal payment failed and Razorpay is retrying it. */
+  | "retrying"
   /** Has paid Premium time still running (e.g. a one-time pass); can pick a plan after it ends. */
   | "has-pro"
   | "ready";
@@ -75,6 +77,7 @@ export function ProCheckoutButton({
   if (state === "closed") return <button type="button" disabled className={MUTED}>Opens at launch</button>;
   if (state === "unavailable") return <button type="button" disabled className={MUTED}>Coming soon in your country</button>;
   if (state === "comped") return <button type="button" disabled className={MUTED}>You have Premium</button>;
+  if (state === "retrying") return <button type="button" disabled className={MUTED}>Your last payment didn&apos;t go through</button>;
   if (state === "subscribed") return <button type="button" disabled className={MUTED}>You&apos;re on Premium</button>;
   if (state === "has-pro") return <button type="button" disabled className={MUTED}>You have Premium</button>;
   if (state === "signed-out") {

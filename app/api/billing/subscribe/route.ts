@@ -7,6 +7,7 @@ import {
   getUserById,
   saveRazorpayPlanId,
 } from "@/lib/db";
+import { cancelHaltedPlans } from "@/lib/halted-plans";
 import { ensureUserRegion } from "@/lib/user-region";
 import { getRegionPrices } from "@/lib/plans";
 import {
@@ -65,6 +66,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Premium can't be bought from your country yet." }, { status: 403 });
   }
   const amount = renewingAmountMinor(prices, plan);
+
+  // An earlier plan that halted after failed renewals could be switched back on later (Razorpay emails a card-change
+  // link for it) and charge on top of the new plan, so it is stopped first. If that fails, nothing new is started.
+  const stopped = await cancelHaltedPlans(user.id);
+  if (!stopped.ok) {
+    console.error("Could not stop a halted plan before starting a new one", stopped.error);
+    return NextResponse.json({ error: "We couldn't start checkout. Please try again, or contact support if it keeps happening." }, { status: 502 });
+  }
 
   try {
     const key = renewingPlanKey(plan, prices.currency, amount);

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { auth } from "@/lib/auth";
-import { getActiveSubscriptionForUser, getUserById, markSubscriptionCancelling } from "@/lib/db";
-import { cancelSubscriptionAtCycleEnd } from "@/lib/razorpay";
+import { getActiveSubscriptionForUser, getUserById, markSubscriptionCancelling, setSubscriptionStatus } from "@/lib/db";
+import { cancelSubscriptionAtCycleEnd, cancelSubscriptionNow } from "@/lib/razorpay";
 import { sendAutoRenewCancelledEmail } from "@/lib/email";
 import { formatProDate } from "@/lib/pro-pass";
 
@@ -17,8 +17,16 @@ export async function POST() {
   if (sub.cancel_at_cycle_end) return NextResponse.json({ ok: true });
 
   try {
-    await cancelSubscriptionAtCycleEnd(sub.id);
-    await markSubscriptionCancelling(sub.id);
+    if (sub.status === "pending") {
+      // A renewal failed and Razorpay is still retrying it. "At the end of the cycle" would leave the unpaid cycle open
+      // for more retries, which could charge after the member cancelled, so a pending plan is cancelled now. Premium is
+      // not affected: the time already paid for runs to its end date either way.
+      await cancelSubscriptionNow(sub.id);
+      await setSubscriptionStatus(sub.id, "cancelled");
+    } else {
+      await cancelSubscriptionAtCycleEnd(sub.id);
+      await markSubscriptionCancelling(sub.id);
+    }
   } catch (err) {
     Sentry.captureException(err, { extra: { subscriptionId: sub.id } });
     return NextResponse.json(

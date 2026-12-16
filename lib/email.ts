@@ -14,9 +14,9 @@ export async function sendEmail(params: {
   subject: string;
   text: string;
   replyTo?: string;
-}): Promise<{ sent: boolean; reason?: string }> {
+}): Promise<{ sent: boolean; reason?: string; retryable?: boolean }> {
   const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return { sent: false, reason: "RESEND_API_KEY not configured" };
+  if (!apiKey) return { sent: false, reason: "RESEND_API_KEY not configured", retryable: false };
 
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -36,10 +36,12 @@ export async function sendEmail(params: {
       // A hung call must not hold a whole batch (or a request) until the platform kills it.
       signal: AbortSignal.timeout(15_000),
     });
-    if (!res.ok) return { sent: false, reason: `Resend returned ${res.status}` };
+    // retryable: trying again later can help (Resend is down, slow or rate limiting). A 4xx such as a bad address or an
+    // unverified sender will fail the same way every time.
+    if (!res.ok) return { sent: false, reason: `Resend returned ${res.status}`, retryable: res.status >= 500 || res.status === 429 || res.status === 408 };
     return { sent: true };
   } catch (err) {
-    return { sent: false, reason: err instanceof Error ? err.message : "Unknown error" };
+    return { sent: false, reason: err instanceof Error ? err.message : "Unknown error", retryable: true };
   }
 }
 
@@ -139,7 +141,7 @@ export async function sendRenewalFailedEmail(p: {
   premiumDate?: string | null;
   /** True when that date has not passed yet. */
   premiumStillRunning?: boolean;
-}): Promise<{ sent: boolean; reason?: string }> {
+}): Promise<{ sent: boolean; reason?: string; retryable?: boolean }> {
   const reason = (p.reason ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
   const premiumLine = p.premiumDate
     ? p.premiumStillRunning
@@ -152,9 +154,10 @@ export async function sendRenewalFailedEmail(p: {
     text:
       `We couldn't take your Lettr Premium renewal of ${p.price}${reason ? `. The reason given: ${reason}` : ""}.\n\n` +
       premiumLine +
-      `Razorpay tries again once a day for up to 3 days after the due date. If one of those tries works, Premium comes back on its own and there is nothing more to do. ` +
+      `Razorpay tries again once a day, up to 3 days after the due date. If one of those tries works, Premium comes back on its own and there is nothing more to do. ` +
       `Razorpay also emails you a link to change your card, which is the quickest way to fix this.\n\n` +
-      `You can check or change your plan here:\n${getAppUrl()}/dashboard\n\n${EMAIL_SIGN_OFF}`,
+      `If this was the last try, the plan stops charging. You can start Premium again whenever you like:\n${getAppUrl()}/pricing\n\n` +
+      `To check or change your plan:\n${getAppUrl()}/dashboard\n\n${EMAIL_SIGN_OFF}`,
   });
 }
 

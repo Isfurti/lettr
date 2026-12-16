@@ -1696,21 +1696,25 @@ export async function getActiveSubscriptionForUser(userId: string): Promise<ProS
 }
 
 /**
- * Every plan of this person that account deletion has to deal with: plans that still charge (active or pending, and
- * not set to stop; a pending plan is being retried, so it can still take money) and checkouts started but not yet
- * paid (created), which could still switch on later.
+ * Every plan of this person that account deletion (and starting a new plan) has to deal with: plans that still charge
+ * (active or pending, and not set to stop; a pending plan is being retried, so it can still take money), checkouts
+ * started but not yet paid (created), which could still switch on later, and halted plans: Razorpay emails the
+ * member a link to change the card on a halted plan, and doing that switches it back on and charges it.
  */
-export async function listSubscriptionsToStop(userId: string): Promise<{ charging: ProSubscriptionRow[]; unpaid: ProSubscriptionRow[] }> {
+export async function listSubscriptionsToStop(
+  userId: string
+): Promise<{ charging: ProSubscriptionRow[]; unpaid: ProSubscriptionRow[]; halted: ProSubscriptionRow[] }> {
   await ensureSchema();
   const res = await pool.query<ProSubscriptionRow>(
     `SELECT * FROM pro_subscriptions
-     WHERE user_id = $1 AND ((status IN ('active', 'pending') AND NOT cancel_at_cycle_end) OR status = 'created')
+     WHERE user_id = $1 AND ((status IN ('active', 'pending') AND NOT cancel_at_cycle_end) OR status IN ('created', 'halted'))
      ORDER BY created_at DESC`,
     [userId]
   );
   return {
     charging: res.rows.filter((r) => r.status === "active" || r.status === "pending"),
     unpaid: res.rows.filter((r) => r.status === "created"),
+    halted: res.rows.filter((r) => r.status === "halted"),
   };
 }
 
@@ -1726,7 +1730,8 @@ export async function setSubscriptionStatus(id: string, status: string, currentE
 /**
  * Applies a status event from Razorpay (activated, pending, halted, cancelled, completed), unless a newer one was
  * already applied: events arrive out of order, and a late "halted" must not undo a retry that worked. `eventAt` is the
- * time Razorpay put on the event; two events in the same second are applied in the order they arrive.
+ * time Razorpay put on the event; two events in the same second are applied in the order they arrive. An event
+ * with no time (null) is applied without the check.
  * Returns false when the event was stale and ignored.
  */
 export async function applySubscriptionEvent(p: {
@@ -1736,13 +1741,14 @@ export async function applySubscriptionEvent(p: {
   eventAt: Date | null;
 }): Promise<boolean> {
   await ensureSchema();
-  const at = p.eventAt ?? new Date();
+  // An event with no time cannot be compared, so it is applied and leaves last_event_at alone: our own clock never goes in.
   const res = await pool.query(
     `UPDATE pro_subscriptions
-     SET status = $2, current_end = COALESCE($3, current_end), last_event_at = $4, updated_at = now()
-     WHERE id = $1 AND (last_event_at IS NULL OR last_event_at <= $4)
+     SET status = $2, current_end = COALESCE($3, current_end),
+         last_event_at = COALESCE($4, last_event_at), updated_at = now()
+     WHERE id = $1 AND ($4::timestamptz IS NULL OR last_event_at IS NULL OR last_event_at <= $4)
      RETURNING id`,
-    [p.id, p.status, p.currentEnd ?? null, at]
+    [p.id, p.status, p.currentEnd ?? null, p.eventAt]
   );
   return (res.rowCount ?? 0) > 0;
 }
@@ -1759,7 +1765,7 @@ export async function markSubscriptionCancelling(id: string) {
  * recorded is skipped and null is returned. Never shortens Premium time someone
  * already has. A retry that works after a failed renewal comes through here too:
  * the plan switches back to active and Premium returns.
- * `eventAt` is the time Razorpay put on the event (the checkout passes nothing, meaning now). The money and the
+ * `eventAt` is the time Razorpay put on the event (the checkout passes nothing). The money and the
  * Premium time are always recorded, but a charge older than the newest status event applied does not change the
  * plan's status or end date, so a late charge cannot undo a later halt or cancel.
  */
@@ -1797,10 +1803,13 @@ export async function recordSubscriptionCharge(p: {
       "SELECT COUNT(*)::int AS n FROM payments WHERE plan_id LIKE 'auto_%' AND order_id LIKE 'sub_%' AND order_id <> $1 AND user_id IS NOT DISTINCT FROM $2 AND paid_at >= $3",
       [`sub_${p.paymentId}`, sub.user_id, sub.created_at]
     );
-    const eventAt = p.eventAt ?? new Date();
-    if (!sub.last_event_at || new Date(sub.last_event_at).getTime() <= eventAt.getTime()) {
+    // The checkout reports a charge with no event time: it is current by definition, so it is applied and leaves
+    // last_event_at alone (our own clock must not be compared with Razorpay's, or Razorpay's own "activated" event for
+    // this charge would look old). A webhook charge carries Razorpay's time and is compared with the newest event applied.
+    const eventAt = p.eventAt ?? null;
+    if (!eventAt || !sub.last_event_at || new Date(sub.last_event_at).getTime() <= eventAt.getTime()) {
       await client.query(
-        "UPDATE pro_subscriptions SET status = 'active', current_end = COALESCE($2, current_end), last_event_at = $3, updated_at = now() WHERE id = $1",
+        "UPDATE pro_subscriptions SET status = 'active', current_end = COALESCE($2, current_end), last_event_at = COALESCE($3, last_event_at), updated_at = now() WHERE id = $1",
         [p.subscriptionId, p.currentEnd, eventAt]
       );
     }
@@ -1864,34 +1873,44 @@ export async function releaseBillingEvent(eventId: string): Promise<void> {
 
 /**
  * Records a refund Razorpay reports, once per refund. Returns "recorded" the first time, "repeat" when this refund was
- * already recorded, and "unknown_payment" when the payment is not one of ours. A payment holds one refund; a second,
- * different refund on the same payment is logged in billing_events but does not overwrite the first.
+ * already recorded, and "unmatched" when no payment of ours fits (the refund is then kept in billing_events as
+ * 'refund_unmatched', so it is not lost and not reported twice). The payment is found by its payment id, or else by its
+ * order id: a one-time order whose payment id was never stored (Premium never switched on, or a second charge for the
+ * same order) can still be matched. A payment holds one refund; a second, different refund on the same payment is
+ * logged in billing_events but does not overwrite the first.
  */
-export async function recordRefund(p: { refundId: string; paymentId: string; refundedAt: Date }): Promise<"recorded" | "repeat" | "unknown_payment"> {
+export async function recordRefund(p: {
+  refundId: string;
+  paymentId: string;
+  orderId?: string | null;
+  refundedAt: Date;
+}): Promise<"recorded" | "repeat" | "unmatched"> {
   await ensureSchema();
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const pay = await client.query("SELECT order_id FROM payments WHERE payment_id = $1 FOR UPDATE", [p.paymentId]);
-    if (!pay.rows[0]) {
-      await client.query("ROLLBACK");
-      return "unknown_payment";
-    }
+    const pay = await client.query(
+      "SELECT order_id FROM payments WHERE payment_id = $1 OR ($2::text IS NOT NULL AND order_id = $2) ORDER BY (payment_id = $1) DESC NULLS LAST LIMIT 1 FOR UPDATE",
+      [p.paymentId, p.orderId ?? null]
+    );
+    const found: { order_id: string } | undefined = pay.rows[0];
     const claimed = await client.query(
-      "INSERT INTO billing_events (event_id, kind, payment_id) VALUES ($1, 'refund', $2) ON CONFLICT (event_id) DO NOTHING RETURNING event_id",
-      [`refund:${p.refundId}`, p.paymentId]
+      "INSERT INTO billing_events (event_id, kind, payment_id) VALUES ($1, $2, $3) ON CONFLICT (event_id) DO NOTHING RETURNING event_id",
+      [`refund:${p.refundId}`, found ? "refund" : "refund_unmatched", p.paymentId]
     );
     if (!claimed.rows[0]) {
       await client.query("ROLLBACK");
       return "repeat";
     }
-    await client.query("UPDATE payments SET refunded_at = $2, refund_id = $3 WHERE payment_id = $1 AND refund_id IS NULL", [
-      p.paymentId,
-      p.refundedAt,
-      p.refundId,
-    ]);
+    if (found) {
+      await client.query("UPDATE payments SET refunded_at = $2, refund_id = $3 WHERE order_id = $1 AND refund_id IS NULL", [
+        found.order_id,
+        p.refundedAt,
+        p.refundId,
+      ]);
+    }
     await client.query("COMMIT");
-    return "recorded";
+    return found ? "recorded" : "unmatched";
   } catch (err) {
     await client.query("ROLLBACK");
     throw err;

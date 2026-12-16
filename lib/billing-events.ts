@@ -68,8 +68,10 @@ export type BillingOutcome =
   | "email_sent"
   | "email_repeat"
   | "email_skipped"
+  | "email_failed"
   | "refund_recorded"
-  | "refund_repeat";
+  | "refund_repeat"
+  | "refund_unmatched";
 
 const STATUS_FOR_EVENT: Record<string, string> = {
   "subscription.activated": "active",
@@ -134,6 +136,8 @@ export async function handleBillingEvent(event: RazorpayEvent, deps: BillingDeps
 async function handleFailedPayment(event: RazorpayEvent, deps: BillingDeps): Promise<BillingOutcome> {
   const payment = event.payload?.payment?.entity;
   if (!payment?.id) return "ignored";
+  // Checked before any lookup, so a preview without an email key never fails on a Razorpay call it did not need.
+  if (!deps.emailConfigured()) return "email_skipped";
   // A failed renewal payment names its subscription, or only its invoice. Anything else (a one-time order that
   // failed at checkout, where the buyer is looking at the error) gets no email.
   const subscriptionId =
@@ -165,6 +169,15 @@ async function emailFailedRenewal(sub: ProSubscriptionRow, payment: PaymentEntit
       premiumDate: proUntil ? formatProDate(proUntil) : null,
       premiumStillRunning: proUntil ? proUntil.getTime() > Date.now() : false,
     });
+    if (!result.sent && result.retryable === false) {
+      // It will fail the same way every time (a bad address, an unverified sender). The claim stays, so Razorpay is not
+      // asked to deliver the event again for nothing.
+      Sentry.captureMessage("Renewal-failed email could not be sent and will not be retried", {
+        level: "warning",
+        extra: { paymentId: payment.id, subscriptionId: sub.id, reason: result.reason },
+      });
+      return "email_failed";
+    }
     if (!result.sent) throw new Error(`Renewal-failed email not sent: ${result.reason ?? "unknown reason"}`);
   } catch (err) {
     // Give the claim back so Razorpay's next delivery tries again (it retries a webhook that answers 500).
@@ -179,11 +192,12 @@ async function handleRefund(event: RazorpayEvent): Promise<BillingOutcome> {
   const paymentId = refund?.payment_id ?? event.payload?.payment?.entity?.id;
   if (!refund?.id || !paymentId) return "ignored";
   const refundedAt = refund.created_at ? new Date(refund.created_at * 1000) : event.created_at ? new Date(event.created_at * 1000) : new Date();
-  const result = await recordRefund({ refundId: refund.id, paymentId, refundedAt });
-  if (result === "unknown_payment") {
-    // Not one of ours (or recorded under another id): worth a look, not worth failing the webhook for.
-    Sentry.captureMessage("Razorpay refund for a payment Lettr has no record of", { level: "warning", extra: { refundId: refund.id, paymentId } });
-    return "ignored";
+  const orderId = event.payload?.payment?.entity?.order_id ?? null;
+  const result = await recordRefund({ refundId: refund.id, paymentId, orderId, refundedAt });
+  if (result === "unmatched") {
+    // Not one of ours, or a payment Lettr never recorded: kept in billing_events, and worth a look.
+    Sentry.captureMessage("Razorpay refund for a payment Lettr has no record of", { level: "warning", extra: { refundId: refund.id, paymentId, orderId } });
+    return "refund_unmatched";
   }
   return result === "recorded" ? "refund_recorded" : "refund_repeat";
 }

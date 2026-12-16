@@ -363,12 +363,16 @@ export default async function DashboardPage({
               {autoSub ? (
                 <>
                   <p className="font-bold">
-                    {autoSub.cancel_at_cycle_end
+                    {autoSub.status === "pending"
+                      ? "Your last Premium payment didn't go through."
+                      : autoSub.cancel_at_cycle_end
                       ? `You're on Premium until ${proUntil}. It won't renew.`
                       : `You're on Premium, renewing ${RENEWAL_PERIOD[isPlanId(autoSub.plan_id) ? autoSub.plan_id : "monthly"]} at ${formatMinor(autoSub.amount, autoSub.currency)}.`}
                   </p>
                   <p className="text-sm text-slate mt-1">
-                    {autoSub.cancel_at_cycle_end
+                    {autoSub.status === "pending"
+                      ? `Razorpay tries again once a day for up to 3 days. Premium runs until ${proUntil}, and comes back on its own if a try works. Razorpay emailed you a link to change your card.`
+                      : autoSub.cancel_at_cycle_end
                       ? "You won't be charged again. Your resumes stay saved after Premium ends."
                       : `Next renewal ${renewsOn ? `on ${renewsOn}` : "soon"}. We email you 3 days before.`}
                   </p>

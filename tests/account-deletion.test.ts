@@ -107,10 +107,10 @@ describe("deleting an account with a Premium plan that still renews", () => {
     expect(razorpay.cancel).toHaveBeenCalledExactlyOnceWith(subId);
   });
 
-  it("a halted plan has stopped charging: deletes without asking", async () => {
-    const { id } = await member({ status: "halted" });
+  it("a halted plan has stopped charging, so nothing is asked, but it is cancelled: the card-change link Razorpay emails could switch it back on", async () => {
+    const { id, subId } = await member({ status: "halted" });
     expect(await deleteAccountAskingAboutSubscription(id, undefined)).toEqual({ status: "deleted", subscription: "none" });
-    expect(razorpay.cancel).not.toHaveBeenCalled();
+    expect(razorpay.cancel).toHaveBeenCalledExactlyOnceWith(subId);
   });
 
   it("two plans that still charge: asks once naming both, and yes cancels both", async () => {
@@ -184,7 +184,7 @@ describe("deleting an account that has nothing left to charge", () => {
     expect(razorpay.cancel).not.toHaveBeenCalled();
   });
 
-  it.each(["halted", "cancelled", "completed"])("a %s plan: deletes without asking", async (status) => {
+  it.each(["cancelled", "completed"])("a %s plan: deletes without asking", async (status) => {
     const { id } = await member({ status });
     expect(await deleteAccountAskingAboutSubscription(id, undefined)).toEqual({ status: "deleted", subscription: "none" });
     expect(razorpay.cancel).not.toHaveBeenCalled();

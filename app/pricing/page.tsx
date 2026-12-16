@@ -129,6 +129,7 @@ export default async function PricingPage() {
   const renewing = subscriptionsEnabled();
   let compedPro = false;
   let subscribed = false;
+  let retrying = false;
   let proUntil: string | null = null;
 
   if (session?.user) {
@@ -141,6 +142,8 @@ export default async function PricingPage() {
       if (hasPaidPro(withRegion) && withRegion.pro_until) proUntil = formatProDate(withRegion.pro_until);
       const sub = await getActiveSubscriptionForUser(withRegion.id);
       subscribed = Boolean(sub && !sub.cancel_at_cycle_end);
+      // A renewal failed and Razorpay is retrying it: the plan is still running, so no second one can be started.
+      retrying = sub?.status === "pending";
     }
   }
 
@@ -152,6 +155,8 @@ export default async function PricingPage() {
     ? "signed-out"
     : compedPro
     ? "comped"
+    : retrying
+    ? "retrying"
     : subscribed
     ? "subscribed"
     : renewing && proUntil
@@ -210,7 +215,7 @@ export default async function PricingPage() {
           plans={pickerPlans}
           templateCount={TEMPLATE_IDS.length}
           checkout={checkout}
-          proUntil={subscribed ? null : proUntil}
+          proUntil={subscribed || retrying ? null : proUntil}
           renewing={renewing}
           india={prices.currency === "INR"}
         >
