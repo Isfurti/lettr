@@ -45,8 +45,12 @@ export async function backfillProfileRows(opts: { batchSize?: number; now?: Date
   let created = 0;
   for (const c of candidates.rows as { user_id: string; resume_id: string; birth_date: string | null }[]) {
     if (c.birth_date && ageOn(c.birth_date, today) < ADULT_AGE) continue; // 16 and 17 year olds make their own, and it shows from age 18
+    // Re-checked under a share lock on the member's row: a member who deleted their job data after the list above
+    // was read (the delete holds that row) gets no new page.
     const r = await pool.query(
-      "INSERT INTO member_profiles (user_id, resume_id, slug) VALUES ($1,$2,$3) ON CONFLICT (user_id) DO NOTHING",
+      `INSERT INTO member_profiles (user_id, resume_id, slug)
+       SELECT u.id, $2, $3 FROM users u WHERE u.id = $1 AND u.job_data_deleted_at IS NULL FOR SHARE OF u
+       ON CONFLICT (user_id) DO NOTHING`,
       [c.user_id, c.resume_id, newSlug()]
     );
     created += r.rowCount ?? 0;

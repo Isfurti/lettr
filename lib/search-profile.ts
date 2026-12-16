@@ -103,16 +103,30 @@ export async function ensureSearchProfile(userId: string): Promise<SearchProfile
   if (have) return have;
   const resume = await mainResume(userId);
   if (!resume) return null;
-  const u = await pool.query("SELECT country_code, suggested_off_at FROM users WHERE id = $1", [userId]);
-  if (!u.rows[0]) return null;
-  // The member deleted their job data and has not turned Suggested back on: nothing is built.
-  if (u.rows[0].suggested_off_at) return null;
-  const d = deriveFromResume(resume.data, u.rows[0].country_code ?? null);
-  await pool.query(
-    `INSERT INTO search_profiles (user_id, target_titles, skills, locations, country_code, remote_ok, source_resume_id)
-     VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (user_id) DO NOTHING`,
-    [userId, d.targetTitles, d.skills, d.locations, d.countryCode, d.remoteOk, resume.id]
-  );
+  // Read "Suggested off" under a share lock on the member's row: a delete in progress holds that row, so we wait for it
+  // and then see the switch, instead of rebuilding the profile it just removed.
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const u = await client.query("SELECT country_code, suggested_off_at FROM users WHERE id = $1 FOR SHARE", [userId]);
+    // No such member, or they deleted their job data and have not turned Suggested back on: nothing is built.
+    if (!u.rows[0] || u.rows[0].suggested_off_at) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+    const d = deriveFromResume(resume.data, u.rows[0].country_code ?? null);
+    await client.query(
+      `INSERT INTO search_profiles (user_id, target_titles, skills, locations, country_code, remote_ok, source_resume_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (user_id) DO NOTHING`,
+      [userId, d.targetTitles, d.skills, d.locations, d.countryCode, d.remoteOk, resume.id]
+    );
+    await client.query("COMMIT");
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
   return getSearchProfile(userId);
 }
 

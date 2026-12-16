@@ -15,7 +15,8 @@ import { suggestedJobsOff } from "@/lib/job-data";
 export const metadata: Metadata = { title: "Your profile | Lettr", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function ProfilePage() {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ "job-data"?: string }> }) {
+  const justDeleted = (await searchParams)["job-data"] === "deleted";
   const session = await auth();
   if (!session?.user) redirect("/login");
   const userId = (session.user as { id: string }).id;
@@ -54,7 +55,7 @@ export default async function ProfilePage() {
             resumes: own.resumes,
           }}
         />
-        <JobDataControls suggestedOff={suggestedOff} />
+        <JobDataControls suggestedOff={suggestedOff} justDeleted={justDeleted && suggestedOff} />
       </main>
     </div>
   );

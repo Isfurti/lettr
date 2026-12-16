@@ -11,6 +11,7 @@ import { emptyResume, type ResumeData } from "@/lib/types";
 import { ensureSearchProfile } from "@/lib/search-profile";
 import { deleteAllJobData, exportJobData, setSuggestedJobsOn, suggestedJobsOff } from "@/lib/job-data";
 import { backfillProfileRows } from "@/lib/profile-notice";
+import { matchMember, runMatchSlice, memberSlice } from "@/lib/matching";
 
 const users: string[] = [];
 const jobs: string[] = [];
@@ -146,6 +147,82 @@ describe("Delete all my job data", () => {
   });
 });
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** A delete that has locked the member's row but not finished: the state other jobs can run into. */
+async function deleteInProgress(userId: string, extra: string[]) {
+  const c = await pool.connect();
+  await c.query("BEGIN");
+  await c.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [userId]);
+  for (const q of extra) await c.query(q, [userId]);
+  return {
+    finish: async () => {
+      await c.query("COMMIT");
+      c.release();
+    },
+  };
+}
+
+describe("a delete that happens while other jobs are running", () => {
+  it("matching: finds Suggested jobs normally, but adds nothing once a delete finished while it was scoring", async () => {
+    const pj = randomUUID();
+    jobs.push(pj);
+    await pool.query(
+      `INSERT INTO jobs (id, source, source_job_id, company_name, title, apply_url, slug, country_code, remote, description_text, skill_tokens, status, first_seen_at, last_seen_at, expires_at)
+       VALUES ($1,'greenhouse:acme',$1,'Acme','Python Developer','https://example.com/a',$2,'IN',true,'We use Python daily.',ARRAY['python'],'active',now(),now(), now() + interval '30 days')`,
+      [pj, `job-${pj.replace(/-/g, "").slice(0, 12)}`]
+    );
+    const ok = await fullMember();
+    await pool.query("DELETE FROM job_matches WHERE user_id = $1", [ok.id]);
+    expect((await matchMember(ok.id)).suggested).toBeGreaterThan(0);
+
+    const m = await fullMember();
+    await pool.query("DELETE FROM job_matches WHERE user_id = $1", [m.id]);
+    const d = await deleteInProgress(m.id, [
+      "DELETE FROM search_profiles WHERE user_id = $1",
+      "UPDATE users SET suggested_off_at = now(), job_data_deleted_at = now() WHERE id = $1",
+    ]);
+    const run = matchMember(m.id);
+    await sleep(400);
+    await d.finish();
+    const r = await run;
+    expect(r.suggested).toBe(0);
+    expect(await count("job_matches", m.id)).toBe(0);
+    expect(await count("search_profiles", m.id)).toBe(0);
+  });
+
+  it("matching: a member with Suggested switched off is not even picked up by the slice", async () => {
+    const m = await fullMember();
+    await pool.query("UPDATE users SET suggested_off_at = now() WHERE id = $1", [m.id]); // switched off, profile row left in place
+    const res = await runMatchSlice(memberSlice(m.id), { budgetMs: 60_000 });
+    expect(res.failed).toBe(0);
+    expect(await count("job_matches", m.id)).toBe(2); // untouched: the two rows from fullMember
+    expect((await matchMember(m.id)).suggested).toBe(0);
+  });
+
+  it("opening the tracker while a delete is running does not rebuild the search profile", async () => {
+    const m = await fullMember();
+    await pool.query("DELETE FROM search_profiles WHERE user_id = $1", [m.id]);
+    const d = await deleteInProgress(m.id, ["UPDATE users SET suggested_off_at = now(), job_data_deleted_at = now() WHERE id = $1"]);
+    const run = ensureSearchProfile(m.id);
+    await sleep(400);
+    await d.finish();
+    expect(await run).toBeNull();
+    expect(await count("search_profiles", m.id)).toBe(0);
+  });
+
+  it("the one-time profile batch does not make a page for a member whose delete finishes first", async () => {
+    const m = await fullMember();
+    await pool.query("DELETE FROM member_profiles WHERE user_id = $1", [m.id]);
+    const d = await deleteInProgress(m.id, ["UPDATE users SET job_data_deleted_at = now() WHERE id = $1"]);
+    const run = backfillProfileRows({ userIds: [m.id] });
+    await sleep(400);
+    await d.finish();
+    expect((await run).created).toBe(0);
+    expect(await count("member_profiles", m.id)).toBe(0);
+  });
+});
+
 describe("the /api/account/job-data route", () => {
   const call = async (method: "GET" | "DELETE" | "PUT", body?: unknown) => {
     const mod = await import("@/app/api/account/job-data/route");
@@ -178,6 +255,13 @@ describe("the /api/account/job-data route", () => {
     expect(await count("job_alerts", a.id)).toBe(0);
   });
 
+  it("bad delete requests do not use up the member's delete limit", async () => {
+    const a = await fullMember();
+    signedIn = a.id;
+    for (let i = 0; i < 12; i++) expect((await call("DELETE", {})).status).toBe(400);
+    expect((await call("DELETE", { confirm: true })).status).toBe(200);
+  });
+
   it("turns Suggested jobs on, and nothing else", async () => {
     const a = await fullMember();
     signedIn = a.id;
@@ -199,6 +283,15 @@ describe("the screens", () => {
     expect(on).not.toContain("Turn Suggested jobs on");
     expect(on).not.toContain("Yes, delete it all"); // the confirm step opens on click
     expect(renderToStaticMarkup(<JobDataControls suggestedOff />)).toContain("Turn Suggested jobs on");
+  });
+
+  it("shows the 'deleted' message after the page reloads, and keeps its status and alert areas on the page", async () => {
+    const { JobDataControls } = await import("@/components/profile/JobDataControls");
+    const html = renderToStaticMarkup(<JobDataControls suggestedOff justDeleted />);
+    expect(html).toContain("Your job data is deleted");
+    const plain = renderToStaticMarkup(<JobDataControls suggestedOff={false} />);
+    expect(plain).toContain('role="status"');
+    expect(plain).toContain('role="alert"');
   });
 
   it("the Suggested box says why it is empty when it was switched off", async () => {

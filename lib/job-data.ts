@@ -54,18 +54,31 @@ export type JobDataExport = {
 /** Everything above for one member, as plain data. Never includes tokens, hashes or other members' details. */
 export async function exportJobData(userId: string, now: Date = new Date()): Promise<JobDataExport | null> {
   await ensureSchema();
-  const u = await pool.query("SELECT to_char(birth_date, 'YYYY-MM-DD') AS birth_date, suggested_off_at FROM users WHERE id = $1", [userId]);
-  if (!u.rows[0]) return null;
-  const [sp, matches, alerts, prof] = await Promise.all([
-    pool.query("SELECT * FROM search_profiles WHERE user_id = $1", [userId]),
-    pool.query(
+  // One snapshot: all five reads see the same moment, even if the member changes something while this runs.
+  const client = await pool.connect();
+  let u, sp, matches, alerts, prof;
+  try {
+    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    u = await client.query("SELECT to_char(birth_date, 'YYYY-MM-DD') AS birth_date, suggested_off_at FROM users WHERE id = $1", [userId]);
+    if (!u.rows[0]) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+    sp = await client.query("SELECT * FROM search_profiles WHERE user_id = $1", [userId]);
+    matches = await client.query(
       `SELECT m.state, m.score, m.matched_terms, to_char(m.suggested_on, 'YYYY-MM-DD') AS suggested_on, m.created_at, m.acted_at, j.title, j.company_name, j.slug
          FROM job_matches m JOIN jobs j ON j.id = m.job_id WHERE m.user_id = $1 ORDER BY m.created_at DESC, m.id`,
       [userId]
-    ),
-    pool.query("SELECT query, frequency, paused_at, last_sent_at, created_at FROM job_alerts WHERE user_id = $1 ORDER BY created_at, id", [userId]),
-    pool.query("SELECT * FROM member_profiles WHERE user_id = $1", [userId]),
-  ]);
+    );
+    alerts = await client.query("SELECT query, frequency, paused_at, last_sent_at, created_at FROM job_alerts WHERE user_id = $1 ORDER BY created_at, id", [userId]);
+    prof = await client.query("SELECT * FROM member_profiles WHERE user_id = $1", [userId]);
+    await client.query("COMMIT");
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
   const s = sp.rows[0];
   const p = prof.rows[0];
   return {

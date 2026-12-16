@@ -33,10 +33,10 @@ export async function GET() {
 export async function DELETE(req: Request) {
   const id = await userId();
   if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const limit = await checkAndRecordRateLimit(id, "job-data-delete", 10, 60);
-  if (!limit.allowed) return NextResponse.json({ error: "Too many tries. Try again later." }, { status: 429 });
   const body = (await req.json().catch(() => null)) as { confirm?: unknown } | null;
   if (body?.confirm !== true) return NextResponse.json({ error: "Confirmation needed." }, { status: 400 });
+  const limit = await checkAndRecordRateLimit(id, "job-data-delete", 10, 60);
+  if (!limit.allowed) return NextResponse.json({ error: "Too many tries. Try again later." }, { status: 429 });
   const deleted = await deleteAllJobData(id);
   if (!deleted) return NextResponse.json({ error: "Account not found" }, { status: 404 });
   return NextResponse.json({ ok: true, deleted });

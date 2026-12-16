@@ -1,14 +1,50 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** Download my job data, Delete all my job data, and turning Suggested jobs back on afterwards. */
-export function JobDataControls({ suggestedOff: initialOff }: { suggestedOff: boolean }) {
+export function JobDataControls({ suggestedOff: initialOff, justDeleted = false }: { suggestedOff: boolean; justDeleted?: boolean }) {
   const [suggestedOff, setSuggestedOff] = useState(initialOff);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState(justDeleted ? "Done. Your job data is deleted and Suggested jobs are off." : "");
   const [err, setErr] = useState("");
+  const deleteBtn = useRef<HTMLButtonElement>(null);
+  const cancelBtn = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+
+  // Focus moves into the confirm box when it opens (on Cancel, the safe choice) and back to Delete when it closes.
+  useEffect(() => {
+    if (confirming) cancelBtn.current?.focus();
+    else if (wasConfirming.current) deleteBtn.current?.focus();
+    wasConfirming.current = confirming;
+  }, [confirming]);
+
+  async function download() {
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    try {
+      const res = await fetch("/api/account/job-data");
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setErr(body?.error ?? "We couldn't prepare that download. Please try again.");
+        return;
+      }
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "lettr-job-data.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setErr("We couldn't prepare that download. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function remove() {
     setBusy(true);
@@ -21,9 +57,9 @@ export function JobDataControls({ suggestedOff: initialOff }: { suggestedOff: bo
       setErr(body?.error ?? "We couldn't delete that. Please try again.");
       return;
     }
-    setConfirming(false);
-    setSuggestedOff(true);
-    setMsg("Done. Your job data is deleted and Suggested jobs are off. Reload this page to see your profile page settings reset.");
+    // Load the page again, so the profile page settings above show the deleted state (they would otherwise still
+    // look editable, and saving them would make a new page).
+    window.location.assign("/dashboard/profile?job-data=deleted");
   }
 
   async function turnOn() {
@@ -50,26 +86,42 @@ export function JobDataControls({ suggestedOff: initialOff }: { suggestedOff: bo
       </p>
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <a href="/api/account/job-data" download className="inline-flex min-h-11 items-center rounded-lg border border-rule bg-white px-5 font-extrabold hover:border-ink">
+        <button type="button" onClick={download} disabled={busy} className="min-h-11 rounded-lg border border-rule bg-white px-5 font-extrabold hover:border-ink disabled:opacity-60">
           Download my job data
-        </a>
+        </button>
         {!confirming && (
-          <button type="button" onClick={() => setConfirming(true)} className="min-h-11 rounded-lg border border-rule bg-white px-5 font-extrabold text-red-700 hover:border-red-700">
+          <button ref={deleteBtn} type="button" onClick={() => setConfirming(true)} className="min-h-11 rounded-lg border border-rule bg-white px-5 font-extrabold text-red-700 hover:border-red-700">
             Delete all my job data
           </button>
         )}
       </div>
 
       {confirming && (
-        <div role="alertdialog" aria-label="Delete all my job data" className="mt-5 rounded-xl border-2 border-red-700 bg-white p-5">
-          <p className="font-extrabold">Delete all your job data?</p>
-          <p className="mt-2 text-ink-soft">This permanently deletes your search profile, all Suggested and dismissed jobs, all job alerts and your profile page. Suggested jobs will be switched off.</p>
-          <p className="mt-2 text-ink-soft">Your tracker, resumes and account are not touched. Deleting your account is separate.</p>
+        <div
+          role="alertdialog"
+          aria-labelledby="job-data-confirm-title"
+          aria-describedby="job-data-confirm-text"
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && !busy) setConfirming(false);
+          }}
+          className="mt-5 rounded-xl border-2 border-red-700 bg-white p-5"
+        >
+          <p id="job-data-confirm-title" className="font-extrabold">
+            Delete all your job data?
+          </p>
+          <div id="job-data-confirm-text">
+            <p className="mt-2 text-ink-soft">
+              This permanently deletes your search profile, all Suggested and dismissed jobs, all job alerts and your profile page. The address of your profile page stops working for good (a page we took down is emptied and stays hidden). Suggested jobs will be switched off.
+            </p>
+            <p className="mt-2 text-ink-soft">
+              A job you dismissed before can be suggested to you again if you turn Suggested jobs back on. Your tracker, resumes and tailored copies, and your account are not touched. Deleting your account is separate.
+            </p>
+          </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button type="button" onClick={remove} disabled={busy} className="min-h-11 rounded-lg bg-red-700 px-5 font-extrabold text-white disabled:opacity-60">
               {busy ? "Deleting…" : "Yes, delete it all"}
             </button>
-            <button type="button" onClick={() => setConfirming(false)} disabled={busy} className="min-h-11 px-3 font-bold text-brand-blue underline">
+            <button ref={cancelBtn} type="button" onClick={() => setConfirming(false)} disabled={busy} className="min-h-11 px-3 font-bold text-brand-blue underline">
               Cancel
             </button>
           </div>
@@ -84,16 +136,12 @@ export function JobDataControls({ suggestedOff: initialOff }: { suggestedOff: bo
           </button>
         </p>
       )}
-      {msg && (
-        <p role="status" className="mt-4 font-bold">
-          {msg}
-        </p>
-      )}
-      {err && (
-        <p role="alert" className="mt-4 font-bold text-red-700">
-          {err}
-        </p>
-      )}
+      <p role="status" className="mt-4 font-bold empty:hidden">
+        {msg}
+      </p>
+      <p role="alert" className="mt-4 font-bold text-red-700 empty:hidden">
+        {err}
+      </p>
     </section>
   );
 }

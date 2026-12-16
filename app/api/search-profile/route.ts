@@ -12,7 +12,7 @@ async function userId() {
   return (session?.user as { id?: string } | undefined)?.id ?? null;
 }
 
-/** The member's search profile, built from their resume the first time. `profile` is null when they have no resume yet. */
+/** The member's search profile, built from their resume the first time. `profile` is null when they have no resume yet, or deleted their job data and have not turned Suggested jobs back on. */
 export async function GET() {
   const id = await userId();
   if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

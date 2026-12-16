@@ -78,7 +78,8 @@ export async function matchMember(userId: string, now = new Date()): Promise<Mat
   const user = await getUserById(userId);
   if (!user) return { suggested: 0, reason: "no_user" };
   if (!(await getSearchProfile(userId))) return { suggested: 0, reason: "no_profile" };
-  const profile = (await syncSkillsFromResume(userId)) as SearchProfile;
+  const profile = await syncSkillsFromResume(userId);
+  if (!profile) return { suggested: 0, reason: "no_profile" }; // deleted (or Suggested switched off) while this ran
 
   const today = todayInIndia(now);
   const cap = Math.min(PLAN_LIMITS[limitTier(user)].suggestedPerDay, MATCH_HARD_CAP);
@@ -102,7 +103,12 @@ export async function matchMember(userId: string, now = new Date()): Promise<Mat
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    await client.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [userId]);
+    const locked = await client.query("SELECT suggested_off_at FROM users WHERE id = $1 FOR UPDATE", [userId]);
+    // The member may have deleted their job data while this run was scoring: check again now that we hold the lock.
+    if (!locked.rows[0] || locked.rows[0].suggested_off_at || !(await client.query("SELECT 1 FROM search_profiles WHERE user_id = $1", [userId])).rowCount) {
+      await client.query("ROLLBACK");
+      return { suggested: 0, reason: "no_profile" };
+    }
     let room = cap - (await usedToday(client));
     let added = 0;
     for (const j of scored) {
@@ -143,7 +149,8 @@ export async function runMatchSlice(
   const clock = opts.clock ?? Date.now;
   const start = clock();
   const r = await pool.query(
-    `SELECT sp.user_id FROM search_profiles sp
+    `SELECT sp.user_id FROM search_profiles sp JOIN users u ON u.id = sp.user_id
+      WHERE u.suggested_off_at IS NULL
       ORDER BY (SELECT max(m.suggested_on) FROM job_matches m WHERE m.user_id = sp.user_id) ASC NULLS FIRST, sp.user_id`
   );
   const mine: string[] = r.rows.map((x) => x.user_id).filter((id: string) => memberSlice(id) === slice);
