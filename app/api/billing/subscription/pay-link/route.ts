@@ -16,7 +16,7 @@ export function isRazorpayPayUrl(value: unknown): value is string {
 }
 
 /**
- * "Pay now" for a plan whose renewal failed (pending): the address of Razorpay's page where the member pays the due
+ * "Pay now" for a plan whose renewal failed and is still being retried (pending): the address of Razorpay's page where the member pays the due
  * amount or changes the card, so they do not depend on finding Razorpay's email. When the payment goes through,
  * Razorpay sends the usual "charged" event and Premium comes back (see lib/billing-events.ts).
  */
@@ -32,10 +32,25 @@ export async function POST() {
 
   try {
     const live = await fetchSubscription(sub.id);
-    // Razorpay may already have collected it (a retry worked) before its event reached us: nothing to pay.
-    if (live.status === "active") return NextResponse.json({ ok: true, alreadyPaid: true });
-    if (live.status !== "pending" && live.status !== "halted") {
-      return NextResponse.json({ error: "Your plan can't take a payment right now. Please contact support." }, { status: 409 });
+    // Razorpay may already have collected it (a retry worked) before its event reached us: nothing to pay. If this
+    // keeps happening for the same plan, its webhook is late or lost, so it is reported.
+    if (live.status === "active") {
+      Sentry.captureMessage("Pay now: Razorpay shows the plan active while Lettr still has it pending", {
+        level: "warning",
+        extra: { subscriptionId: sub.id },
+      });
+      return NextResponse.json({ ok: true, alreadyPaid: true });
+    }
+    // Only a pending plan is paid from here. On a halted plan Razorpay just saves a new card and reactivates it
+    // without collecting the missed payment, so the member would "pay" and still have no Premium.
+    if (live.status === "halted") {
+      return NextResponse.json(
+        { error: "Your plan stopped after the payment tries ran out. Please pick a plan again from the pricing page." },
+        { status: 409 }
+      );
+    }
+    if (live.status !== "pending") {
+      return NextResponse.json({ error: "Your plan has ended at Razorpay. Please refresh in a minute, or pick a plan again from the pricing page." }, { status: 409 });
     }
     if (!isRazorpayPayUrl(live.short_url)) throw new Error("Razorpay returned no usable payment page");
     return NextResponse.json({ ok: true, url: live.short_url });

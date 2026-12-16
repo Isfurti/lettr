@@ -75,6 +75,29 @@ describe("Pay now", () => {
     expect(await (await POST()).json()).toEqual({ ok: true, alreadyPaid: true });
   });
 
+  it("a plan Razorpay has halted is not paid from here: 409 and no link (a new card would reactivate it without collecting)", async () => {
+    const m = await member("pending");
+    signedIn = m.id;
+    razorpay.fetch.mockResolvedValue({ status: "halted", short_url: "https://rzp.io/i/pay123" });
+    const res = await POST();
+    expect(res.status).toBe(409);
+    expect(JSON.stringify(await res.json())).not.toContain("rzp.io");
+  });
+
+  it("no payment page from Razorpay: 502", async () => {
+    const m = await member("pending");
+    signedIn = m.id;
+    razorpay.fetch.mockResolvedValue({ status: "pending", short_url: null });
+    expect((await POST()).status).toBe(502);
+  });
+
+  it("a plan Lettr already has as halted shows no payment: 404", async () => {
+    const m = await member("halted");
+    signedIn = m.id;
+    expect((await POST()).status).toBe(404);
+    expect(razorpay.fetch).not.toHaveBeenCalled();
+  });
+
   it("Razorpay says the plan is cancelled: 409", async () => {
     const m = await member("pending");
     signedIn = m.id;

@@ -118,7 +118,7 @@ export type RazorpaySubscription = {
   status: string;
   /** Unix seconds; the end of the period that's been paid for. */
   current_end: number | null;
-  /** Razorpay's hosted page for this subscription. On a pending or halted one it is where the customer clears the due payment. */
+  /** Razorpay's hosted page for this subscription. On a pending one it is where the customer pays the due amount (on a halted one it only saves a new card, without collecting the missed payment). */
   short_url?: string | null;
   notes?: Record<string, string>;
 };
