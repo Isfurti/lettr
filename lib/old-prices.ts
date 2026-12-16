@@ -62,8 +62,10 @@ export type RetireResult = {
   failed: number;
   /** Which old prices were found, as "plan currency amount" (the amount in whole currency units): count. */
   byPrice: Record<string, number>;
-  /** Old-price plans this run deliberately does not touch, by reason: halted, unpaid checkout (created), no member (account deleted, plan left running by choice). */
-  notTouched: { halted: number; created: number; noMember: number };
+  /** Halted old-price plans cancelled now (counted, not cancelled, in a dry run). Their members get no email: they have nothing running. */
+  halted: number;
+  /** Old-price plans this run deliberately does not touch, by reason: unpaid checkout (created), no member (account deleted, plan left running by choice). */
+  notTouched: { created: number; noMember: number };
   /** Plans that failed this time, so they can be looked at. Subscription ids only. */
   failedIds: string[];
   stoppedEarly: boolean;
@@ -86,18 +88,31 @@ async function liveOldSubscriptions(userIds: string[] | null): Promise<LiveRow[]
   return r.rows.filter(isOldPriceSubscription);
 }
 
+/**
+ * Halted old-price plans (failed renewals, no longer charging). Razorpay emails the member a card-change link that switches
+ * a halted plan back on, which would charge it at the old price, so these are cancelled now.
+ */
+async function haltedOldSubscriptions(userIds: string[] | null): Promise<ProSubscriptionRow[]> {
+  const r = await pool.query<ProSubscriptionRow>(
+    `SELECT s.* FROM pro_subscriptions s
+      WHERE s.status = 'halted' AND ($1::text[] IS NULL OR s.user_id = ANY($1))
+      ORDER BY s.created_at, s.id`,
+    [userIds]
+  );
+  return r.rows.filter(isOldPriceSubscription);
+}
+
 /** Old-price plans this run leaves alone, counted so the dry run shows them. */
 async function untouchedOldSubscriptions(userIds: string[] | null): Promise<RetireResult["notTouched"]> {
   const r = await pool.query<ProSubscriptionRow>(
     `SELECT s.* FROM pro_subscriptions s
-      WHERE (s.status IN ('halted', 'created') OR (s.user_id IS NULL AND s.status IN ('active', 'pending') AND NOT s.cancel_at_cycle_end))
+      WHERE (s.status = 'created' OR (s.user_id IS NULL AND s.status IN ('active', 'pending') AND NOT s.cancel_at_cycle_end))
         AND ($1::text[] IS NULL OR s.user_id = ANY($1))`,
     [userIds]
   );
-  const out = { halted: 0, created: 0, noMember: 0 };
+  const out = { created: 0, noMember: 0 };
   for (const s of r.rows.filter(isOldPriceSubscription)) {
     if (s.user_id === null) out.noMember++;
-    else if (s.status === "halted") out.halted++;
     else out.created++;
   }
   return out;
@@ -168,11 +183,13 @@ export async function retireOldPrices(opts: { dryRun?: boolean; now?: Date; deps
   const start = clock();
   const userIds = opts.userIds ?? null;
   const over = () => clock() - start >= RUN_BUDGET_MS;
-  const out: RetireResult = { dryRun, found: 0, markedAtCycleEnd: 0, stoppedNow: 0, alreadyStopped: 0, emailsWaiting: 0, emailsSent: 0, failed: 0, byPrice: {}, notTouched: { halted: 0, created: 0, noMember: 0 }, failedIds: [], stoppedEarly: false };
+  const out: RetireResult = { dryRun, found: 0, markedAtCycleEnd: 0, stoppedNow: 0, alreadyStopped: 0, emailsWaiting: 0, emailsSent: 0, failed: 0, byPrice: {}, halted: 0, notTouched: { created: 0, noMember: 0 }, failedIds: [], stoppedEarly: false };
 
   const live = await liveOldSubscriptions(userIds);
   out.found = live.length;
   out.notTouched = await untouchedOldSubscriptions(userIds);
+  const haltedPlans = await haltedOldSubscriptions(userIds);
+  if (dryRun) out.halted = haltedPlans.length;
   for (const s of live) {
     const k = `${s.plan_id} ${s.currency} ${Number(s.amount) / 100}`;
     out.byPrice[k] = (out.byPrice[k] ?? 0) + 1;
@@ -206,6 +223,24 @@ export async function retireOldPrices(opts: { dryRun?: boolean; now?: Date; deps
           await recordStopped(s.id, "cycle_end");
           out.markedAtCycleEnd++;
         }
+      } catch (err) {
+        out.failed++;
+        out.failedIds.push(s.id);
+        Sentry.captureException(err, { extra: { subscriptionId: s.id } });
+      }
+    }
+  }
+
+  if (!dryRun) {
+    for (const s of haltedPlans) {
+      if (over()) {
+        out.stoppedEarly = true;
+        break;
+      }
+      try {
+        await stopAtRazorpay(deps, s.id, () => deps.cancelNow(s.id)); // "already stopped" at Razorpay counts as done
+        await setSubscriptionStatus(s.id, "cancelled");
+        out.halted++;
       } catch (err) {
         out.failed++;
         out.failedIds.push(s.id);

@@ -125,17 +125,42 @@ describe("retiring the old prices", () => {
     expect(mail[0].premiumUntil).toBeNull(); // Premium had already ended
   });
 
-  it("leaves plans at a current price, plans the member already set to stop, and halted plans alone", async () => {
+  it("leaves plans at a current price and plans the member already set to stop alone", async () => {
     const current = await member({ amount: 146000 });
     const already = await member({ cancelAtEnd: true });
-    const halted = await member({ status: "halted" });
     const { d, calls } = deps();
     await retire({ dryRun: false, deps: d });
     const touched = [...calls.atEnd, ...calls.now];
-    for (const m of [current, already, halted]) {
+    for (const m of [current, already]) {
       expect(touched).not.toContain(m.subId);
       expect(calls.emails.some((e) => e.email === m.email)).toBe(false);
     }
+  });
+
+  it("cancels a halted old-price plan now, with no email, and leaves a halted plan at a current price alone", async () => {
+    const old = await member({ status: "halted" });
+    const current = await member({ status: "halted", amount: 146000 });
+    const { d, calls } = deps();
+    const r = await retire({ dryRun: false, deps: d });
+    expect(r.halted).toBeGreaterThanOrEqual(1);
+    expect(mine([old.subId, current.subId])(calls)).toEqual({ atEnd: [], now: [old.subId] });
+    expect((await getProSubscription(old.subId))?.status).toBe("cancelled");
+    expect((await getProSubscription(current.subId))?.status).toBe("halted");
+    expect(calls.emails.some((e) => e.email === old.email)).toBe(false);
+  });
+
+  it("a halted plan Razorpay has already stopped is marked cancelled; one Razorpay refuses is listed as failed", async () => {
+    const stopped = await member({ status: "halted" });
+    const stuck = await member({ status: "halted" });
+    const { d } = deps({
+      cancelNow: async (id) => { throw new Error("nope " + id); },
+      status: async (id) => (id === stopped.subId ? "cancelled" : "halted"),
+    });
+    const r = await retire({ dryRun: false, deps: d });
+    expect((await getProSubscription(stopped.subId))?.status).toBe("cancelled");
+    expect((await getProSubscription(stuck.subId))?.status).toBe("halted");
+    expect(r.failedIds).toContain(stuck.subId);
+    expect(r.failedIds).not.toContain(stopped.subId);
   });
 
   it("remembers the notice together with the stop, so a stopped plan always gets its email", async () => {
@@ -152,7 +177,7 @@ describe("retiring the old prices", () => {
     await member({ status: "created" });
     await member({ amount: 99900 });
     const r = await retire({ dryRun: true });
-    expect(r.notTouched.halted).toBeGreaterThanOrEqual(1);
+    expect(r.halted).toBeGreaterThanOrEqual(1); // a dry run counts the halted plans it would cancel
     expect(r.notTouched.created).toBeGreaterThanOrEqual(1);
     expect(r.byPrice["monthly INR 999"]).toBeGreaterThanOrEqual(1);
   });
