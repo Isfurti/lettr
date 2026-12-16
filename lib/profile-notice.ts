@@ -34,6 +34,7 @@ export async function backfillProfileRows(opts: { batchSize?: number; now?: Date
             to_char(u.birth_date, 'YYYY-MM-DD') AS birth_date
        FROM users u
       WHERE NOT EXISTS (SELECT 1 FROM member_profiles p WHERE p.user_id = u.id)
+        AND u.job_data_deleted_at IS NULL
         AND EXISTS (SELECT 1 FROM resumes r WHERE r.user_id = u.id AND r.parent_id IS NULL)
         AND (u.birth_date IS NULL OR u.birth_date <= ($2::date - interval '18 years'))
         AND ($3::text[] IS NULL OR u.id = ANY($3))

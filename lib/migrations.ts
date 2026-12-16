@@ -511,6 +511,17 @@ CREATE TABLE IF NOT EXISTS billing_events (
 );
 CREATE INDEX IF NOT EXISTS idx_billing_events_payment ON billing_events (payment_id);`,
   },
+  {
+    // Delete all my job data (task 18). Nothing here has left the dev machine.
+    id: "0010_job_data_choices",
+    sql: `
+-- Set when the member deletes all their job data. Suggested jobs stay off while this is set, so the tracker page does
+-- not rebuild the search profile from the resume behind their back. The member clears it by turning Suggested back on.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS suggested_off_at TIMESTAMPTZ;
+-- Set at the same moment and never cleared: the one-time profile notice (backfill) skips this member, so a profile page
+-- is not made for someone who deleted their job data.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS job_data_deleted_at TIMESTAMPTZ;`,
+  },
 ];
 
 export function checksum(sql: string): string {

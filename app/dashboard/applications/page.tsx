@@ -10,6 +10,7 @@ import { ApplicationsBoard } from "@/components/applications/ApplicationsBoard";
 import { parseStoredResume } from "@/lib/resume-version";
 import { listSuggested } from "@/lib/matching";
 import { ensureSearchProfile } from "@/lib/search-profile";
+import { suggestedJobsOff } from "@/lib/job-data";
 
 export const metadata: Metadata = { title: "Applications | Lettr", robots: { index: false } };
 
@@ -20,6 +21,7 @@ export default async function ApplicationsPage() {
   const [user, apps, resumes] = await Promise.all([getUserById(userId), listApplications(userId), listResumesForUser(userId)]);
   // Opening the tracker is what starts daily suggestions: the search profile is built from the resume here the first time.
   const profile = await ensureSearchProfile(userId).catch(() => null);
+  const suggestedOff = profile ? false : await suggestedJobsOff(userId).catch(() => false);
   const suggested = profile ? await listSuggested(userId).catch(() => []) : [];
 
   return (
@@ -36,6 +38,7 @@ export default async function ApplicationsPage() {
           initial={apps}
           suggested={suggested}
           hasProfile={profile !== null}
+          suggestedOff={suggestedOff}
           resumes={resumes.map((r) => ({ id: r.id, title: displayTitle({ ...r, data: parseStoredResume(r.data) }) }))}
         />
       </main>

@@ -103,8 +103,10 @@ export async function ensureSearchProfile(userId: string): Promise<SearchProfile
   if (have) return have;
   const resume = await mainResume(userId);
   if (!resume) return null;
-  const u = await pool.query("SELECT country_code FROM users WHERE id = $1", [userId]);
+  const u = await pool.query("SELECT country_code, suggested_off_at FROM users WHERE id = $1", [userId]);
   if (!u.rows[0]) return null;
+  // The member deleted their job data and has not turned Suggested back on: nothing is built.
+  if (u.rows[0].suggested_off_at) return null;
   const d = deriveFromResume(resume.data, u.rows[0].country_code ?? null);
   await pool.query(
     `INSERT INTO search_profiles (user_id, target_titles, skills, locations, country_code, remote_ok, source_resume_id)

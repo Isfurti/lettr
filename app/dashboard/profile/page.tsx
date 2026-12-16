@@ -9,6 +9,8 @@ import { getOwnProfile } from "@/lib/member-profile";
 import { formatProDate } from "@/lib/pro-pass";
 import { AppSidebar } from "@/components/AppSidebar";
 import { ProfileSettings } from "@/components/profile/ProfileSettings";
+import { JobDataControls } from "@/components/profile/JobDataControls";
+import { suggestedJobsOff } from "@/lib/job-data";
 
 export const metadata: Metadata = { title: "Your profile | Lettr", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -17,7 +19,7 @@ export default async function ProfilePage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
   const userId = (session.user as { id: string }).id;
-  const [user, own, birth] = await Promise.all([getUserById(userId), getOwnProfile(userId), getBirthDate(userId)]);
+  const [user, own, birth, suggestedOff] = await Promise.all([getUserById(userId), getOwnProfile(userId), getBirthDate(userId), suggestedJobsOff(userId)]);
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const origin = host ? `${h.get("x-forwarded-proto") ?? "https"}://${host}` : "";
@@ -52,6 +54,7 @@ export default async function ProfilePage() {
             resumes: own.resumes,
           }}
         />
+        <JobDataControls suggestedOff={suggestedOff} />
       </main>
     </div>
   );

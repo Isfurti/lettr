@@ -74,11 +74,13 @@ export function ApplicationsBoard({
   resumes,
   suggested,
   hasProfile,
+  suggestedOff = false,
 }: {
   initial: ApplicationRow[];
   resumes: ResumeOption[];
   suggested: SuggestedJob[];
   hasProfile: boolean;
+  suggestedOff?: boolean;
 }) {
   const router = useRouter();
   const [apps, setApps] = useState(initial);
@@ -314,7 +316,7 @@ export function ApplicationsBoard({
         </section>
       )}
 
-      <SuggestedJobs initial={suggested} hasProfile={hasProfile} onSaved={reloadApps} />
+      <SuggestedJobs initial={suggested} hasProfile={hasProfile} suggestedOff={suggestedOff} onSaved={reloadApps} />
 
       <div className="flex flex-wrap items-center gap-2 mb-5">
         <button
