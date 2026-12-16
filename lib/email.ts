@@ -177,6 +177,33 @@ export async function sendRenewalFailedEmail(p: {
   });
 }
 
+/**
+ * Sent once to a member whose renewing plan was bought at an old price. It says the plan will not renew, until when
+ * Premium runs, and the prices to renew at. Nothing is charged for the new plan until they choose it.
+ */
+export async function sendOldPlanEndingEmail(p: {
+  email: string;
+  /** Premium's end date as shown to the member, or null when Premium has already ended. */
+  premiumUntil: string | null;
+  monthly: string;
+  quarter: string;
+  taxNote?: string | null;
+}): Promise<{ sent: boolean; reason?: string; retryable?: boolean }> {
+  return sendEmail({
+    to: p.email,
+    subject: "Your Lettr Premium plan will not renew",
+    text:
+      `Lettr Premium has new prices, so the plan you bought at the old price will not renew. You will not be charged again for it.\n\n` +
+      (p.premiumUntil
+        ? `Your Premium keeps running until ${p.premiumUntil}, then your account moves to the free plan. All your resumes stay saved.\n\n`
+        : `Your account is on the free plan. All your resumes stay saved.\n\n`) +
+      `To keep Premium, choose a plan at the new price. Nothing is charged until you do:\n` +
+      `Monthly: ${p.monthly}\n3 months: ${p.quarter}\n` +
+      (p.taxNote ? `${p.taxNote}\n` : "") +
+      `\n${getAppUrl()}/pricing\n\n${EMAIL_SIGN_OFF}`,
+  });
+}
+
 export async function sendRenewalReminderEmail(p: RenewalDetails): Promise<{ sent: boolean; reason?: string }> {
   return sendEmail({
     to: p.email,
