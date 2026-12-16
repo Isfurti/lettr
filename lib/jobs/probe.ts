@@ -34,6 +34,8 @@ export type CandidateResult = {
   attempts: Attempt[];
   /** False when the time budget ran out before this company was tried. */
   checked: boolean;
+  /** True when the time budget ran out after some names were tried and before the rest. */
+  cutOff?: boolean;
 };
 
 /** Board names to try for one company: the guess first, then the plain and hyphenated company name. */
@@ -95,30 +97,63 @@ export async function probeCandidates(
         continue;
       }
       const attempts: Attempt[] = [];
-      for (const slug of slugVariants(c)) {
+      const variants = slugVariants(c);
+      let cutOff = false;
+      for (const [n, slug] of variants.entries()) {
         const batch = await Promise.all(PROBE_PROVIDERS.map((p) => probeOne(p, slug, opts.get)));
         attempts.push(...batch);
         if (batch.some((a) => a.outcome === "found")) break;
-        if (clock() - started >= opts.budgetMs) break;
+        if (n < variants.length - 1 && clock() - started >= opts.budgetMs) {
+          cutOff = true;
+          break;
+        }
       }
-      results[i] = { company: c.company, attempts, checked: true };
+      results[i] = { company: c.company, attempts, checked: true, cutOff };
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, opts.concurrency ?? 8) }, worker));
   return { results, elapsedMs: clock() - started };
 }
 
-/** Space the found jobs would take, from the average row already stored. Falls back to a guess when the table is empty. */
+/**
+ * A rough space figure: the found jobs times the larger of 8 KB and the average stored row (which includes
+ * indexes). The larger one, because new Greenhouse jobs arrive with their full description while stored rows
+ * may have had theirs blanked after expiry.
+ */
 export const GUESSED_BYTES_PER_JOB = 8 * 1024;
-export function estimateBytes(jobs: number, storage: { jobsRows: number; jobsBytes: number }): { bytes: number; measured: boolean } {
-  if (storage.jobsRows >= 100) return { bytes: Math.round((storage.jobsBytes / storage.jobsRows) * jobs), measured: true };
-  return { bytes: jobs * GUESSED_BYTES_PER_JOB, measured: false };
+export function estimateBytes(jobs: number, storage: { jobsRows: number; jobsBytes: number }): { bytes: number; perJob: number } {
+  const average = storage.jobsRows >= 100 ? storage.jobsBytes / storage.jobsRows : 0;
+  const perJob = Math.max(average, GUESSED_BYTES_PER_JOB);
+  return { bytes: Math.round(perJob * jobs), perJob: Math.round(perJob) };
+}
+
+const hitsOf = (r: CandidateResult) => r.attempts.filter((a) => a.outcome === "found");
+
+/** The groups the page shows. A failure or a cut-off is never filed under "found nothing". */
+export function summarize(results: CandidateResult[]) {
+  const withHits = results.filter((r) => hitsOf(r).length > 0);
+  const notChecked = results.filter((r) => !r.checked);
+  const rest = results.filter((r) => r.checked && hitsOf(r).length === 0);
+  const couldNot = rest.filter((r) => r.cutOff || r.attempts.some((a) => a.outcome === "error"));
+  const emptyOnly = rest.filter((r) => !couldNot.includes(r) && r.attempts.some((a) => a.outcome === "empty"));
+  const nothing = rest.filter((r) => !couldNot.includes(r) && !emptyOnly.includes(r));
+  // A company at two providers is counted once, from the provider with more jobs.
+  const best = withHits.map((r) => hitsOf(r).reduce((a, b) => (b.jobs > a.jobs ? b : a)));
+  return {
+    withHits,
+    notChecked,
+    couldNot,
+    emptyOnly,
+    nothing,
+    totalJobs: best.reduce((n, a) => n + a.jobs, 0),
+    indiaJobs: best.reduce((n, a) => n + a.india, 0),
+  };
 }
 
 /** The real run: short time limits and no retry, so 55 companies at three providers fit in one function call. */
 export function runProbe(candidates: Candidate[], opts: { budgetMs: number; hardStopMs: number }) {
   return probeCandidates(candidates, {
-    get: makeJsonGetter({ timeoutMs: 8000, retries: 0, deadline: Date.now() + opts.hardStopMs }),
+    get: makeJsonGetter({ timeoutMs: 12_000, retries: 0, deadline: Date.now() + opts.hardStopMs }),
     budgetMs: opts.budgetMs,
     concurrency: 8,
   });

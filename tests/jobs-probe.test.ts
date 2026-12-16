@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INDIA_CANDIDATES } from "@/lib/jobs/candidates-india";
 import { makeJsonGetter, type JsonGetter } from "@/lib/jobs/http";
-import { estimateBytes, probeCandidates, probeOne, slugVariants, statusOf } from "@/lib/jobs/probe";
+import { PROBE_PROVIDERS, estimateBytes, probeCandidates, probeOne, slugVariants, statusOf, summarize, type CandidateResult } from "@/lib/jobs/probe";
 import { PROVIDERS } from "@/lib/jobs/sources";
 
 // The probe is read-only: if anything it imports reaches the database, importing it fails here.
@@ -117,9 +117,69 @@ describe("probeCandidates", () => {
 });
 
 describe("estimateBytes", () => {
-  it("uses the average stored job when there are enough rows, else the 8 KB guess", () => {
-    expect(estimateBytes(100, { jobsRows: 1000, jobsBytes: 4_000_000 })).toEqual({ bytes: 400_000, measured: true });
-    expect(estimateBytes(100, { jobsRows: 3, jobsBytes: 9_999_999 })).toEqual({ bytes: 819_200, measured: false });
+  it("uses the larger of the stored average and 8 KB a job", () => {
+    expect(estimateBytes(100, { jobsRows: 1000, jobsBytes: 40_000_000 })).toEqual({ bytes: 4_000_000, perJob: 40_000 });
+    expect(estimateBytes(100, { jobsRows: 1000, jobsBytes: 1_000_000 })).toEqual({ bytes: 819_200, perJob: 8192 });
+    expect(estimateBytes(100, { jobsRows: 3, jobsBytes: 9_999_999 })).toEqual({ bytes: 819_200, perJob: 8192 });
+  });
+});
+
+describe("Lever's second host", () => {
+  it("finds a board that only the EU host has", async () => {
+    const { get } = fake({ "api.eu.lever.co/v0/postings/eucorp": [{ id: "e1", text: "T", categories: { location: "Pune" }, hostedUrl: "https://x/e1" }] });
+    expect(await probeOne("lever", "eucorp", get)).toMatchObject({ outcome: "found", jobs: 1, india: 1 });
+  });
+});
+
+describe("what the page files where", () => {
+  const found = (provider: "greenhouse" | "lever", jobs: number, india: number) => ({
+    provider, slug: "x", outcome: "found" as const, status: null, jobs, india, feedCompany: "X", samples: [], error: null,
+  });
+  const miss = (outcome: "not_found" | "error" | "empty") => ({
+    provider: "greenhouse" as const, slug: "x", outcome, status: outcome === "not_found" ? 404 : null, jobs: 0, india: 0, feedCompany: null, samples: [],
+    error: outcome === "error" ? "timeout" : null,
+  });
+  const r = (company: string, attempts: CandidateResult["attempts"], extra: Partial<CandidateResult> = {}): CandidateResult => ({ company, attempts, checked: true, ...extra });
+
+  it("never files an error or a cut-off under 'found nothing', and keeps empty boards apart", () => {
+    const out = summarize([
+      r("Works", [found("greenhouse", 10, 4)]),
+      r("Two", [found("greenhouse", 5, 1), found("lever", 20, 9)]),
+      r("Nothing", [miss("not_found"), miss("not_found")]),
+      r("Slow", [miss("not_found"), miss("error")]),
+      r("Cut", [miss("not_found")], { cutOff: true }),
+      r("Quiet", [miss("empty"), miss("not_found")]),
+      { company: "Late", attempts: [], checked: false },
+    ]);
+    expect(out.withHits.map((x) => x.company)).toEqual(["Works", "Two"]);
+    expect(out.nothing.map((x) => x.company)).toEqual(["Nothing"]);
+    expect(out.couldNot.map((x) => x.company)).toEqual(["Slow", "Cut"]);
+    expect(out.emptyOnly.map((x) => x.company)).toEqual(["Quiet"]);
+    expect(out.notChecked.map((x) => x.company)).toEqual(["Late"]);
+  });
+
+  it("counts a company once, from the provider with more jobs", () => {
+    const out = summarize([r("Works", [found("greenhouse", 10, 4)]), r("Two", [found("greenhouse", 5, 1), found("lever", 20, 9)])]);
+    expect(out.totalJobs).toBe(30);
+    expect(out.indiaJobs).toBe(13);
+  });
+
+  it("probeCandidates marks a company cut off when time runs out between names", async () => {
+    let now = 0;
+    const get: JsonGetter = async () => {
+      now += 10_000;
+      throw new Error("HTTP 404 (x)");
+    };
+    const { results } = await probeCandidates([{ company: "Fi Money", slug: "fi" }], { get, budgetMs: 25_000, concurrency: 1, clock: () => now });
+    expect(results[0]).toMatchObject({ checked: true, cutOff: true });
+    expect(results[0].attempts.length).toBeLessThan(9);
+  });
+
+  it("probeCandidates keeps going past an error at one provider and files the company as could-not-check", async () => {
+    const { get } = fake({ "boards/slow/jobs": new Error("run time limit reached (boards-api.greenhouse.io)") });
+    const { results } = await probeCandidates([{ company: "Slow", slug: "slow" }], { get, budgetMs: 60_000 });
+    expect(results[0].attempts.some((a) => a.outcome === "error")).toBe(true);
+    expect(summarize(results).couldNot.map((x) => x.company)).toEqual(["Slow"]);
   });
 });
 
@@ -128,6 +188,6 @@ describe("the candidate list", () => {
     const names = INDIA_CANDIDATES.map((c) => c.company);
     expect(new Set(names).size).toBe(names.length);
     for (const c of INDIA_CANDIDATES) expect(c.slug).toMatch(/^[a-z0-9][a-z0-9-]*$/);
-    for (const p of ["greenhouse", "lever", "ashby"]) expect(PROVIDERS[p]).toBeTruthy();
+    for (const p of PROBE_PROVIDERS) expect(PROVIDERS[p]?.id).toBe(p);
   });
 });
