@@ -43,7 +43,8 @@ export default async function AdminJobsPage() {
       <main className="flex-1 min-w-0 px-4 sm:px-10 py-6 sm:py-10 w-full max-w-6xl">
         <h1 className="font-brand font-extrabold text-[36px] tracking-tight mb-1">Jobs</h1>
         <p className="text-ink-soft text-sm mb-6">
-          Source health: the latest run of every company board and feed. Problems are listed first.
+          Source health: the latest run of every company board and feed. Problems are listed first.{" "}
+          <a href="/admin/jobs/probe" className="underline">Check new company names</a>
         </p>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
