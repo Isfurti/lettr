@@ -118,6 +118,8 @@ export type RazorpaySubscription = {
   status: string;
   /** Unix seconds; the end of the period that's been paid for. */
   current_end: number | null;
+  /** Razorpay's hosted page for this subscription. On a pending or halted one it is where the customer clears the due payment. */
+  short_url?: string | null;
   notes?: Record<string, string>;
 };
 
