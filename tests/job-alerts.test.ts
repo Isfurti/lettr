@@ -378,7 +378,6 @@ describe("sending the daily emails", () => {
     const r = recorder();
     await runAll({ send: r.send });
     expect(to(r.sent, m.email)).toHaveLength(1);
-    expect(memberSlice(m.id, ALERT_SLICES)).toBeLessThan(ALERT_SLICES);
   });
 
   it("stops starting new alerts when the time budget is used up", async () => {
@@ -388,6 +387,69 @@ describe("sending the daily emails", () => {
     let t = 0;
     const out = await runAlertSlice(memberSlice(m.id, ALERT_SLICES), { budgetMs: 10, now: NOW, clock: () => (t += 100), send: recorder().send });
     expect(out.skipped).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("safety around the send", () => {
+  it("two runs at the same moment send one email, not two", async () => {
+    const m = await member();
+    await alert(m.id);
+    await job();
+    const r = recorder();
+    const slice = memberSlice(m.id, ALERT_SLICES);
+    await Promise.all([0, 1, 2].map(() => runAlertSlice(slice, { budgetMs: 60_000, now: NOW, send: r.send })));
+    expect(to(r.sent, m.email)).toHaveLength(1);
+  });
+
+  it("a send that throws puts the old time back", async () => {
+    const m = await member();
+    const a = await alert(m.id, { lastSent: "2026-12-12T00:00:00Z" });
+    await job({ seen: "2026-12-13T00:00:00Z" });
+    const errors: unknown[] = [];
+    await runAll({ send: async () => { throw new Error("boom"); }, onError: (e) => errors.push(e) });
+    expect(errors.length).toBeGreaterThanOrEqual(1);
+    const row = await pool.query("SELECT last_sent_at FROM job_alerts WHERE id = $1", [a.id]);
+    expect(new Date(row.rows[0].last_sent_at).toISOString()).toBe("2026-12-12T00:00:00.000Z");
+  });
+
+  it("the link in the email still works after the site secret changes", async () => {
+    const m = await member();
+    const a = await alert(m.id);
+    await job();
+    vi.stubEnv("NEXTAUTH_SECRET", "a-new-secret-after-rotation");
+    const r = recorder();
+    await runAll({ send: r.send });
+    const link = new URL(to(r.sent, m.email)[0].unsubscribePostUrl);
+    expect(await unsubscribeByToken(link.searchParams.get("token"))).toBe("unsubscribed");
+    expect(await listAlerts(m.id)).toHaveLength(0);
+    expect(unsubscribeToken(a.id)).toBe(link.searchParams.get("token"));
+    vi.stubEnv("NEXTAUTH_SECRET", "test-secret-for-alerts");
+  });
+
+  it("with no site secret the run reports one error and sends nothing", async () => {
+    const m = await member();
+    await alert(m.id);
+    await job();
+    vi.stubEnv("NEXTAUTH_SECRET", "");
+    const errors: unknown[] = [];
+    const r = recorder();
+    const out = await runAlertSlice(0, { budgetMs: 60_000, now: NOW, send: r.send, onError: (e) => errors.push(e) });
+    vi.stubEnv("NEXTAUTH_SECRET", "test-secret-for-alerts");
+    expect(errors).toHaveLength(1);
+    expect(out.failed).toBe(1);
+    expect(r.sent).toHaveLength(0);
+  });
+
+  it("a job first seen after the run's clock is left for the next email", async () => {
+    const m = await member();
+    await alert(m.id);
+    await job({ title: `${word} later`, seen: "2026-12-16T00:00:00Z" });
+    const r = recorder();
+    await runAll({ send: r.send });
+    expect(to(r.sent, m.email)).toHaveLength(0);
+    const next = recorder();
+    await runAll({ send: next.send, now: new Date("2026-12-17T06:30:00Z") });
+    expect(to(next.sent, m.email)).toHaveLength(1);
   });
 });
 

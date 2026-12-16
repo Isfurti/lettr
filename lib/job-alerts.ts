@@ -81,11 +81,7 @@ export function unsubscribeToken(alertId: string, secret = process.env.AUTH_SECR
 }
 
 export type CreateResult =
-  | { status: "created"; alert: JobAlert }
-  | { status: "invalid_query" }
-  | { status: "unverified" }
-  | { status: "limit"; limit: number }
-  | { status: "no_user" };
+  { status: "created"; alert: JobAlert } | { status: "invalid_query" } | { status: "unverified" } | { status: "limit"; limit: number } | { status: "no_user" };
 
 /** Creates an alert for a member with a verified email, within the plan's limit (5 free, Premium unlimited). */
 export async function createAlert(userId: string, rawQuery: unknown, frequency: unknown): Promise<CreateResult> {
@@ -114,10 +110,13 @@ export async function createAlert(userId: string, rawQuery: unknown, frequency: 
       return { status: "limit", limit };
     }
     const id = randomUUID();
-    const ins = await client.query(
-      "INSERT INTO job_alerts (id, user_id, query, frequency, unsubscribe_token_hash) VALUES ($1, $2, $3, $4, $5) RETURNING *",
-      [id, userId, JSON.stringify(query), freq, hashToken(unsubscribeToken(id))]
-    );
+    const ins = await client.query("INSERT INTO job_alerts (id, user_id, query, frequency, unsubscribe_token_hash) VALUES ($1, $2, $3, $4, $5) RETURNING *", [
+      id,
+      userId,
+      JSON.stringify(query),
+      freq,
+      hashToken(unsubscribeToken(id)),
+    ]);
     await client.query("COMMIT");
     return { status: "created", alert: fromRow(ins.rows[0]) };
   } catch (err) {
@@ -223,17 +222,24 @@ export async function runAlertSlice(
     onError?: (e: unknown) => void;
     dryRun?: boolean;
     send?: Sender;
-  }
+  },
 ): Promise<AlertSliceResult> {
   await ensureSchema();
   const clock = opts.clock ?? Date.now;
   const send = opts.send ?? sendJobAlertEmail;
   const start = clock();
   const out: AlertSliceResult = { alerts: 0, emailed: 0, nothingNew: 0, notDue: 0, notSent: 0, failed: 0, skipped: 0, elapsedMs: 0 };
+  try {
+    unsubscribeToken("check"); // no site secret: one error for the run, not one per alert
+  } catch (e) {
+    out.failed++;
+    opts.onError?.(e);
+    return out;
+  }
   const r = await pool.query(
     `SELECT a.*, u.email FROM job_alerts a JOIN users u ON u.id = a.user_id
-      WHERE a.paused_at IS NULL AND u.email_verified = true
-      ORDER BY a.last_sent_at ASC NULLS FIRST, a.id`
+      WHERE a.paused_at IS NULL AND u.email_verified = true AND u.email IS NOT NULL AND u.email <> ''
+      ORDER BY a.last_sent_at ASC NULLS FIRST, a.id`,
   );
   const mine = (r.rows as (Row & { email: string })[]).filter((x) => memberSlice(x.user_id, ALERT_SLICES) === slice);
   for (const row of mine) {
@@ -259,28 +265,45 @@ export async function runAlertSlice(
         out.emailed++;
         continue;
       }
-      // Paused or deleted while this run was going: no email.
-      const live = await pool.query("SELECT 1 FROM job_alerts WHERE id = $1 AND paused_at IS NULL", [alert.id]);
-      if (!live.rowCount) continue;
-      const base = getAppUrl();
+      // Claim the alert: this moves last_sent_at to this run's time only if the alert is still active and nobody
+      // else has sent it since the list was read. A second run at the same moment (a doubled cron event, a manual
+      // run) gets nothing here and skips it; a pause or an unsubscribe during the run does too. A failed send puts
+      // the old time back, below.
       const token = unsubscribeToken(alert.id);
-      const result = await send({
-        email: row.email,
-        summary: describeQuery(alert.query),
-        jobs: found.jobs.map((j) => ({
-          title: j.title,
-          company: j.companyName,
-          place: j.locationText,
-          source: sourceCredit(j.source).label,
-          url: `${base}/jobs/${j.slug}`,
-        })),
-        total: found.total,
-        searchUrl: `${base}/jobs${filtersToQuery(alert.query)}`,
-        manageUrl: `${base}/jobs/alerts`,
-        unsubscribeConfirmUrl: `${base}/jobs/alerts/unsubscribe?token=${token}`,
-        unsubscribePostUrl: `${base}/api/jobs/alerts/unsubscribe?token=${token}`,
-      });
+      const claimed = await pool.query(
+        `UPDATE job_alerts SET last_sent_at = $2::timestamptz, unsubscribe_token_hash = $4
+          WHERE id = $1 AND paused_at IS NULL AND last_sent_at IS NOT DISTINCT FROM $3::timestamptz
+          RETURNING id`,
+        [alert.id, now, alert.lastSentAt, hashToken(token)], // the hash is re-saved so the emailed link works even if the site secret was changed
+      );
+      if (!claimed.rowCount) continue;
+      const restore = () =>
+        pool.query("UPDATE job_alerts SET last_sent_at = $3::timestamptz WHERE id = $1 AND last_sent_at = $2::timestamptz", [alert.id, now, alert.lastSentAt]);
+      const base = getAppUrl();
+      let result: Awaited<ReturnType<Sender>>;
+      try {
+        result = await send({
+          email: row.email,
+          summary: describeQuery(alert.query),
+          jobs: found.jobs.map((j) => ({
+            title: j.title,
+            company: j.companyName,
+            place: j.locationText,
+            source: sourceCredit(j.source).label,
+            url: `${base}/jobs/${j.slug}`,
+          })),
+          total: found.total,
+          searchUrl: `${base}/jobs${filtersToQuery(alert.query)}`,
+          manageUrl: `${base}/jobs/alerts`,
+          unsubscribeConfirmUrl: `${base}/jobs/alerts/unsubscribe?token=${token}`,
+          unsubscribePostUrl: `${base}/api/jobs/alerts/unsubscribe?token=${token}`,
+        });
+      } catch (e) {
+        await restore();
+        throw e;
+      }
       if (!result.sent) {
+        await restore();
         // No email key (a preview) is expected, not an error. Either way last_sent_at stays, so nothing is lost.
         if (result.reason === "RESEND_API_KEY not configured") out.notSent++;
         else {
@@ -289,7 +312,6 @@ export async function runAlertSlice(
         }
         continue;
       }
-      await pool.query("UPDATE job_alerts SET last_sent_at = $2 WHERE id = $1", [alert.id, now]);
       out.emailed++;
     } catch (e) {
       out.failed++;

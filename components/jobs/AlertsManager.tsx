@@ -26,7 +26,8 @@ export function AlertsManager(props: {
   prefill: Prefill;
 }) {
   const [alerts, setAlerts] = useState<AlertRow[]>(props.initial);
-  const [form, setForm] = useState({ ...props.prefill, frequency: "daily" as "daily" | "weekly" });
+  // A country that is not in the list (a made-up link, or no current jobs there) is dropped, so the form shows what it will save.
+  const [form, setForm] = useState({ ...props.prefill, country: props.countries.includes(props.prefill.country) ? props.prefill.country : "", frequency: "daily" as "daily" | "weekly" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; upgrade: boolean } | null>(null);
 
@@ -57,16 +58,24 @@ export function AlertsManager(props: {
 
   async function patch(id: string, change: { paused?: boolean; frequency?: "daily" | "weekly" }) {
     setError(null);
-    const { res, data } = await call("PATCH", { id, ...change });
-    if (!res.ok) return setError({ text: data.error ?? "We couldn't change the alert.", upgrade: false });
-    setAlerts((cur) => cur.map((a) => (a.id === id ? { ...a, frequency: data.alert.frequency, paused: data.alert.paused } : a)));
+    try {
+      const { res, data } = await call("PATCH", { id, ...change });
+      if (!res.ok) return setError({ text: data.error ?? "We couldn't change the alert.", upgrade: false });
+      setAlerts((cur) => cur.map((a) => (a.id === id ? { ...a, frequency: data.alert.frequency, paused: data.alert.paused } : a)));
+    } catch {
+      setError({ text: "Couldn't reach the server. Try again.", upgrade: false });
+    }
   }
 
   async function remove(id: string) {
     setError(null);
-    const { res, data } = await call("DELETE", { id });
-    if (!res.ok) return setError({ text: data.error ?? "We couldn't delete the alert.", upgrade: false });
-    setAlerts((cur) => cur.filter((a) => a.id !== id));
+    try {
+      const { res, data } = await call("DELETE", { id });
+      if (!res.ok) return setError({ text: data.error ?? "We couldn't delete the alert.", upgrade: false });
+      setAlerts((cur) => cur.filter((a) => a.id !== id));
+    } catch {
+      setError({ text: "Couldn't reach the server. Try again.", upgrade: false });
+    }
   }
 
   return (
@@ -141,13 +150,13 @@ export function AlertsManager(props: {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => patch(a.id, { frequency: a.frequency === "daily" ? "weekly" : "daily" })} className="min-h-11 px-3 font-bold text-brand-blue hover:underline">
+                <button type="button" aria-label={`Make this alert ${a.frequency === "daily" ? "weekly" : "daily"}: ${a.summary}`} onClick={() => patch(a.id, { frequency: a.frequency === "daily" ? "weekly" : "daily" })} className="min-h-11 px-3 font-bold text-brand-blue hover:underline">
                   Make {a.frequency === "daily" ? "weekly" : "daily"}
                 </button>
-                <button type="button" onClick={() => patch(a.id, { paused: !a.paused })} className="min-h-11 px-3 font-bold text-brand-blue hover:underline">
+                <button type="button" aria-label={`${a.paused ? "Resume" : "Pause"} alert: ${a.summary}`} onClick={() => patch(a.id, { paused: !a.paused })} className="min-h-11 px-3 font-bold text-brand-blue hover:underline">
                   {a.paused ? "Resume" : "Pause"}
                 </button>
-                <button type="button" onClick={() => remove(a.id)} className="min-h-11 px-3 font-bold text-slate hover:text-ink hover:underline">
+                <button type="button" aria-label={`Delete alert: ${a.summary}`} onClick={() => remove(a.id)} className="min-h-11 px-3 font-bold text-slate hover:text-ink hover:underline">
                   Delete
                 </button>
               </div>

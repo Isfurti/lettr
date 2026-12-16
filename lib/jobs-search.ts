@@ -137,7 +137,9 @@ export async function newJobsSince(
   await ensureSchema();
   const w = where({ ...f, page: 1 }, now);
   const sinceIdx = w.params.push(since);
-  const sql = `${w.sql} AND j.first_seen_at > $${sinceIdx}`;
+  // Both ends are bounded: a job first seen after this run's clock belongs to the next email, never to both.
+  const untilIdx = w.params.push(now);
+  const sql = `${w.sql} AND j.first_seen_at > $${sinceIdx} AND j.first_seen_at <= $${untilIdx}`;
   const order = w.qIndex
     ? `ts_rank(j.search, websearch_to_tsquery('simple', $${w.qIndex})) DESC, j.first_seen_at DESC, j.id`
     : "j.first_seen_at DESC, j.id";
