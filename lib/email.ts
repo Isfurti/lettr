@@ -2,6 +2,16 @@ import { siteUrl } from "./site-url";
 import { COMPANY } from "./company";
 import { EMAIL_SIGN_OFF } from "./tagline";
 
+/** Header names are plain tokens and values are one line: anything else could inject another header. */
+function cleanHeaders(h: Record<string, string>): Record<string, string> | "invalid" | null {
+  const entries = Object.entries(h);
+  if (!entries.length) return null;
+  for (const [k, v] of entries) {
+    if (!/^[A-Za-z][A-Za-z0-9-]{0,63}$/.test(k) || typeof v !== "string" || !v.trim() || /[\r\n\u0000]/.test(v)) return "invalid";
+  }
+  return h;
+}
+
 /**
  * Base email sender via Resend. Returns whether it was actually sent -
  * false either means Resend isn't configured (no RESEND_API_KEY) or the
@@ -14,9 +24,13 @@ export async function sendEmail(params: {
   subject: string;
   text: string;
   replyTo?: string;
+  /** Extra mail headers, e.g. List-Unsubscribe. Names and values are checked: no line breaks, no empty values. */
+  headers?: Record<string, string>;
 }): Promise<{ sent: boolean; reason?: string; retryable?: boolean }> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return { sent: false, reason: "RESEND_API_KEY not configured", retryable: false };
+  const headers = params.headers ? cleanHeaders(params.headers) : null;
+  if (headers === "invalid") return { sent: false, reason: "Invalid email header", retryable: false };
 
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -32,6 +46,7 @@ export async function sendEmail(params: {
         reply_to: params.replyTo ?? COMPANY.contactEmail ?? undefined,
         subject: params.subject,
         text: params.text,
+        ...(headers ? { headers } : {}),
       }),
       // A hung call must not hold a whole batch (or a request) until the platform kills it.
       signal: AbortSignal.timeout(15_000),
@@ -185,3 +200,43 @@ export async function sendAutoRenewCancelledEmail(params: { email: string; proUn
       `You can come back any time from ${getAppUrl()}/pricing\n\n${EMAIL_SIGN_OFF}`,
   });
 }
+
+
+export type JobAlertEmailJob = { title: string; company: string; place: string | null; source: string; url: string };
+
+const oneLine = (t: string) => t.replace(/\s+/g, " ").trim();
+
+/**
+ * The email for one job alert: up to ten new jobs, each with where it came from and a link to its page on Lettr,
+ * and the unsubscribe link. The one-click headers let mail apps unsubscribe without opening anything.
+ */
+export async function sendJobAlertEmail(p: {
+  email: string;
+  summary: string;
+  jobs: JobAlertEmailJob[];
+  total: number;
+  searchUrl: string;
+  manageUrl: string;
+  unsubscribeConfirmUrl: string;
+  unsubscribePostUrl: string;
+}): Promise<{ sent: boolean; reason?: string; retryable?: boolean }> {
+  const lines = p.jobs.map(
+    (j, i) =>
+      `${i + 1}. ${oneLine(j.title)} at ${oneLine(j.company)}${j.place ? ` (${oneLine(j.place)})` : ""}\n   Source: ${oneLine(j.source)}\n   ${j.url}`
+  );
+  const more = p.total > p.jobs.length ? `\n${p.total - p.jobs.length} more new ${p.total - p.jobs.length === 1 ? "job" : "jobs"}: ${p.searchUrl}\n` : "";
+  return sendEmail({
+    to: p.email,
+    subject: `${p.total} new ${p.total === 1 ? "job" : "jobs"}: ${oneLine(p.summary).slice(0, 80)}`,
+    text:
+      `New jobs for your Lettr alert (${oneLine(p.summary)}):\n\n${lines.join("\n\n")}\n${more}\n` +
+      `Each job links to its page on Lettr, which links on to the source to apply.\n\n` +
+      `Manage your alerts: ${p.manageUrl}\nUnsubscribe from this alert: ${p.unsubscribeConfirmUrl}\n\n${EMAIL_SIGN_OFF}`,
+    headers: {
+      "List-Unsubscribe": `<${p.unsubscribePostUrl}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  });
+}
+
+export { getAppUrl };

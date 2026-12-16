@@ -40,7 +40,15 @@ export function GatePrompt({ slug, action }: { slug: string; action: JobAction }
 const BUTTONS: { action: JobAction; label: string }[] = [
   { action: "save", label: "Save job" },
   { action: "tailor", label: "Tailor my resume" },
+  { action: "alert", label: "Create alert" },
 ];
+
+/** The alerts page with this job's title (and country) filled in. The member still presses Create there. */
+function alertHref(title: string, country: string | null): string {
+  const p = new URLSearchParams({ q: title.slice(0, 100) });
+  if (country) p.set("country", country);
+  return `/jobs/alerts?${p.toString()}`;
+}
 
 type Saved = "unknown" | "no" | "yes";
 
@@ -49,11 +57,11 @@ type Saved = "unknown" | "no" | "yes";
  * Save button (?action=save) asks once for confirmation instead of saving on its own, so a link can never save a
  * job for someone who only opened it.
  */
-function MemberActions({ slug }: { slug: string }) {
+function MemberActions({ slug, title, country }: { slug: string; title: string; country: string | null }) {
   const [saved, setSaved] = useState<Saved>("unknown");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; upgrade: boolean } | null>(null);
-  const [confirming, setConfirming] = useState<"save" | "tailor" | null>(null);
+  const [confirming, setConfirming] = useState<"save" | "tailor" | "alert" | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,6 +72,7 @@ function MemberActions({ slug }: { slug: string }) {
         setSaved(b.saved ? "yes" : "no");
         const action = new URLSearchParams(window.location.search).get("action");
         if (action === "tailor") setConfirming("tailor");
+        else if (action === "alert") setConfirming("alert");
         else if (action === "save" && !b.saved) setConfirming("save");
       })
       .catch(() => {});
@@ -133,6 +142,19 @@ function MemberActions({ slug }: { slug: string }) {
           </div>
         </div>
       )}
+      {confirming === "alert" && (
+        <div role="dialog" aria-label="Create a job alert" className="mb-3 rounded-xl border border-rule bg-white p-4">
+          <p className="font-bold">Email you new jobs like this one?</p>
+          <div className="mt-3 flex items-center gap-3">
+            <Link href={alertHref(title, country)} className="btn-press rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink shadow-[0_3px_0_var(--gold-deep)]">
+              Set up the alert
+            </Link>
+            <button type="button" onClick={dismissConfirm} className="font-bold text-brand-blue underline">
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         {saved === "yes" ? (
           <p className="rounded-lg border border-rule bg-white px-5 py-3 font-extrabold">
@@ -151,6 +173,11 @@ function MemberActions({ slug }: { slug: string }) {
         {confirming !== "tailor" && (
           <Link href={`/jobs/${encodeURIComponent(slug)}/tailor`} className="rounded-lg border border-rule bg-white px-5 py-3 font-extrabold hover:border-ink">
             Tailor my resume
+          </Link>
+        )}
+        {confirming !== "alert" && (
+          <Link href={alertHref(title, country)} className="rounded-lg border border-rule bg-white px-5 py-3 font-extrabold hover:border-ink">
+            Create alert
           </Link>
         )}
       </div>
@@ -172,10 +199,10 @@ function MemberActions({ slug }: { slug: string }) {
  * Save and Tailor on a job page. The page itself is cached for everyone, so this decides in the browser who is
  * looking. Signed-out visitors get the gate; members get Save and a link to the Tailor page.
  */
-export function JobActions({ slug }: { slug: string }) {
+export function JobActions({ slug, title, country }: { slug: string; title: string; country: string | null }) {
   const { status } = useSession();
   const [asked, setAsked] = useState<JobAction | null>(null);
-  if (status === "authenticated") return <MemberActions slug={slug} />;
+  if (status === "authenticated") return <MemberActions slug={slug} title={title} country={country} />;
   if (status !== "unauthenticated") return null;
   return (
     <div>

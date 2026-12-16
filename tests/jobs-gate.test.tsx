@@ -66,6 +66,7 @@ describe("the return address for a job action", () => {
   it("keeps the older fixed destinations", () => {
     expect(afterSignIn("pricing")).toBe("/pricing");
     expect(afterSignIn("builder")).toBe("/dashboard?draft=save");
+    expect(afterSignIn("alerts")).toBe("/jobs/alerts");
   });
 });
 
@@ -87,15 +88,16 @@ describe("the sign-up prompt", () => {
   });
 });
 
-describe("Save and Tailor on the job page", () => {
+describe("Save, Tailor and Create alert on the job page", () => {
   it("are offered to a signed-out visitor, and to nobody while the session is unknown", async () => {
     const { JobActions } = await import("@/components/jobs/JobActions");
     status = "unauthenticated";
-    const out = renderToStaticMarkup(<JobActions slug={SLUG} />);
+    const out = renderToStaticMarkup(<JobActions slug={SLUG} title="Designer" country="IN" />);
     expect(out).toContain("Save job");
     expect(out).toContain("Tailor my resume");
+    expect(out).toContain("Create alert");
     expect(out).not.toContain("Sign up to"); // the prompt opens on click
     status = "loading";
-    expect(renderToStaticMarkup(<JobActions slug={SLUG} />)).toBe("");
+    expect(renderToStaticMarkup(<JobActions slug={SLUG} title="Designer" country="IN" />)).toBe("");
   });
 });

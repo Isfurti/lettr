@@ -123,6 +123,49 @@ export async function searchJobs(f: JobFilters, now = new Date()): Promise<{ job
   };
 }
 
+/**
+ * Listed jobs that match a saved search and were first seen after `since` (for job alerts): the best matches first,
+ * then the newest, at most `limit`, plus how many matched in all. Same listing rules as the search page, so an alert
+ * never mentions a job the page would not show.
+ */
+export async function newJobsSince(
+  f: Omit<JobFilters, "page">,
+  since: Date,
+  limit: number,
+  now = new Date()
+): Promise<{ jobs: JobCard[]; total: number }> {
+  await ensureSchema();
+  const w = where({ ...f, page: 1 }, now);
+  const sinceIdx = w.params.push(since);
+  const sql = `${w.sql} AND j.first_seen_at > $${sinceIdx}`;
+  const order = w.qIndex
+    ? `ts_rank(j.search, websearch_to_tsquery('simple', $${w.qIndex})) DESC, j.first_seen_at DESC, j.id`
+    : "j.first_seen_at DESC, j.id";
+  const [list, count] = await Promise.all([
+    pool.query(
+      `SELECT j.id, j.slug, j.title, j.company_name, j.location_text, j.country_code, j.remote, j.source, j.apply_url, j.first_seen_at
+       FROM jobs j WHERE ${sql} ORDER BY ${order} LIMIT ${Math.max(1, Math.floor(limit))}`,
+      w.params
+    ),
+    pool.query(`SELECT count(*)::int AS n FROM jobs j WHERE ${sql}`, w.params),
+  ]);
+  return {
+    total: count.rows[0].n,
+    jobs: list.rows.map((r) => ({
+      id: r.id,
+      slug: r.slug,
+      title: r.title,
+      companyName: r.company_name,
+      locationText: r.location_text,
+      countryCode: r.country_code,
+      remote: r.remote,
+      source: r.source,
+      applyUrl: r.apply_url,
+      firstSeenAt: r.first_seen_at,
+    })),
+  };
+}
+
 /** Countries that have at least one listed job, for the country filter. */
 export async function countriesWithJobs(now = new Date()): Promise<string[]> {
   await ensureSchema();

@@ -153,7 +153,7 @@ export default async function JobPage({ params }: { params: Params }) {
           </a>
         </div>
         <div className="mt-3">
-          <JobActions slug={job.slug} />
+          <JobActions slug={job.slug} title={job.title} country={job.countryCode} />
         </div>
 
         <section className="mt-10" aria-label="Job description">

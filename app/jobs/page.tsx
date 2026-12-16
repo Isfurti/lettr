@@ -84,6 +84,13 @@ export default async function JobsPage({ searchParams }: { searchParams: SP }) {
             Remote only
           </label>
         </form>
+        {filtered && (
+          <p className="mt-4">
+            <Link href={`/jobs/alerts${filtersToQuery(f)}`} className="font-bold text-brand-blue underline">
+              Email me new jobs for this search
+            </Link>
+          </p>
+        )}
 
         {jobs.length === 0 ? (
           <div className="mt-10 rounded-xl border border-rule bg-white p-8">

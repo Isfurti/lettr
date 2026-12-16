@@ -56,6 +56,7 @@ export function afterSignIn(next: string | null | undefined): string {
   if (next === "linkedin") return "/dashboard/linkedin";
   if (next === "interview") return "/dashboard/interview";
   if (next === "tracker") return "/dashboard/applications";
+  if (next === "alerts") return "/jobs/alerts";
   if (next === "resignation") return "/builder/new?tab=resignation-letter";
   return "/dashboard";
 }

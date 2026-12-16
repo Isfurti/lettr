@@ -48,6 +48,18 @@
     {
       "path": "/api/cron/jobs-cleanup",
       "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/jobs-alerts/0",
+      "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/cron/jobs-alerts/1",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/jobs-alerts/2",
+      "schedule": "0 7 * * *"
     }
   ]
 }
