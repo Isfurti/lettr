@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
-import pool, { claimBillingEvent, ensureSchema, markSubscriptionCancelling, releaseBillingEvent, setSubscriptionStatus, type ProSubscriptionRow } from "@/lib/db";
+import pool, { claimBillingEvent, ensureSchema, releaseBillingEvent, setSubscriptionStatus, type ProSubscriptionRow } from "@/lib/db";
 import { ALREADY_STOPPED } from "@/lib/account-deletion";
 import { sendOldPlanEndingEmail } from "@/lib/email";
 import { cancelSubscriptionAtCycleEnd, cancelSubscriptionNow, fetchSubscription } from "@/lib/razorpay";
@@ -60,30 +60,73 @@ export type RetireResult = {
   emailsSent: number;
   /** Plans or emails that failed this time: run again to retry only those. */
   failed: number;
-  /** Which old prices were found, as "plan currency amount": count. */
+  /** Which old prices were found, as "plan currency amount" (the amount in whole currency units): count. */
   byPrice: Record<string, number>;
+  /** Old-price plans this run deliberately does not touch, by reason: halted, unpaid checkout (created), no member (account deleted, plan left running by choice). */
+  notTouched: { halted: number; created: number; noMember: number };
+  /** Plans that failed this time, so they can be looked at. Subscription ids only. */
+  failedIds: string[];
   stoppedEarly: boolean;
 };
 
 const MARKED = "old-price-marked:";
 const NOTICED = "old-price-notice:";
-const RUN_BUDGET_MS = 100_000;
+const RUN_BUDGET_MS = 80_000;
 
 type LiveRow = ProSubscriptionRow & { email: string };
 
-async function liveOldSubscriptions(): Promise<LiveRow[]> {
+async function liveOldSubscriptions(userIds: string[] | null): Promise<LiveRow[]> {
   const r = await pool.query<LiveRow>(
     `SELECT s.*, u.email FROM pro_subscriptions s JOIN users u ON u.id = s.user_id
       WHERE s.status IN ('active', 'pending') AND NOT s.cancel_at_cycle_end
-      ORDER BY s.created_at, s.id`
+        AND ($1::text[] IS NULL OR s.user_id = ANY($1))
+      ORDER BY s.created_at, s.id`,
+    [userIds]
   );
   return r.rows.filter(isOldPriceSubscription);
+}
+
+/** Old-price plans this run leaves alone, counted so the dry run shows them. */
+async function untouchedOldSubscriptions(userIds: string[] | null): Promise<RetireResult["notTouched"]> {
+  const r = await pool.query<ProSubscriptionRow>(
+    `SELECT s.* FROM pro_subscriptions s
+      WHERE (s.status IN ('halted', 'created') OR (s.user_id IS NULL AND s.status IN ('active', 'pending') AND NOT s.cancel_at_cycle_end))
+        AND ($1::text[] IS NULL OR s.user_id = ANY($1))`,
+    [userIds]
+  );
+  const out = { halted: 0, created: 0, noMember: 0 };
+  for (const s of r.rows.filter(isOldPriceSubscription)) {
+    if (s.user_id === null) out.noMember++;
+    else if (s.status === "halted") out.halted++;
+    else out.created++;
+  }
+  return out;
+}
+
+/**
+ * Writes "this plan is stopped" and "this member is waiting for the notice" together, so a plan can never be stopped
+ * here without its notice being remembered (a stopped plan is skipped by the next run, so the notice would be lost).
+ */
+async function recordStopped(id: string, how: "cycle_end" | "now"): Promise<void> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    if (how === "now") await client.query("UPDATE pro_subscriptions SET status = 'cancelled', updated_at = now() WHERE id = $1", [id]);
+    else await client.query("UPDATE pro_subscriptions SET cancel_at_cycle_end = true, updated_at = now() WHERE id = $1", [id]);
+    await client.query("INSERT INTO billing_events (event_id, kind, payment_id) VALUES ($1, 'old_price_marked', NULL) ON CONFLICT (event_id) DO NOTHING", [MARKED + id]);
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 type NoticeRow = ProSubscriptionRow & { email: string; country_code: string | null; pricing_tier: string | null; plan: string; pro_until: string | Date | null };
 
 /** Plans this run (or an earlier one) marked, whose member has not yet been emailed. */
-async function waitingNotices(): Promise<NoticeRow[]> {
+async function waitingNotices(userIds: string[] | null): Promise<NoticeRow[]> {
   const r = await pool.query<NoticeRow>(
     `SELECT s.*, u.email, u.country_code, u.pricing_tier, u.plan, u.pro_until
        FROM billing_events m
@@ -91,8 +134,9 @@ async function waitingNotices(): Promise<NoticeRow[]> {
        JOIN users u ON u.id = s.user_id
       WHERE m.kind = 'old_price_marked'
         AND NOT EXISTS (SELECT 1 FROM billing_events n WHERE n.event_id = $2 || s.id)
+        AND ($3::text[] IS NULL OR s.user_id = ANY($3))
       ORDER BY m.received_at, s.id`,
-    [MARKED.length + 1, NOTICED]
+    [MARKED.length + 1, NOTICED, userIds]
   );
   return r.rows;
 }
@@ -115,20 +159,22 @@ function noticeFor(row: NoticeRow, now: Date) {
  * email fails, so the next run tries only that member again). A plan the member already set to stop is left alone and
  * gets no email. With `dryRun` it only counts.
  */
-export async function retireOldPrices(opts: { dryRun?: boolean; now?: Date; deps?: RetireDeps; clock?: () => number } = {}): Promise<RetireResult> {
+export async function retireOldPrices(opts: { dryRun?: boolean; now?: Date; deps?: RetireDeps; clock?: () => number; userIds?: string[] } = {}): Promise<RetireResult> {
   await ensureSchema();
   const dryRun = opts.dryRun ?? true;
   const deps = opts.deps ?? liveRetireDeps;
   const now = opts.now ?? new Date();
   const clock = opts.clock ?? Date.now;
   const start = clock();
+  const userIds = opts.userIds ?? null;
   const over = () => clock() - start >= RUN_BUDGET_MS;
-  const out: RetireResult = { dryRun, found: 0, markedAtCycleEnd: 0, stoppedNow: 0, alreadyStopped: 0, emailsWaiting: 0, emailsSent: 0, failed: 0, byPrice: {}, stoppedEarly: false };
+  const out: RetireResult = { dryRun, found: 0, markedAtCycleEnd: 0, stoppedNow: 0, alreadyStopped: 0, emailsWaiting: 0, emailsSent: 0, failed: 0, byPrice: {}, notTouched: { halted: 0, created: 0, noMember: 0 }, failedIds: [], stoppedEarly: false };
 
-  const live = await liveOldSubscriptions();
+  const live = await liveOldSubscriptions(userIds);
   out.found = live.length;
+  out.notTouched = await untouchedOldSubscriptions(userIds);
   for (const s of live) {
-    const k = `${s.plan_id} ${s.currency} ${s.amount}`;
+    const k = `${s.plan_id} ${s.currency} ${Number(s.amount) / 100}`;
     out.byPrice[k] = (out.byPrice[k] ?? 0) + 1;
   }
 
@@ -142,8 +188,13 @@ export async function retireOldPrices(opts: { dryRun?: boolean; now?: Date; deps
         if (s.status === "pending") {
           // A renewal failed and Razorpay is still retrying it. "At the end of the cycle" would leave the unpaid cycle open
           // for more retries at the old price, so it is stopped now. Premium already paid for runs to its end date either way.
-          await stopAtRazorpay(deps, s.id, () => deps.cancelNow(s.id));
-          await setSubscriptionStatus(s.id, "cancelled");
+          const state = await stopAtRazorpay(deps, s.id, () => deps.cancelNow(s.id));
+          if (state === "already") {
+            await setSubscriptionStatus(s.id, "cancelled");
+            out.alreadyStopped++;
+            continue; // Razorpay stopped it before we got here: no email
+          }
+          await recordStopped(s.id, "now");
           out.stoppedNow++;
         } else {
           const state = await stopAtRazorpay(deps, s.id, () => deps.cancelAtCycleEnd(s.id));
@@ -152,20 +203,20 @@ export async function retireOldPrices(opts: { dryRun?: boolean; now?: Date; deps
             out.alreadyStopped++;
             continue; // nothing left to renew, so no email
           }
-          await markSubscriptionCancelling(s.id);
+          await recordStopped(s.id, "cycle_end");
           out.markedAtCycleEnd++;
         }
-        await claimBillingEvent({ eventId: MARKED + s.id, kind: "old_price_marked", paymentId: null });
       } catch (err) {
         out.failed++;
+        out.failedIds.push(s.id);
         Sentry.captureException(err, { extra: { subscriptionId: s.id } });
       }
     }
   }
 
-  const waiting = await waitingNotices();
+  const waiting = await waitingNotices(userIds);
   if (dryRun) {
-    out.emailsWaiting = waiting.length + live.filter((s) => s.status === "active" || s.status === "pending").length;
+    out.emailsWaiting = waiting.length + live.length; // at most: a plan Razorpay turns out to have stopped already gets none
     return out;
   }
   for (const row of waiting) {
@@ -182,6 +233,7 @@ export async function retireOldPrices(opts: { dryRun?: boolean; now?: Date; deps
     } catch (err) {
       await releaseBillingEvent(NOTICED + row.id).catch(() => {});
       out.failed++;
+      out.failedIds.push(row.id);
       Sentry.captureException(err, { extra: { subscriptionId: row.id } });
     }
   }

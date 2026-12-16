@@ -197,7 +197,9 @@ export async function sendOldPlanEndingEmail(p: {
       (p.premiumUntil
         ? `Your Premium keeps running until ${p.premiumUntil}, then your account moves to the free plan. All your resumes stay saved.\n\n`
         : `Your account is on the free plan. All your resumes stay saved.\n\n`) +
-      `To keep Premium, choose a plan at the new price. Nothing is charged until you do:\n` +
+      (p.premiumUntil
+        ? `To keep Premium after that, you can pick a plan at the new price once your current time has run out, so after ${p.premiumUntil}. Nothing is charged until you do:\n`
+        : `To keep Premium, pick a plan at the new price. Nothing is charged until you do:\n`) +
       `Monthly: ${p.monthly}\n3 months: ${p.quarter}\n` +
       (p.taxNote ? `${p.taxNote}\n` : "") +
       `\n${getAppUrl()}/pricing\n\n${EMAIL_SIGN_OFF}`,

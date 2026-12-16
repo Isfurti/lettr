@@ -103,6 +103,7 @@ async function rzp<T>(path: string, init: { method: "GET" | "POST"; body?: unkno
       "Content-Type": "application/json",
     },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    signal: AbortSignal.timeout(15_000), // a Razorpay call that hangs must not hold a whole run until the platform kills it
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok || !body?.id) {

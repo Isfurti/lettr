@@ -5,11 +5,13 @@ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn(), captureMessage: vi
 
 import pool, { createProSubscription, createUser, getProSubscription, setSubscriptionStatus } from "@/lib/db";
 import { currentAmounts, isOldPriceSubscription, retireOldPrices, type RetireDeps } from "@/lib/old-prices";
+import { sendOldPlanEndingEmail } from "@/lib/email";
 import { REGION_PRICES } from "@/lib/plans";
 import { handleBillingEvent } from "@/lib/billing-events";
 
 const users: string[] = [];
 const subs: string[] = [];
+const mineIds: string[] = [];
 afterAll(async () => {
   if (subs.length) await pool.query("DELETE FROM billing_events WHERE event_id = ANY($1)", [subs.flatMap((s) => [`old-price-marked:${s}`, `old-price-notice:${s}`])]);
   if (users.length) await pool.query("DELETE FROM users WHERE id = ANY($1)", [users]);
@@ -20,6 +22,7 @@ afterAll(async () => {
 async function member(o: { plan?: string; amount?: number; currency?: string; status?: string; cancelAtEnd?: boolean; country?: string; proUntilDays?: number } = {}) {
   const id = randomUUID();
   users.push(id);
+  mineIds.push(id);
   await createUser({ id, email: `op-${id}@example.com`, passwordHash: "x", countryCode: o.country ?? "IN", pricingTier: "value" });
   if (o.proUntilDays !== undefined) await pool.query("UPDATE users SET plan = 'pro', pro_until = now() + make_interval(days => $2) WHERE id = $1", [id, o.proUntilDays]);
   const subId = `sub_${randomUUID().slice(0, 14)}`;
@@ -50,6 +53,9 @@ const mine = (ids: string[]) => (calls: ReturnType<typeof deps>["calls"]) => ({
   atEnd: calls.atEnd.filter((s) => ids.includes(s)),
   now: calls.now.filter((s) => ids.includes(s)),
 });
+
+/** Runs the job for this file's members only: other test files share the database. */
+const retire = (o: Parameters<typeof retireOldPrices>[0]) => retireOldPrices({ userIds: mineIds, ...o });
 
 beforeEach(() => vi.stubEnv("RESEND_API_KEY", ""));
 afterEach(() => vi.unstubAllEnvs());
@@ -82,10 +88,10 @@ describe("retiring the old prices", () => {
   it("a dry run counts and changes nothing", async () => {
     const m = await member();
     const { d, calls } = deps();
-    const r = await retireOldPrices({ dryRun: true, deps: d });
+    const r = await retire({ dryRun: true, deps: d });
     expect(r.dryRun).toBe(true);
     expect(r.found).toBeGreaterThanOrEqual(1);
-    expect(Object.keys(r.byPrice).some((k) => k === "monthly INR 99900")).toBe(true);
+    expect(Object.keys(r.byPrice).some((k) => k === "monthly INR 999")).toBe(true);
     expect(calls.atEnd).toEqual([]);
     expect(calls.emails).toEqual([]);
     expect((await getProSubscription(m.subId))?.cancel_at_cycle_end).toBe(false);
@@ -94,7 +100,7 @@ describe("retiring the old prices", () => {
   it("sets an active old plan to end at its renewal date, emails the member once, and does nothing on a second run", async () => {
     const m = await member({ proUntilDays: 20, amount: 99900 });
     const first = deps();
-    const r1 = await retireOldPrices({ dryRun: false, deps: first.d });
+    const r1 = await retire({ dryRun: false, deps: first.d });
     expect(mine([m.subId])(first.calls).atEnd).toEqual([m.subId]);
     expect((await getProSubscription(m.subId))?.cancel_at_cycle_end).toBe(true);
     expect(r1.markedAtCycleEnd).toBeGreaterThanOrEqual(1);
@@ -103,7 +109,7 @@ describe("retiring the old prices", () => {
     expect(mail[0]).toMatchObject({ monthly: "₹1,460", premiumUntil: expect.stringMatching(/20\d\d$/), taxNote: "Prices include GST." });
 
     const second = deps();
-    await retireOldPrices({ dryRun: false, deps: second.d });
+    await retire({ dryRun: false, deps: second.d });
     expect(mine([m.subId])(second.calls).atEnd).toEqual([]);
     expect(second.calls.emails.filter((e) => e.email === m.email)).toHaveLength(0);
   });
@@ -111,7 +117,7 @@ describe("retiring the old prices", () => {
   it("stops a plan whose renewal failed now, because Razorpay is still retrying it at the old price", async () => {
     const m = await member({ status: "pending", proUntilDays: -1 });
     const { d, calls } = deps();
-    await retireOldPrices({ dryRun: false, deps: d });
+    await retire({ dryRun: false, deps: d });
     expect(mine([m.subId])(calls)).toEqual({ atEnd: [], now: [m.subId] });
     expect((await getProSubscription(m.subId))?.status).toBe("cancelled");
     const mail = calls.emails.filter((e) => e.email === m.email);
@@ -124,7 +130,7 @@ describe("retiring the old prices", () => {
     const already = await member({ cancelAtEnd: true });
     const halted = await member({ status: "halted" });
     const { d, calls } = deps();
-    await retireOldPrices({ dryRun: false, deps: d });
+    await retire({ dryRun: false, deps: d });
     const touched = [...calls.atEnd, ...calls.now];
     for (const m of [current, already, halted]) {
       expect(touched).not.toContain(m.subId);
@@ -132,23 +138,49 @@ describe("retiring the old prices", () => {
     }
   });
 
+  it("remembers the notice together with the stop, so a stopped plan always gets its email", async () => {
+    const m = await member();
+    const { d } = deps({ sendEmail: async () => ({ sent: false, reason: "down", retryable: true }) });
+    await retire({ dryRun: false, deps: d });
+    const marker = await pool.query("SELECT 1 FROM billing_events WHERE event_id = $1", [`old-price-marked:${m.subId}`]);
+    expect(marker.rowCount).toBe(1);
+    expect((await getProSubscription(m.subId))?.cancel_at_cycle_end).toBe(true);
+  });
+
+  it("the dry run shows what it will leave alone, and the price in whole currency units", async () => {
+    await member({ status: "halted" });
+    await member({ status: "created" });
+    await member({ amount: 99900 });
+    const r = await retire({ dryRun: true });
+    expect(r.notTouched.halted).toBeGreaterThanOrEqual(1);
+    expect(r.notTouched.created).toBeGreaterThanOrEqual(1);
+    expect(r.byPrice["monthly INR 999"]).toBeGreaterThanOrEqual(1);
+  });
+
+  it("lists the plans that failed, by id", async () => {
+    const m = await member();
+    const { d } = deps({ cancelAtCycleEnd: async () => { throw new Error("nope"); } });
+    const r = await retire({ dryRun: false, deps: d });
+    expect(r.failedIds).toContain(m.subId);
+  });
+
   it("a yearly plan is retired whatever its amount", async () => {
     const m = await member({ plan: "yearly", amount: 329900 });
     const { d, calls } = deps();
-    await retireOldPrices({ dryRun: false, deps: d });
+    await retire({ dryRun: false, deps: d });
     expect(calls.atEnd).toContain(m.subId);
   });
 
   it("when Razorpay refuses, nothing is marked and nobody is emailed, and the next run finishes the job", async () => {
     const m = await member();
     const bad = deps({ cancelAtCycleEnd: async () => { throw new Error("Razorpay is down"); } });
-    const r1 = await retireOldPrices({ dryRun: false, deps: bad.d });
+    const r1 = await retire({ dryRun: false, deps: bad.d });
     expect(r1.failed).toBeGreaterThanOrEqual(1);
     expect((await getProSubscription(m.subId))?.cancel_at_cycle_end).toBe(false);
     expect(bad.calls.emails.some((e) => e.email === m.email)).toBe(false);
 
     const good = deps();
-    await retireOldPrices({ dryRun: false, deps: good.d });
+    await retire({ dryRun: false, deps: good.d });
     expect(good.calls.atEnd).toContain(m.subId);
     expect(good.calls.emails.filter((e) => e.email === m.email)).toHaveLength(1);
   });
@@ -156,7 +188,7 @@ describe("retiring the old prices", () => {
   it("a plan Razorpay already stopped is corrected here and the member is not emailed", async () => {
     const m = await member();
     const { d, calls } = deps({ cancelAtCycleEnd: async () => { throw new Error("already cancelled"); }, status: async () => "cancelled" });
-    await retireOldPrices({ dryRun: false, deps: d });
+    await retire({ dryRun: false, deps: d });
     expect((await getProSubscription(m.subId))?.status).toBe("cancelled");
     expect(calls.emails.some((e) => e.email === m.email)).toBe(false);
   });
@@ -164,16 +196,16 @@ describe("retiring the old prices", () => {
   it("if the email fails, the plan is not stopped twice and the next run sends that one email", async () => {
     const m = await member();
     const bad = deps({ sendEmail: async () => ({ sent: false, reason: "Resend returned 500", retryable: true }) });
-    const r1 = await retireOldPrices({ dryRun: false, deps: bad.d });
+    const r1 = await retire({ dryRun: false, deps: bad.d });
     expect(r1.failed).toBeGreaterThanOrEqual(1);
     expect(bad.calls.atEnd).toContain(m.subId);
 
     const good = deps();
-    await retireOldPrices({ dryRun: false, deps: good.d });
+    await retire({ dryRun: false, deps: good.d });
     expect(good.calls.atEnd).not.toContain(m.subId);
     expect(good.calls.emails.filter((e) => e.email === m.email)).toHaveLength(1);
     const again = deps();
-    await retireOldPrices({ dryRun: false, deps: again.d });
+    await retire({ dryRun: false, deps: again.d });
     expect(again.calls.emails.some((e) => e.email === m.email)).toBe(false);
   });
 
@@ -181,7 +213,7 @@ describe("retiring the old prices", () => {
     const m = await member();
     const a = deps();
     const b = deps();
-    await Promise.all([retireOldPrices({ dryRun: false, deps: a.d }), retireOldPrices({ dryRun: false, deps: b.d })]);
+    await Promise.all([retire({ dryRun: false, deps: a.d }), retire({ dryRun: false, deps: b.d })]);
     const sent = [...a.calls.emails, ...b.calls.emails].filter((e) => e.email === m.email);
     expect(sent).toHaveLength(1);
   });
@@ -190,11 +222,11 @@ describe("retiring the old prices", () => {
     const m = await member();
     let t = 0;
     const { d, calls } = deps();
-    const r = await retireOldPrices({ dryRun: false, deps: d, clock: () => (t += 200_000) });
+    const r = await retire({ dryRun: false, deps: d, clock: () => (t += 200_000) });
     expect(r.stoppedEarly).toBe(true);
     expect(calls.atEnd).not.toContain(m.subId);
     const next = deps();
-    await retireOldPrices({ dryRun: false, deps: next.d });
+    await retire({ dryRun: false, deps: next.d });
     expect(next.calls.atEnd).toContain(m.subId);
   });
 });
@@ -203,7 +235,7 @@ describe("old plan ids stay known to the payment handler", () => {
   it("still records a charge Razorpay sends for a retired old-price plan, and still applies its closing events", async () => {
     const m = await member({ amount: 99900 });
     const { d } = deps();
-    await retireOldPrices({ dryRun: false, deps: d });
+    await retire({ dryRun: false, deps: d });
     const end = Math.floor((Date.now() + 30 * 86_400_000) / 1000);
     const t = Math.floor(Date.now() / 1000) - 1000;
     const handlerDeps = { sendRenewalFailedEmail: async () => ({ sent: true }), emailConfigured: () => false, fetchInvoiceSubscriptionId: async () => null };
@@ -227,6 +259,35 @@ describe("old plan ids stay known to the payment handler", () => {
   });
 });
 
+describe("the email", () => {
+  const send = async (p: Partial<Parameters<typeof sendOldPlanEndingEmail>[0]>) => {
+    const fetchMock = vi.fn(async (_u: string, init: { body: string }) => ({ ok: true, status: 200, json: async () => ({ id: "e" }), _body: JSON.parse(init.body) }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    await sendOldPlanEndingEmail({ email: "a@example.com", premiumUntil: "5 Jan 2027", monthly: "₹1,460", quarter: "₹3,490", taxNote: "Prices include GST.", ...p });
+    return JSON.parse((fetchMock.mock.calls[0][1] as { body: string }).body).text as string;
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("says the plan will not renew, until when Premium runs, that a new plan opens after that date, and the new prices", async () => {
+    const text = await send({});
+    expect(text).toContain("will not renew");
+    expect(text).toContain("keeps running until 5 Jan 2027");
+    expect(text).toContain("after 5 Jan 2027");
+    expect(text).toContain("Monthly: ₹1,460");
+    expect(text).toContain("3 months: ₹3,490");
+    expect(text).toContain("Prices include GST.");
+    expect(text).not.toContain("You will not be charged again for it. Nothing");
+  });
+
+  it("when Premium has already ended, says so and does not promise a date", async () => {
+    const text = await send({ premiumUntil: null, taxNote: null });
+    expect(text).toContain("Your account is on the free plan");
+    expect(text).not.toContain("keeps running");
+    expect(text).not.toContain("GST");
+  });
+});
+
 describe("the release-day route", () => {
   const call = async (secret: string | null, qs = "") => {
     const mod = await import("@/app/api/cron/retire-old-prices/route");
@@ -239,6 +300,22 @@ describe("the release-day route", () => {
     expect((await call("wrong")).status).toBe(401);
     vi.stubEnv("CRON_SECRET", "");
     expect((await call("")).status).toBe(401);
+  });
+
+  it("acting needs keys that match the environment and the number from a dry run", async () => {
+    vi.stubEnv("CRON_SECRET", "s3cret");
+    const m = await member();
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_abc");
+    expect((await call("s3cret", "?run=1&confirm=1")).status).toBe(409); // test keys on production
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("RAZORPAY_KEY_ID", "rzp_live_abc");
+    expect((await call("s3cret", "?run=1&confirm=1")).status).toBe(409); // live keys on a preview
+    vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_abc");
+    const wrong = await call("s3cret", "?run=1&confirm=-5");
+    expect(wrong.status).toBe(409);
+    expect((await wrong.json()).error).toContain("confirm");
+    expect((await getProSubscription(m.subId))?.cancel_at_cycle_end).toBe(false);
   });
 
   it("only counts unless ?run=1 is added", async () => {
