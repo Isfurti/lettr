@@ -207,6 +207,20 @@ export async function listSuggested(userId: string, now = new Date()): Promise<S
   }));
 }
 
+/** How many Suggested jobs a member has right now: the same rule as listSuggested, counted in the database and without its 100-row limit. */
+export async function countSuggested(userId: string, now = new Date()): Promise<number> {
+  await ensureSchema();
+  const today = todayInIndia(now);
+  const r = await pool.query(
+    `SELECT COUNT(*)::int AS n
+       FROM job_matches m JOIN jobs j ON j.id = m.job_id
+      WHERE m.user_id = $1 AND m.state = 'suggested' AND m.suggested_on > $2::date
+        AND j.status = 'active' AND j.expires_at > $3`,
+    [userId, addDays(today, -SUGGESTED_DAYS), now]
+  );
+  return r.rows[0].n;
+}
+
 /** Dismisses a Suggested job for good. Returns false when it was not a Suggested job of this member. */
 export async function dismissSuggested(userId: string, slug: string, now = new Date()): Promise<boolean> {
   await ensureSchema();
