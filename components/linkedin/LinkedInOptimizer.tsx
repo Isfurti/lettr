@@ -27,7 +27,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
     <button
       type="button"
       aria-label={`Copy ${label}`}
-      className={`${BTN} border-2 border-rule bg-white text-brand-blue hover:border-ink`}
+      className={`${BTN} border border-rule bg-white text-brand-blue hover:border-ink`}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
@@ -163,7 +163,7 @@ export function LinkedInOptimizer({
               </select>
             </label>
           )}
-          <label className={`${BTN} border-2 border-rule bg-white text-brand-blue hover:border-ink cursor-pointer focus-within:ring-2 focus-within:ring-brand-blue focus-within:ring-offset-2`}>
+          <label className={`${BTN} border border-rule bg-white text-brand-blue hover:border-ink cursor-pointer focus-within:ring-2 focus-within:ring-brand-blue focus-within:ring-offset-2`}>
             Upload LinkedIn PDF
             <input type="file" accept="application/pdf,.pdf" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadPdf(f); e.target.value = ""; }} />
           </label>

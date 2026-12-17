@@ -13,7 +13,8 @@ import { planAllowances } from "@/lib/free-usage";
 import { scoreResumeQuality, resumeScoreLevel } from "@/lib/resume-score";
 import { formatActivityLabel, timeAgo } from "@/lib/activity-format";
 import { displayTitle } from "@/lib/resume-title";
-import { AppSidebar } from "@/components/AppSidebar";
+import { MemberShell } from "@/components/profile/MemberShell";
+import { getOwnCard } from "@/lib/own-card";
 import { ScoreRing } from "@/components/ScoreRing";
 import { NewResumeButton } from "@/components/NewResumeButton";
 import { ImportResumeButton } from "@/components/ImportResumeButton";
@@ -40,13 +41,14 @@ export default async function DashboardPage({
   if (!session?.user) redirect("/login");
 
   const userId = (session.user as { id: string }).id;
-  const [resumeRows, foundUser, recentActivity, headersList, invoices, applications] = await Promise.all([
+  const [resumeRows, foundUser, recentActivity, headersList, invoices, applications, me] = await Promise.all([
     listResumesForUser(userId),
     getUserById(userId),
     listRecentActivity(userId, 5),
     headers(),
     listInvoicesForUser(userId),
     listApplications(userId),
+    getOwnCard(userId),
   ]);
   const activeApps = applications.filter((a) => a.status !== "rejected");
   const nextStep = activeApps
@@ -80,25 +82,18 @@ export default async function DashboardPage({
   const initial = displayName[0]?.toUpperCase() ?? "?";
 
   const tipsLeft = score ? score.sections.reduce((n, s) => n + (s.scoredTips ?? s.tips.length), 0) : 0;
-  const card = "min-w-0 rounded-[28px] p-6 flex flex-col";
+  const card = "min-w-0 rounded-2xl p-6 flex flex-col";
   // The "start with the resume you already have" card has its own import and
   // create buttons, so the header doesn't repeat them while it's showing.
   const showStartCard = (Boolean(wantsImport) || resumes.length === 0) && !atResumeLimit;
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row bg-cream text-ink">
-      <AppSidebar
-        isAdmin={isAdmin}
-        plan={plan}
-        proUntil={proUntil}
-        usage={
-          allowances
-            ? { label: "AI rewrites", used: allowances.rewrites.used, limit: allowances.rewrites.limit }
-            : undefined
-        }
-      />
-
-      <main className="flex-1 min-w-0 px-4 sm:px-8 lg:px-12 py-6 sm:py-10 max-w-[1200px] w-full">
+    <MemberShell me={me} isAdmin={isAdmin}>
+        {allowances && (
+          <p className="mb-4 text-sm text-ink-soft">
+            AI rewrites used on the free plan: {allowances.rewrites.used} of {allowances.rewrites.limit}
+          </p>
+        )}
         {user && !user.email_verified && <VerifyEmailBanner />}
         <Suspense fallback={null}>
           <GuestDraftRescue />
@@ -122,7 +117,7 @@ export default async function DashboardPage({
         <div className="flex flex-wrap items-end justify-between gap-5 mb-8">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <h1 className="font-brand font-extrabold text-[34px] sm:text-[44px] leading-[1.05] tracking-tight">
+              <h1 className="font-brand font-extrabold text-[28px] sm:text-[36px] leading-tight tracking-tight">
                 Welcome back, {displayName.split(" ")[0]}.
               </h1>
               {plan === "pro" && <ProBadge size="md" />}
@@ -146,7 +141,7 @@ export default async function DashboardPage({
             ) : (
               <Link
                 href="/pricing"
-                className="btn-press inline-flex items-center min-h-11 px-5 rounded-full bg-gold text-ink font-extrabold shadow-[0_4px_0_var(--gold-deep)]"
+                className="btn-press inline-flex items-center min-h-11 px-5 rounded-full bg-gold text-ink font-extrabold"
               >
                 Upgrade for more resumes
               </Link>
@@ -161,7 +156,7 @@ export default async function DashboardPage({
         </div>
 
         {showStartCard && (
-          <div className="mb-8 bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-6 sm:p-8 flex flex-col gap-5">
+          <div className="mb-8 bg-white border border-rule rounded-2xl p-6 sm:p-8 flex flex-col gap-5">
             <div className="max-w-2xl">
               <p className="font-brand font-extrabold text-2xl">
                 {wantsImport ? "Upload your current resume" : "Start with the resume you already have"}
@@ -175,13 +170,13 @@ export default async function DashboardPage({
               <ImportResumeButton />
               <Link
                 href="/resume-checker?from=linkedin"
-                className="btn-press inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-white border-2 border-ink text-[15px] font-bold"
+                className="btn-press inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-white border border-ink text-[15px] font-bold"
               >
                 From LinkedIn
               </Link>
               <Link
                 href="/examples"
-                className="btn-press inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-white border-2 border-ink text-[15px] font-bold"
+                className="btn-press inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-white border border-ink text-[15px] font-bold"
               >
                 Start from an example
               </Link>
@@ -192,7 +187,7 @@ export default async function DashboardPage({
 
         {mostRecent && (
           <div className="grid md:grid-cols-2 xl:grid-cols-[1.35fr_1fr_1fr] gap-5 mb-12">
-            <div className={`${card} bg-white border-2 border-ink shadow-[6px_6px_0_var(--ink)] md:col-span-2 xl:col-span-1`}>
+            <div className={`${card} bg-white border border-rule md:col-span-2 xl:col-span-1`}>
               <div className="flex items-center gap-4 sm:gap-6">
                 <ScoreRing value={score?.overall ?? 0} size={112} strokeWidth={10} />
                 <div className="min-w-0">
@@ -210,7 +205,7 @@ export default async function DashboardPage({
                   </p>
                   <Link
                     href={`/builder/${mostRecent.id}?tab=score`}
-                    className="btn-press mt-3 inline-flex items-center whitespace-nowrap min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold shadow-[0_4px_0_var(--brand-blue-deep)]"
+                    className="btn-press mt-3 inline-flex items-center whitespace-nowrap min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold"
                   >
                     {plan === "pro" ? "Full breakdown" : "Fix next tip"}
                   </Link>
@@ -225,7 +220,7 @@ export default async function DashboardPage({
               </p>
               <Link
                 href={`/builder/${mostRecent.id}?tab=match`}
-                className="btn-press mt-4 self-start inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold shadow-[0_4px_0_var(--brand-blue-deep)]"
+                className="btn-press mt-4 self-start inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold"
               >
                 Check my ATS score
               </Link>
@@ -249,7 +244,7 @@ export default async function DashboardPage({
               </p>
               <Link
                 href={`/builder/${mostRecent.id}?tab=cover-letter`}
-                className="btn-press mt-4 self-start inline-flex items-center min-h-11 px-5 rounded-full bg-gold text-ink font-extrabold shadow-[0_4px_0_var(--gold-deep)]"
+                className="btn-press mt-4 self-start inline-flex items-center min-h-11 px-5 rounded-full bg-gold text-ink font-extrabold"
               >
                 Write a cover letter
               </Link>
@@ -258,7 +253,7 @@ export default async function DashboardPage({
         )}
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-12">
-          <Link href="/dashboard/applications" className="group bg-white border-2 border-rule hover:border-ink rounded-[28px] p-6 flex flex-col">
+          <Link href="/dashboard/applications" className="group bg-white border border-rule hover:border-ink rounded-2xl p-6 flex flex-col">
             <p className="font-extrabold">Applications</p>
             <p className="mt-2 text-slate flex-1">
               {applications.length === 0
@@ -269,12 +264,12 @@ export default async function DashboardPage({
             </p>
             <span className="mt-3 font-bold text-brand-blue group-hover:underline">{applications.length === 0 ? "Start tracking →" : "Open tracker →"}</span>
           </Link>
-          <Link href="/dashboard/interview" className="group bg-white border-2 border-rule hover:border-ink rounded-[28px] p-6 flex flex-col">
+          <Link href="/dashboard/interview" className="group bg-white border border-rule hover:border-ink rounded-2xl p-6 flex flex-col">
             <p className="font-extrabold">Interview practice</p>
             <p className="mt-2 text-slate flex-1">Answer real questions for your role, out loud or typed, and get honest feedback on each answer.</p>
             <span className="mt-3 font-bold text-brand-blue group-hover:underline">Practise now →</span>
           </Link>
-          <Link href="/dashboard/linkedin" className="group bg-white border-2 border-rule hover:border-ink rounded-[28px] p-6 flex flex-col">
+          <Link href="/dashboard/linkedin" className="group bg-white border border-rule hover:border-ink rounded-2xl p-6 flex flex-col">
             <p className="font-extrabold">LinkedIn profile</p>
             <p className="mt-2 text-slate flex-1">Get a profile score, a stronger headline, About and experience, all from your own words. Premium.</p>
             <span className="mt-3 font-bold text-brand-blue group-hover:underline">Improve my profile →</span>
@@ -294,7 +289,7 @@ export default async function DashboardPage({
         />
 
         <div className={`mt-12 grid gap-5 ${plan === "free" && user ? "lg:grid-cols-2" : ""}`}>
-          <section className="bg-white rounded-[28px] border border-rule p-6">
+          <section className="bg-white rounded-2xl border border-rule p-6">
             <h2 className="font-brand font-extrabold text-2xl mb-4">Recently</h2>
             {recentActivity.length === 0 ? (
               <p className="text-slate">Nothing yet. What you do in Lettr will show up here.</p>
@@ -320,7 +315,7 @@ export default async function DashboardPage({
           </section>
 
           {allowances && user && (
-            <section className="bg-white rounded-[28px] border border-rule p-6">
+            <section className="bg-white rounded-2xl border border-rule p-6">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <h2 className="font-brand font-extrabold text-2xl">Your free plan</h2>
                 <Link href="/pricing" className="inline-flex items-center min-h-11 font-bold text-brand-blue hover:underline">
@@ -359,7 +354,7 @@ export default async function DashboardPage({
         </div>
 
         {plan === "pro" || autoSub?.status === "pending" ? (
-          <section className="mt-5 bg-white rounded-[28px] border border-rule p-6 flex flex-wrap items-center justify-between gap-3">
+          <section className="mt-5 bg-white rounded-2xl border border-rule p-6 flex flex-wrap items-center justify-between gap-3">
             <div>
               {autoSub ? (
                 <>
@@ -406,7 +401,7 @@ export default async function DashboardPage({
         ) : null}
 
         {invoices.length > 0 && (
-          <section className="mt-5 bg-white rounded-[28px] border border-rule p-6">
+          <section className="mt-5 bg-white rounded-2xl border border-rule p-6">
             <h2 className="font-brand font-extrabold text-2xl mb-4">Invoices</h2>
             <ul className="divide-y divide-rule">
               {invoices.map((inv) => (
@@ -434,7 +429,6 @@ export default async function DashboardPage({
           <p className="text-sm font-bold text-slate mb-3">Account</p>
           <DeleteAccountButton />
         </section>
-      </main>
-    </div>
+    </MemberShell>
   );
 }

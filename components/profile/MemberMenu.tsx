@@ -32,7 +32,7 @@ const iconClass = "w-4 h-4 shrink-0";
 
 /**
  * The dashboard's options, shown under the counts card on a profile page: the same pages as the dashboard menu
- * (components/AppSidebar.tsx), without Profile: this page is the profile. Admin Portal is for admins only. Premium members see their plan, free members a Go Premium link.
+ * (the old sidebar), without Profile: this page is the profile. Admin Portal is for admins only. Premium members see their plan, free members a Go Premium link.
  */
 export function MemberMenu({
   isAdmin,

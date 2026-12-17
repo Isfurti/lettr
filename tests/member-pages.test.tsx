@@ -10,6 +10,10 @@ import SearchProfilePage from "@/app/dashboard/search-profile/page";
 import ApplicationsPage from "@/app/dashboard/applications/page";
 import ProfileSettingsPage from "@/app/dashboard/profile/page";
 import JobAlertsPage from "@/app/jobs/alerts/page";
+import DashboardPage from "@/app/dashboard/page";
+import LinkedInPage from "@/app/dashboard/linkedin/page";
+import InterviewPage from "@/app/dashboard/interview/page";
+import FeedbackPage from "@/app/dashboard/feedback/page";
 
 let signedIn: { id: string; email: string } | null = null;
 vi.mock("@/lib/auth", () => ({
@@ -242,5 +246,23 @@ describe("pages that share the member layout", () => {
     );
     expect(html).toContain('class="md:hidden mt-6"');
     expect(html).toContain("Sign out");
+  });
+});
+
+describe("the dashboard, LinkedIn, interview and feedback pages", () => {
+  it("use the member layout too, so no signed-in page keeps the old sidebar", async () => {
+    await member();
+    const pages = {
+      dashboard: renderToStaticMarkup(await DashboardPage({ searchParams: Promise.resolve({}) })),
+      linkedin: renderToStaticMarkup(await LinkedInPage()),
+      interview: renderToStaticMarkup(await InterviewPage()),
+      feedback: renderToStaticMarkup(await FeedbackPage()),
+    };
+    for (const [name, html] of Object.entries(pages)) {
+      expect(html, name).toContain('aria-label="Your job search"');
+      expect(html, name).toContain('aria-label="Your account"');
+      expect(html, name).not.toContain('aria-label="Open menu"');
+      expect(html, name).not.toContain("shadow-[6px_6px_0_var(--ink)]");
+    }
   });
 });
