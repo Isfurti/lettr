@@ -7,6 +7,7 @@ vi.mock("@/components/PublicNav", () => ({ PublicNav: () => null }));
 vi.mock("@/components/Footer", () => ({ Footer: () => null }));
 let signedIn: string | null = null;
 vi.mock("@/lib/auth", () => ({ auth: async () => (signedIn ? { user: { id: signedIn, email: "x@example.com" } } : null) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {}, push: () => {} }), redirect: (to: string) => { throw new Error(`redirect:${to}`); } }));
 
 import pool, { createUser } from "@/lib/db";
 import { hashToken } from "@/lib/token-hash";
@@ -529,6 +530,18 @@ describe("the alerts API", () => {
     for (const m of ["GET", "POST", "PATCH", "DELETE"] as const) expect((await call(m, {})).status).toBe(401);
   });
 
+  it("keeps the experience, work mode, pay band and source of the search it was saved from", async () => {
+    const m = await member();
+    signedIn = m.id;
+    const made = await call("POST", { q: word, country: "IN", experience: ["fresher", "1-3"], mode: ["hybrid"], salary: ["6-10"], by: "company", frequency: "daily" });
+    expect(made.status).toBe(201);
+    const summary = made.body.alert.summary as string;
+    for (const part of ["fresher", "1 to 3", "hybrid", "company sites"]) expect(summary.toLowerCase()).toContain(part.split(" ")[0]);
+    const { listAlerts } = await import("@/lib/job-alerts");
+    const [stored] = await listAlerts(m.id);
+    expect(stored.query).toMatchObject({ country: "IN", experience: ["fresher", "1-3"], mode: ["hybrid"], salary: ["6-10"], by: "company" });
+  });
+
   it("creates, lists, pauses and deletes, and never shows the unsubscribe token", async () => {
     const m = await member();
     signedIn = m.id;
@@ -645,5 +658,66 @@ describe("the alerts cron route", () => {
     expect(res.status).toBe(200);
     expect(body).toMatchObject({ ok: true, dryRun: true });
     expect(JSON.stringify(body)).not.toContain("@");
+  });
+});
+
+describe("the alerts page", () => {
+  const render = async (sp: Record<string, string> = {}) => {
+    const { default: Page } = await import("@/app/jobs/alerts/page");
+    return renderToStaticMarkup(await Page({ searchParams: Promise.resolve(sp) }));
+  };
+
+  it("lists the alerts first, with how often, whether they are paused and what each would find", async () => {
+    const m = await member();
+    signedIn = m.id;
+    const daily = await alert(m.id, { q: word, frequency: "daily" });
+    await alert(m.id, { q: `${word} other`, frequency: "weekly", paused: true });
+    await job({ title: `${word} analyst`, seen: new Date().toISOString() });
+    const html = await render();
+    expect(html.indexOf("Your alerts")).toBeGreaterThan(-1);
+    expect(html.indexOf("Your alerts")).toBeLessThan(html.indexOf("New alert"));
+    expect(html).toContain(">Daily<");
+    expect(html).toContain(">Weekly<");
+    expect(html).toContain("Paused");
+    expect(html).toContain("1 new job since yesterday");
+    expect(html).toContain(`Delete alert: ${word}`);
+    // The left card counts alerts instead of the tracker.
+    expect(html).toMatch(/Alerts on<\/dt><dd[^>]*>1</);
+    expect(html).toMatch(/Saved searches<\/dt><dd[^>]*>2</);
+    expect(html).not.toContain(">Suggested<");
+    expect(daily.id).toBeTruthy();
+  });
+
+  it("has the design's form: title or skill, city, experience, how often, Save alert, and the email note", async () => {
+    const m = await member();
+    signedIn = m.id;
+    const html = await render();
+    for (const t of ["New alert", "Job title or skill", "City", "Experience", "How often", "Save alert", "Alerts are sent to your verified email."]) expect(html).toContain(t);
+    expect(html).toContain("Any experience");
+    expect(html).toContain("Fresher");
+    expect(html).toContain("You have no alerts yet.");
+  });
+
+  it("starts from the search it was opened from, and says what the form has no field for", async () => {
+    const m = await member();
+    signedIn = m.id;
+    const html = await render({ q: "data analyst", place: "Pune", experience: "fresher", mode: "hybrid", country: "IN", salary: "6-10", by: "company" });
+    expect(html).toContain('value="data analyst"');
+    expect(html).toContain('value="Pune"');
+    expect(html).toMatch(/<option value="fresher" selected/);
+    expect(html).toContain("Also saved from your search:");
+    expect(html).toContain("hybrid");
+    expect(html).toContain("a pay band");
+    expect(html).toContain("company sites only");
+  });
+
+  it("counts new jobs in each alert's own window", async () => {
+    const { newJobsText } = await import("@/lib/job-alerts");
+    await job({ title: `${word} analyst`, seen: "2026-12-14T20:00:00Z" });
+    const q = { q: word, place: "", remote: false, country: "" };
+    expect(await newJobsText([{ query: q, frequency: "daily", pausedAt: null }], NOW)).toEqual(["1 new job since yesterday"]);
+    expect(await newJobsText([{ query: q, frequency: "daily", pausedAt: new Date() }], NOW)).toEqual([""]);
+    expect(await newJobsText([{ query: q, frequency: "weekly", pausedAt: null }], NOW)).toEqual(["1 new job this week"]);
+    expect(await newJobsText([{ query: { ...q, q: `${word}zzz` }, frequency: "weekly", pausedAt: null }], NOW)).toEqual(["no new jobs this week"]);
   });
 });

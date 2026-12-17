@@ -45,7 +45,7 @@ export default async function TailorJobPage({ params }: { params: Params }) {
   const me = await getOwnCard(userId);
   const shell = (body: React.ReactNode) => (
     <MemberShell me={me} isAdmin={isAdminEmail(session?.user?.email)} active="Jobs">
-      <div className="max-w-[800px]">{body}</div>
+      <div className="max-w-5xl">{body}</div>
     </MemberShell>
   );
 
@@ -76,6 +76,7 @@ export default async function TailorJobPage({ params }: { params: Params }) {
       slug={job.slug}
       title={job.title}
       company={job.companyName}
+      place={job.locationText}
       // The tailor tool reads at most 8,000 characters of a job post (the clip adds three dots).
       jobPost={clip(job.descriptionText ?? "", 7990)}
       isPro={user.plan === "pro"}
@@ -83,7 +84,7 @@ export default async function TailorJobPage({ params }: { params: Params }) {
       period={allowances.period}
       resumes={resumes.map((r) => {
         const data = parseStoredResume(r.data);
-        return { id: r.id, title: displayTitle({ ...r, data }), data };
+        return { id: r.id, title: displayTitle({ ...r, data }), template: r.template, data };
       })}
     />
   );

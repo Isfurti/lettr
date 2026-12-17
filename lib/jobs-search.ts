@@ -290,6 +290,19 @@ export async function newJobsSince(
   };
 }
 
+/** How many listed jobs match a saved search and were first seen in (since, now]: the count of newJobsSince, without the job list. */
+export async function countNewJobsSince(f: Omit<JobFilters, "page">, since: Date, now = new Date()): Promise<number> {
+  await ensureSchema();
+  const w = where({ ...f, page: 1 }, now);
+  const sinceIdx = w.params.push(since);
+  const untilIdx = w.params.push(now);
+  const r = await pool.query(
+    `SELECT count(*)::int AS n FROM jobs j WHERE ${w.sql} AND j.first_seen_at > $${sinceIdx} AND j.first_seen_at <= $${untilIdx}`,
+    w.params
+  );
+  return r.rows[0].n;
+}
+
 /** Countries that have at least one listed job, for the country filter. */
 export async function countriesWithJobs(now = new Date()): Promise<string[]> {
   await ensureSchema();

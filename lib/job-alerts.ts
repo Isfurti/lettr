@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import pool, { ensureSchema } from "./db";
 import { hashToken } from "./token-hash";
-import { parseFilters, newJobsSince, filtersToQuery, SALARY_BANDS, type JobFilters } from "./jobs-search";
+import { parseFilters, newJobsSince, countNewJobsSince, filtersToQuery, SALARY_BANDS, type JobFilters } from "./jobs-search";
 import { PLAN_LIMITS, limitTier } from "./limits";
 import { memberSlice } from "./matching";
 import { sendJobAlertEmail, getAppUrl } from "./email";
@@ -88,6 +88,29 @@ export function describeQuery(q: AlertQuery): string {
   }
   if (q.by) parts.push(q.by === "company" ? "company sites" : "other sources");
   return parts.join(", ") || "all jobs";
+}
+
+/**
+ * "3 new jobs since yesterday", "no new jobs this week": what each alert would have found in its own window (a day for
+ * daily, a week for weekly). Paused alerts get "" (the page shows "Paused"). Counts only, a few at a time, so a long
+ * list never takes the whole connection pool.
+ */
+export async function newJobsText(alerts: Pick<JobAlert, "query" | "frequency" | "pausedAt">[], now = new Date()): Promise<string[]> {
+  const out: string[] = [];
+  for (let i = 0; i < alerts.length; i += 4) {
+    out.push(
+      ...(await Promise.all(
+        alerts.slice(i, i + 4).map(async (a) => {
+          if (a.pausedAt) return "";
+          const weekly = a.frequency === "weekly";
+          const total = await countNewJobsSince(a.query, new Date(now.getTime() - (weekly ? 7 : 1) * DAY_MS), now);
+          const when = weekly ? "this week" : "since yesterday";
+          return total === 0 ? `no new jobs ${when}` : `${total.toLocaleString("en-US")} new ${total === 1 ? "job" : "jobs"} ${when}`;
+        })
+      ))
+    );
+  }
+  return out;
 }
 
 /**

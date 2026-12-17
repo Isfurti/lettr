@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 import type { ResumeData } from "@/lib/types";
 import type { Allowance } from "@/lib/free-usage";
 import type { UsagePeriod } from "@/lib/limits";
-import { TailorPanel } from "@/components/builder/TailorPanel";
+import { TailorWorkbench } from "@/components/jobs/TailorWorkbench";
 
-type Choice = { id: string; title: string; data: ResumeData };
+type Choice = { id: string; title: string; template: string; data: ResumeData };
 
 /**
  * Tailor one of the member's resumes to a job. It is the same tailoring as in the builder: only the summary,
@@ -19,6 +19,7 @@ export function JobTailor({
   slug,
   title,
   company,
+  place,
   jobPost: initialPost,
   resumes,
   isPro,
@@ -28,6 +29,7 @@ export function JobTailor({
   slug: string;
   title: string;
   company: string;
+  place: string | null;
   jobPost: string;
   resumes: Choice[];
   isPro: boolean;
@@ -57,20 +59,22 @@ export function JobTailor({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
-        <p className="text-sm font-extrabold uppercase tracking-[0.12em] text-brand-blue">Tailor my resume</p>
-        <h1 className="mt-2 font-brand font-extrabold text-[26px] sm:text-[30px] leading-tight tracking-tight">{title}</h1>
-        <p className="mt-1 text-lg text-slate">{company}</p>
-        <Link href={`/jobs/${slug}`} className="mt-2 inline-block text-sm font-bold text-brand-blue underline">
-          Back to the job
+        <Link href={`/jobs/${slug}`} className="inline-block text-sm font-bold text-brand-blue underline">
+          Back to job
         </Link>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <h1 className="font-brand font-extrabold text-[26px] sm:text-[30px] leading-tight tracking-tight">Tailor my resume</h1>
+          <span className="rounded-full bg-gold px-3 py-1 text-[11px] font-extrabold">Lettr Premium</span>
+        </div>
+        <p className="mt-1 text-[15px] text-slate">{[title, company, place].filter(Boolean).join(" · ")}</p>
       </div>
 
       {resumes.length > 1 && (
-        <label className="block">
+        <label className="block max-w-sm">
           <span className="text-sm font-bold">Resume to tailor</span>
-          <select value={resumeId} onChange={(e) => setResumeId(e.target.value)} className="mt-1 block w-full rounded-xl border border-rule bg-white px-3 min-h-11 text-sm">
+          <select value={resumeId} onChange={(e) => setResumeId(e.target.value)} className="mt-1 block w-full rounded-full border border-[#c9c2b0] bg-white px-4 min-h-11 text-[13px]">
             {resumes.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.title}
@@ -81,9 +85,10 @@ export function JobTailor({
       )}
 
       {/* Keyed by resume, so a different resume never shows suggestions made for another one. */}
-      <TailorPanel
+      <TailorWorkbench
         key={chosen.id}
         data={chosen.data}
+        template={chosen.template}
         resumeId={chosen.id}
         jobPost={jobPost}
         setJobPost={setJobPost}
@@ -91,12 +96,8 @@ export function JobTailor({
         allowance={allowance}
         period={period}
         onSaved={attach}
+        saveNotice={linkError}
       />
-      {linkError && (
-        <p role="alert" className="text-sm text-red-700">
-          {linkError}
-        </p>
-      )}
     </div>
   );
 }

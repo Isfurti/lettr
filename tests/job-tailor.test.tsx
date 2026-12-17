@@ -194,4 +194,17 @@ describe("the tailor page", () => {
     const html = await page(j.slug);
     expect(html).not.toContain("Resume to tailor");
   });
+
+  it("has the design's three parts, the Premium pill, and offers PDF and a new version, never an overwrite", async () => {
+    const id = await member();
+    const j = await job();
+    await resume(id);
+    const html = await page(j.slug);
+    for (const t of ["Back to job", "Tailor my resume", "Lettr Premium", "Technical Writer · Acme · Pune, India", "What the job asks for", "Suggested changes", "Resume preview", "Download PDF", "Name this version", "Accept a change to save", "Your original resume stays as it is."]) {
+      expect(html).toContain(t);
+    }
+    expect(html).not.toContain("Save to my resume");
+    // A free-plan resume preview comes from the member's own resume, so its summary shows.
+    expect(html).toContain("Writer");
+  });
 });

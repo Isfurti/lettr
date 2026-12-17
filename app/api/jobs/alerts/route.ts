@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     case "created":
       return NextResponse.json({ alert: view(res.alert) }, { status: 201 });
     case "invalid_query":
-      return NextResponse.json({ error: "Add a keyword, a place, a country or Remote, so the alert has something to look for." }, { status: 400 });
+      return NextResponse.json({ error: "Add a job title or skill, a place or a filter, so the alert has something to look for." }, { status: 400 });
     case "unverified":
       return NextResponse.json({ error: "Please verify your email first. Alerts are sent to it.", verifyRequired: true }, { status: 403 });
     case "limit":
