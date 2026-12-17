@@ -1,6 +1,7 @@
 import pool, { ensureSchema } from "./db";
 import { SITEMAP_CHUNK } from "./jobs/sitemap-config";
 import { EXPERIENCE_LEVELS, WORK_MODES } from "./jobs/classify";
+import { PROVIDERS } from "./jobs/sources";
 
 /**
  * Read side of the job feed: what /jobs shows. Writes live in lib/jobs-db.ts.
@@ -23,9 +24,28 @@ export type JobFilters = {
   experience?: string[];
   /** Only jobs read as one of these work modes. */
   mode?: string[];
+  /** First seen within this many days: 1 or 7. */
+  posted?: 1 | 7;
+  /** Pay bands in LPA (rupees, a year): "0-3", "3-6", "6-10", "10-15", "15+" or "none" (not disclosed). */
+  salary?: string[];
+  /** Where the job was read from: a company's own board, or a job site that collects listings. */
+  by?: "company" | "other";
+  /** "new" orders by date; anything else is best match when there are keywords, newest otherwise. */
+  sort?: "new";
   /** Leave out jobs this member hid or already tracked. */
   excludeFor?: string;
 };
+
+/** The pay bands the Search page offers, in LPA. `max` is exclusive; null means no upper limit. */
+export const SALARY_BANDS = [
+  { id: "none", label: "Not disclosed" },
+  { id: "0-3", label: "Up to 3", min: 0, max: 3 },
+  { id: "3-6", label: "3 to 6", min: 3, max: 6 },
+  { id: "6-10", label: "6 to 10", min: 6, max: 10 },
+  { id: "10-15", label: "10 to 15", min: 10, max: 15 },
+  { id: "15+", label: "15 and above", min: 15, max: null },
+] as const;
+const SALARY_IDS: string[] = SALARY_BANDS.map((b) => b.id);
 
 export type JobCard = {
   id: string;
@@ -88,6 +108,10 @@ export function parseFilters(raw: Raw): JobFilters {
   ];
   const experience = list(raw.experience, EXPERIENCE_LEVELS);
   const mode = list(raw.mode, WORK_MODES);
+  // The bands are rupees a year, so they mean nothing outside India; a salary left in the address after the country changes is dropped.
+  const salary = country === "IN" ? list(raw.salary, SALARY_IDS) : [];
+  const posted = one(raw.posted) === "1" ? 1 : one(raw.posted) === "7" ? 7 : undefined;
+  const by = one(raw.by) === "company" || one(raw.by) === "other" ? (one(raw.by) as "company" | "other") : undefined;
   return {
     q: clean(one(raw.q), MAX_Q),
     place: clean(one(raw.place), MAX_PLACE),
@@ -96,6 +120,10 @@ export function parseFilters(raw: Raw): JobFilters {
     page: Number.isFinite(page) ? Math.min(Math.max(page, 1), MAX_PAGE) : 1,
     ...(experience.length ? { experience } : {}),
     ...(mode.length ? { mode } : {}),
+    ...(salary.length ? { salary } : {}),
+    ...(posted ? { posted } : {}),
+    ...(by ? { by } : {}),
+    ...(one(raw.sort) === "new" ? { sort: "new" as const } : {}),
   };
 }
 
@@ -108,6 +136,10 @@ export function filtersToQuery(f: Partial<JobFilters>, page?: number): string {
   if (f.remote) p.set("remote", "1");
   if (f.experience?.length) p.set("experience", f.experience.join(","));
   if (f.mode?.length) p.set("mode", f.mode.join(","));
+  if (f.salary?.length) p.set("salary", f.salary.join(","));
+  if (f.posted) p.set("posted", String(f.posted));
+  if (f.by) p.set("by", f.by);
+  if (f.sort) p.set("sort", f.sort);
   if (page && page > 1) p.set("page", String(page));
   const s = p.toString();
   return s ? `?${s}` : "";
@@ -149,7 +181,34 @@ function where(f: JobFilters, now: Date): { sql: string; params: unknown[]; qInd
   }
   if (f.mode?.length) {
     params.push(f.mode);
-    parts.push(`j.work_mode = ANY($${params.length}::text[])`);
+    // A job a feed marks remote is remote even when its text never said so.
+    parts.push(`(j.work_mode = ANY($${params.length}::text[])${f.mode.includes("remote") ? " OR j.remote" : ""})`);
+  }
+  if (f.posted) {
+    params.push(f.posted);
+    parts.push(`j.first_seen_at >= $1::timestamptz - make_interval(days => $${params.length}::int)`);
+  }
+  if (f.salary?.length) {
+    // Bands are rupees a year. A job sits in one only when its row would show that figure (rupees, at least ₹2 lakh a
+    // year: smaller figures are monthly or hourly pay sent as if yearly and are never shown), and "not disclosed" is every
+    // job whose row shows no pay, so the filter and the rows always agree.
+    const SHOWN_INR = "j.currency = 'INR' AND COALESCE(j.salary_min, j.salary_max) >= 200000";
+    const ors = f.salary.map((id) => {
+      const b = SALARY_BANDS.find((x) => x.id === id);
+      if (!b) return null;
+      if (b.id === "none") {
+        return "(j.currency IS NULL OR COALESCE(j.salary_min, j.salary_max) IS NULL OR COALESCE(j.salary_min, j.salary_max) < CASE WHEN j.currency = 'INR' THEN 200000 ELSE 20000 END)";
+      }
+      const lo = b.min * 100_000;
+      const hi = b.max == null ? null : b.max * 100_000;
+      return `(${SHOWN_INR} AND COALESCE(j.salary_max, j.salary_min) >= ${lo}${hi == null ? "" : ` AND COALESCE(j.salary_min, j.salary_max) < ${hi}`})`;
+    }).filter(Boolean);
+    if (ors.length) parts.push(`(${ors.join(" OR ")})`);
+  }
+  if (f.by) {
+    const own = Object.values(PROVIDERS).filter((p) => p.policy === "full" && p.id !== "usajobs").map((p) => `${p.id}:%`);
+    params.push(own);
+    parts.push(`${f.by === "company" ? "" : "NOT "}(j.source LIKE ANY($${params.length}::text[]))`);
   }
   if (f.excludeFor) {
     params.push(f.excludeFor);
@@ -172,16 +231,21 @@ export async function listNewest(f: Omit<JobFilters, "page">, limit: number, now
   return r.rows.map(toCard);
 }
 
-export async function searchJobs(f: JobFilters, now = new Date()): Promise<{ jobs: JobCard[]; total: number }> {
+/**
+ * One page of a search, or with `rows` the first `rows` jobs (what "Show more jobs" asks for), plus the total.
+ */
+export async function searchJobs(f: JobFilters, now = new Date(), rows?: number): Promise<{ jobs: JobCard[]; total: number }> {
   await ensureSchema();
   const w = where(f, now);
-  const order = w.qIndex
+  const limit = rows ? Math.min(Math.max(Math.floor(rows), 1), PAGE_SIZE * MAX_PAGE) : PAGE_SIZE;
+  const offset = rows ? 0 : (f.page - 1) * PAGE_SIZE;
+  const order = w.qIndex && f.sort !== "new"
     ? `ts_rank(j.search, websearch_to_tsquery('simple', $${w.qIndex})) DESC, j.first_seen_at DESC, j.id`
     : "j.first_seen_at DESC, j.id";
   const [list, count] = await Promise.all([
     pool.query(
       `SELECT ${CARD_COLS}
-       FROM jobs j WHERE ${w.sql} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${(f.page - 1) * PAGE_SIZE}`,
+       FROM jobs j WHERE ${w.sql} ORDER BY ${order} LIMIT ${limit} OFFSET ${offset}`,
       w.params
     ),
     pool.query(`SELECT count(*)::int AS n FROM jobs j WHERE ${w.sql}`, w.params),
@@ -293,4 +357,19 @@ export async function sitemapSlugs(chunk: number, now = new Date()): Promise<str
     w.params
   );
   return r.rows.map((x) => x.slug as string);
+}
+
+/** The cities with the most listed jobs under a filter (the part of the place before the comma), for the City filter. */
+export async function topCities(f: JobFilters, limit = 6, now = new Date()): Promise<{ city: string; n: number }[]> {
+  await ensureSchema();
+  // The city list ignores the city the visitor picked, so choosing one does not hide the others.
+  const w = where({ ...f, place: "", page: 1 }, now);
+  const r = await pool.query(
+    `SELECT btrim(split_part(j.location_text, ',', 1)) AS city, count(*)::int AS n
+       FROM jobs j WHERE ${w.sql} AND j.location_text IS NOT NULL AND btrim(split_part(j.location_text, ',', 1)) <> ''
+        AND lower(btrim(split_part(j.location_text, ',', 1))) NOT IN ('remote', 'anywhere', 'hybrid', 'multiple locations')
+      GROUP BY 1 ORDER BY n DESC, city LIMIT ${Math.max(1, Math.floor(limit))}`,
+    w.params
+  );
+  return r.rows.map((x) => ({ city: x.city as string, n: x.n as number }));
 }

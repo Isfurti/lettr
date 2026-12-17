@@ -13,7 +13,13 @@ const initials = (n: string) =>
  * The left card of the member design: who you are and where your job search stands. Initials only, never a photo.
  * The whole card is one link to your profile (the "Profile settings" link stretches over it), so there is a single link, not nested ones.
  */
-export function OwnCardPanel({ me }: { me: OwnCard }) {
+export function OwnCardPanel({ me, rows }: { me: OwnCard; /** Replaces the four job-search counts, for a page with its own (the alerts page shows alerts). */ rows?: readonly (readonly [string, number])[] }) {
+  const lines: readonly (readonly [string, number])[] = rows ?? [
+    ["Suggested", me.counts.suggested],
+    ["Saved", me.counts.saved],
+    ["Applied", me.counts.applied],
+    ["Interview", me.counts.interview],
+  ];
   return (
     <aside
       className="relative bg-white border border-rule rounded-2xl overflow-hidden hover:border-ink focus-within:ring-2 focus-within:ring-gold"
@@ -39,14 +45,7 @@ export function OwnCardPanel({ me }: { me: OwnCard }) {
         </Link>
       </div>
       <dl className="border-t border-rule px-3 py-3 text-xs grid gap-2">
-        {(
-          [
-            ["Suggested", me.counts.suggested],
-            ["Saved", me.counts.saved],
-            ["Applied", me.counts.applied],
-            ["Interview", me.counts.interview],
-          ] as const
-        ).map(([label, n]) => (
+        {lines.map(([label, n]) => (
           <div key={label} className="flex justify-between">
             <dt>{label}</dt>
             <dd className="font-bold">{n}</dd>

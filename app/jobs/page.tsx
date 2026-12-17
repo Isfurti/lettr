@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Bell } from "lucide-react";
+import { auth } from "@/lib/auth";
 import { OG_IMAGE } from "@/lib/og";
-import { PublicNav } from "@/components/PublicNav";
+import { SiteHeader } from "@/components/SiteHeader";
 import { Footer } from "@/components/Footer";
-import { PAGE_SIZE, countriesWithJobs, filtersToQuery, parseFilters, searchJobs } from "@/lib/jobs-search";
-import { sourceCredit } from "@/lib/jobs/sources";
+import { MAX_PAGE, PAGE_SIZE, countriesWithJobs, filtersToQuery, parseFilters, searchJobs, topCities } from "@/lib/jobs-search";
+import { clearFiltersHref, searchHref } from "@/lib/jobs-filter-links";
+import { countryName, toFeedJob } from "@/lib/job-feed";
+import { alertQueryFrom } from "@/lib/job-alerts";
+import { getSearchProfile } from "@/lib/search-profile";
+import { JobRow } from "@/components/jobs/JobRow";
+import { CollapsibleFilters } from "@/components/jobs/CollapsibleFilters";
+import { SearchFilters, activeFilterCount } from "@/components/jobs/SearchFilters";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -13,144 +21,141 @@ const DESCRIPTION = "Search open jobs by keyword, place and country. Every job s
 
 export async function generateMetadata({ searchParams }: { searchParams: SP }): Promise<Metadata> {
   const f = parseFilters(await searchParams);
+  // Every address names /jobs as its canonical page. Keywords and the narrower filters are also kept out of the index.
+  const narrow = Boolean(f.q || f.experience || f.mode || f.salary || f.posted || f.by || f.sort || f.page > 1);
   return {
     title: TITLE,
     description: DESCRIPTION,
     alternates: { canonical: "/jobs" },
-    // Plain /jobs is indexed; a search with keywords is not.
-    robots: f.q ? { index: false, follow: true } : undefined,
+    robots: narrow ? { index: false, follow: true } : undefined,
     openGraph: { images: [OG_IMAGE], title: TITLE, description: DESCRIPTION, url: "/jobs" },
   };
 }
 
-function postedAgo(d: Date, now: Date): string {
-  const days = Math.floor((now.getTime() - new Date(d).getTime()) / 86_400_000);
-  if (days <= 0) return "Today";
-  if (days === 1) return "1 day ago";
-  if (days < 30) return `${days} days ago`;
-  return "30+ days ago";
-}
-
-function countryName(code: string): string {
-  try {
-    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
-  } catch {
-    return code;
-  }
-}
+const sortLink = "text-xs font-bold rounded-full border px-3 min-h-11 md:min-h-8 inline-flex items-center";
 
 export default async function JobsPage({ searchParams }: { searchParams: SP }) {
   const f = parseFilters(await searchParams);
   const now = new Date();
-  const [{ jobs, total }, countries] = await Promise.all([searchJobs(f, now), countriesWithJobs(now)]);
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const filtered = Boolean(f.q || f.place || f.country || f.remote);
+  // "Show more jobs" keeps the rows already shown and adds a page; the page number says how many pages to show.
+  const rows = f.page * PAGE_SIZE;
+  // Who is looking is asked at the same time as the searches, and a failed sign-in check shows the public page.
+  const sessionP = auth().catch(() => null);
+  const [{ jobs, total }, countries, cities, session] = await Promise.all([
+    searchJobs(f, now, rows),
+    countriesWithJobs(now),
+    topCities(f, 6, now),
+    sessionP,
+  ]);
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  const profile = userId ? await getSearchProfile(userId).catch(() => null) : null;
+  const filtered = activeFilterCount(f) > 0 || Boolean(f.place);
+  const list = jobs.map((j) => toFeedJob(j, now, undefined, profile?.skills));
+  const summary = [
+    f.q ? ` for ${f.q}` : "",
+    f.place ? ` in ${f.place}` : f.country ? ` in ${f.country === "US" ? "the United States" : countryName(f.country)}` : "",
+  ].join("");
+  const alertHref = `/jobs/alerts${filtersToQuery(f)}`;
 
   return (
     <div className="flex-1 flex flex-col bg-cream text-ink">
-      <PublicNav />
-      <main className="flex-1 max-w-[1000px] mx-auto w-full px-4 sm:px-8 py-10 sm:py-14">
-        <h1 className="font-brand font-extrabold text-[28px] sm:text-[34px] leading-tight tracking-tight">Jobs</h1>
-        <p className="mt-3 text-lg text-slate">
-          {total.toLocaleString("en-US")} open {total === 1 ? "job" : "jobs"}
-          {filtered ? " match your search" : ""}. Apply on the source site.
-        </p>
+      <SiteHeader signedIn={Boolean(userId)} active="Jobs" />
+      <main className={`flex-1 w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 ${userId ? "max-w-6xl pb-24 sm:pb-10" : "max-w-6xl"}`}>
+        <h1 className="sr-only">Jobs</h1>
+        <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-x-6 lg:items-start">
+          <aside aria-label="Filters" className="mb-4 lg:mb-0">
+            <CollapsibleFilters active={activeFilterCount(f)}>
+              <SearchFilters f={f} countries={countries} cities={cities} />
+            </CollapsibleFilters>
+          </aside>
 
-        <form action="/jobs" method="get" className="mt-8 grid gap-3 sm:grid-cols-[2fr_1.4fr_1.2fr_auto] items-end" role="search">
-          <label className="block text-sm font-bold">
-            Keywords
-            <input name="q" defaultValue={f.q} maxLength={100} placeholder="Job title or skill" className="mt-1 w-full rounded-lg border border-rule bg-white px-3 py-2.5 font-normal" />
-          </label>
-          <label className="block text-sm font-bold">
-            Place
-            <input name="place" defaultValue={f.place} maxLength={80} placeholder="City or region" className="mt-1 w-full rounded-lg border border-rule bg-white px-3 py-2.5 font-normal" />
-          </label>
-          <label className="block text-sm font-bold">
-            Country
-            <select name="country" defaultValue={f.country} className="mt-1 w-full rounded-lg border border-rule bg-white px-3 py-2.5 font-normal">
-              <option value="">Any country</option>
-              {countries.map((c) => (
-                <option key={c} value={c}>
-                  {countryName(c)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" className="rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink">
-            Search
-          </button>
-          <label className="flex items-center gap-2 text-sm font-bold sm:col-span-4">
-            <input type="checkbox" name="remote" value="1" defaultChecked={f.remote} className="h-4 w-4" />
-            Remote only
-          </label>
-        </form>
-        {filtered && (
-          <p className="mt-4">
-            <Link href={`/jobs/alerts${filtersToQuery(f)}`} className="font-bold text-brand-blue underline">
-              Email me new jobs for this search
-            </Link>
-          </p>
-        )}
+          <div className="min-w-0 grid gap-3">
+            <form action="/jobs" method="get" role="search" className="bg-white border border-rule rounded-2xl p-3.5 flex flex-col sm:flex-row gap-2">
+              <label className="sr-only" htmlFor="jobs-q">
+                Job title or skill
+              </label>
+              <input id="jobs-q" name="q" type="search" defaultValue={f.q} maxLength={100} placeholder="Job title or skill" className="sm:flex-[2] rounded-full border border-[#c9c2b0] px-4 py-2.5 text-[13px] bg-white" />
+              <label className="sr-only" htmlFor="jobs-place">
+                City
+              </label>
+              <input id="jobs-place" name="place" type="search" defaultValue={f.place} maxLength={80} placeholder="City" className="sm:flex-1 rounded-full border border-[#c9c2b0] px-4 py-2.5 text-[13px] bg-white" />
+              {/* The other filters stay when the keywords change. */}
+              {f.country && <input type="hidden" name="country" value={f.country} />}
+              {f.remote && <input type="hidden" name="remote" value="1" />}
+              {f.experience && <input type="hidden" name="experience" value={f.experience.join(",")} />}
+              {f.mode && <input type="hidden" name="mode" value={f.mode.join(",")} />}
+              {f.salary && <input type="hidden" name="salary" value={f.salary.join(",")} />}
+              {f.posted && <input type="hidden" name="posted" value={f.posted} />}
+              {f.by && <input type="hidden" name="by" value={f.by} />}
+              {f.sort && <input type="hidden" name="sort" value={f.sort} />}
+              <button type="submit" className="rounded-full bg-gold px-5 min-h-11 md:min-h-10 text-[13px] font-bold">
+                Search
+              </button>
+            </form>
 
-        {jobs.length === 0 ? (
-          <div className="mt-10 rounded-xl border border-rule bg-white p-8">
-            <p className="font-bold">No jobs match that search.</p>
-            <p className="mt-1 text-slate">Try fewer words, a wider place, or remove a filter.</p>
-            {filtered && (
-              <Link href="/jobs" className="mt-4 inline-block font-bold text-brand-blue underline">
-                Clear all filters
-              </Link>
+            <section className="bg-white border border-rule rounded-2xl px-4 sm:px-[18px] pt-4 pb-2" aria-labelledby="results-h">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="results-h" className="font-brand font-bold text-lg">
+                  {total.toLocaleString("en-US")} {total === 1 ? "job" : "jobs"}
+                  {summary}
+                </h2>
+                {f.q && (
+                  <nav aria-label="Sort" className="flex items-center gap-2 text-xs">
+                    <span className="text-ink-soft">Sort:</span>
+                    <Link href={searchHref(f, { sort: undefined })} rel="nofollow" aria-current={f.sort ? undefined : "true"} className={`${sortLink} ${f.sort ? "border-[#c9c2b0] bg-white" : "bg-ink text-cream border-ink"}`}>
+                      Best match
+                    </Link>
+                    <Link href={searchHref(f, { sort: "new" })} rel="nofollow" aria-current={f.sort ? "true" : undefined} className={`${sortLink} ${f.sort ? "bg-ink text-cream border-ink" : "border-[#c9c2b0] bg-white"}`}>
+                      Newest first
+                    </Link>
+                  </nav>
+                )}
+              </div>
+              <p className="text-xs text-ink-soft mt-1">Apply on the source site. Lettr never sits between you and the employer.</p>
+
+              {list.length === 0 ? (
+                <div className="py-6">
+                  <p className="font-bold">No jobs match that search.</p>
+                  <p className="mt-1 text-[13px] text-ink-soft">Try fewer words, a wider place, or remove a filter.</p>
+                  {filtered && (
+                    <Link href={clearFiltersHref(f)} className="mt-3 inline-block text-[13px] font-bold text-brand-blue underline">
+                      Clear all filters
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                <ul className="mt-2">
+                  {list.map((j) => (
+                    <JobRow key={j.slug} job={j} />
+                  ))}
+                </ul>
+              )}
+
+              {jobs.length < total && f.page < MAX_PAGE && (
+                <div className="border-t border-[#f0ebdd] py-3 text-center">
+                  <Link href={`/jobs${filtersToQuery(f, f.page + 1)}`} rel="nofollow" className="inline-flex items-center rounded-full border border-ink px-5 min-h-11 md:min-h-9 text-[13px] font-bold">
+                    Show more jobs
+                  </Link>
+                </div>
+              )}
+            </section>
+
+            {alertQueryFrom(f) && (
+              <section className="bg-white border border-rule rounded-2xl p-4" aria-labelledby="alert-h">
+                <h2 id="alert-h" className="text-xs font-bold uppercase tracking-[0.08em] text-ink-soft mb-1.5">
+                  Get this search by email
+                </h2>
+                <p className="text-[13px] leading-relaxed mb-2.5">
+                  New jobs{summary}, sent to you.
+                </p>
+                <Link href={alertHref} className="inline-flex items-center gap-1.5 rounded-full bg-ink text-cream px-3.5 min-h-11 md:min-h-9 text-xs font-bold">
+                  <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+                  Create alert
+                </Link>
+              </section>
             )}
           </div>
-        ) : (
-          <ul className="mt-10 grid gap-3">
-            {jobs.map((j) => {
-              const credit = sourceCredit(j.source);
-              return (
-                <li key={j.id} className="rounded-xl border border-rule bg-white p-5">
-                  <h2 className="font-brand text-xl font-extrabold leading-snug">
-                    <Link href={`/jobs/${j.slug}`} className="hover:text-brand-blue">
-                      {j.title}
-                    </Link>
-                  </h2>
-                  <p className="mt-1 text-slate">
-                    {j.companyName}
-                    {j.locationText ? ` · ${j.locationText}` : ""}
-                    {j.remote ? " · Remote" : ""}
-                  </p>
-                  <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate">
-                    <span>{postedAgo(j.firstSeenAt, now)}</span>
-                    <a href={credit.url ?? j.applyUrl} target="_blank" rel="nofollow noopener noreferrer" className="underline">
-                      Source: {credit.label}
-                    </a>
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        {pages > 1 && (
-          <nav className="mt-8 flex items-center justify-between font-bold" aria-label="Pages">
-            {f.page > 1 ? (
-              <Link href={`/jobs${filtersToQuery(f, f.page - 1)}`} className="text-brand-blue underline" rel="prev">
-                Previous
-              </Link>
-            ) : (
-              <span />
-            )}
-            <span className="text-sm text-slate">
-              Page {f.page} of {pages}
-            </span>
-            {f.page < pages ? (
-              <Link href={`/jobs${filtersToQuery(f, f.page + 1)}`} className="text-brand-blue underline" rel="next">
-                Next
-              </Link>
-            ) : (
-              <span />
-            )}
-          </nav>
-        )}
+        </div>
       </main>
       <Footer />
     </div>

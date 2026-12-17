@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bookmark, X } from "lucide-react";
 import type { FeedJob } from "@/lib/job-feed";
+import { factsLine } from "@/lib/job-row";
 
 const btn =
   "inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-11 md:min-h-9 text-[13px] font-bold border transition-colors";
@@ -90,15 +91,7 @@ export function FeedRows({
     <>
       <ul>
         {shown.map((j, i) => {
-          // "Remote" in the place and as the mode is one fact, not two.
-          const modeIsInPlace =
-            j.mode !== "" && j.place.toLowerCase().includes(j.mode.toLowerCase());
-          const facts = [
-            j.companyName,
-            j.place,
-            modeIsInPlace ? "" : j.mode,
-            j.salary,
-          ].filter(Boolean);
+          const facts = factsLine(j);
           return (
             <li
               key={j.slug}
@@ -127,7 +120,7 @@ export function FeedRows({
                   </button>
                 </div>
                 <p className="text-[13px] mt-0.5 break-words">
-                  {facts.join(" · ")}
+                  {facts}
                 </p>
                 <p className="mt-1 text-xs text-ink-soft flex flex-wrap items-center gap-x-1.5 gap-y-1">
                   <span>{j.postedShort}</span>

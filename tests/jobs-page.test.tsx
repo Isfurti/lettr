@@ -181,3 +181,21 @@ describe("job sitemap and robots", () => {
     expect([rule.disallow].flat()).not.toContain("/p");
   });
 });
+
+describe("/jobs/[slug] layout", () => {
+  it("shows company, place, work mode and salary in one line, and similar jobs in a side column", async () => {
+    const w = word();
+    const source = newSource();
+    await load(source, [
+      job(1, { title: `${w} Analyst`, companyName: "Pixel Co", locationText: "Pune, India", salaryMin: 600000, salaryMax: 900000, currency: "INR" }),
+      job(2, { title: `${w} Analyst Two`, companyName: "Globex" }),
+    ]);
+    const html = await render(await slugOf(source, "j1"));
+    expect(html).toContain("Pixel Co · Pune, India");
+    expect(html).toContain("₹6–9 LPA");
+    expect(html).toContain('aria-label="Similar jobs"');
+    expect(html).toContain("Globex");
+    // The card for the signed-in member is filled in by the browser, never by the cached page.
+    expect(html).not.toContain("Your match");
+  });
+});

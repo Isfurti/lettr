@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import pool, { ensureSchema } from "./db";
 import { hashToken } from "./token-hash";
-import { parseFilters, newJobsSince, filtersToQuery, type JobFilters } from "./jobs-search";
+import { parseFilters, newJobsSince, filtersToQuery, SALARY_BANDS, type JobFilters } from "./jobs-search";
 import { PLAN_LIMITS, limitTier } from "./limits";
 import { memberSlice } from "./matching";
 import { sendJobAlertEmail, getAppUrl } from "./email";
@@ -51,10 +51,12 @@ export function alertQueryFrom(raw: unknown): AlertQuery | null {
     remote: r.remote === true || r.remote === "1" ? "1" : "",
     experience: list(r.experience),
     mode: list(r.mode),
+    salary: list(r.salary),
+    by: asText(r.by),
   });
   const { page: _page, ...query } = f;
   void _page;
-  return query.q || query.place || query.country || query.remote || query.experience?.length || query.mode?.length ? query : null;
+  return query.q || query.place || query.country || query.remote || query.experience?.length || query.mode?.length || query.salary?.length || query.by ? query : null;
 }
 
 function fromRow(r: Row): JobAlert {
@@ -78,6 +80,13 @@ export function describeQuery(q: AlertQuery): string {
   if (q.remote) parts.push("remote");
   if (q.experience?.length) parts.push(q.experience.map((e) => EXPERIENCE_LABEL[e as ExperienceLevel] ?? e).join(" or ").toLowerCase());
   if (q.mode?.length) parts.push(q.mode.map((m) => WORK_MODE_LABEL[m as WorkMode] ?? m).join(" or ").toLowerCase());
+  if (q.salary?.length) {
+    parts.push(q.salary.map((id) => {
+      const b = SALARY_BANDS.find((x) => x.id === id);
+      return !b ? id : b.id === "none" ? "pay not disclosed" : `${b.label} LPA`;
+    }).join(" or "));
+  }
+  if (q.by) parts.push(q.by === "company" ? "company sites" : "other sources");
   return parts.join(", ") || "all jobs";
 }
 

@@ -9,6 +9,10 @@ import { getJobBySlug, similarJobs, type JobDetail } from "@/lib/jobs-search";
 import { sourceCredit } from "@/lib/jobs/sources";
 import { clip } from "@/lib/jobs/normalize";
 import { JobActions } from "@/components/jobs/JobActions";
+import { YourMatch } from "@/components/jobs/YourMatch";
+import { factsLine } from "@/lib/job-row";
+import { formatSalary, postedShort } from "@/lib/job-feed";
+import { WORK_MODE_LABEL } from "@/lib/jobs/classify";
 
 // Not built ahead: the first visitor to each job builds it, and it is then kept for an hour. That only works
 // while this page lists no addresses to pre-build and never reads who is signed in (whether a job is already
@@ -122,57 +126,89 @@ export default async function JobPage({ params }: { params: Params }) {
     );
   }
 
+  const similar = await similarJobs(job, 6, now);
+  const place = job.locationText ?? "";
+  const mode = job.workMode ? WORK_MODE_LABEL[job.workMode as keyof typeof WORK_MODE_LABEL] ?? "" : job.remote ? "Remote" : "";
+  const facts = factsLine({
+    companyName: job.companyName,
+    place,
+    mode,
+    salary: formatSalary(job.salaryMin, job.salaryMax, job.currency),
+  });
+
   return (
     <div className="flex-1 flex flex-col bg-cream text-ink">
       <PublicNav />
-      <main className="flex-1 max-w-[800px] mx-auto w-full px-4 sm:px-8 py-10 sm:py-14">
+      <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-8 py-10 sm:py-14">
         <Link href="/jobs" className="text-sm font-bold text-brand-blue underline">
           All jobs
         </Link>
-        <h1 className="mt-4 font-brand font-extrabold text-[26px] sm:text-[30px] leading-tight tracking-tight">{job.title}</h1>
-        <p className="mt-2 text-lg text-slate">
-          {job.companyName}
-          {job.locationText ? ` · ${job.locationText}` : ""}
-          {job.remote ? " · Remote" : ""}
-        </p>
-        <p className="mt-2 text-sm text-slate">
-          {postedAgo(job.firstSeenAt, now)} ·{" "}
-          <a href={sourceHref} target="_blank" rel="nofollow noopener noreferrer" className="underline">
-            Source: {credit.label}
-          </a>
-        </p>
-
-        <div className="mt-6 flex flex-wrap gap-3" data-job-actions>
-          <a
-            href={job.applyUrl}
-            target="_blank"
-            rel="nofollow noopener noreferrer"
-            className="rounded-lg bg-gold px-6 py-3 font-extrabold text-ink"
-          >
-            Apply on {credit.label}
-          </a>
-        </div>
-        <div className="mt-3">
-          <JobActions slug={job.slug} title={job.title} country={job.countryCode} />
-        </div>
-
-        <section className="mt-10" aria-label="Job description">
-          {job.descriptionText ? (
-            <>
-              {job.display === "excerpt" && <p className="mb-3 text-sm font-bold text-slate">Short excerpt from {credit.label}</p>}
-              <Description text={job.descriptionText} />
-            </>
-          ) : (
-            <p className="text-slate">The source did not send a description. Open the job on {credit.label} to read it.</p>
-          )}
-          {job.display === "excerpt" && (
-            <p className="mt-4">
-              <a href={job.applyUrl} target="_blank" rel="nofollow noopener noreferrer" className="font-bold text-brand-blue underline">
-                Read the full job on {credit.label}
+        <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="min-w-0 max-w-[800px]">
+            <h1 className="font-brand font-extrabold text-[26px] sm:text-[30px] leading-tight tracking-tight">{job.title}</h1>
+            <p className="mt-2 text-lg text-slate">{facts}</p>
+            <p className="mt-2 text-sm text-slate">
+              {postedAgo(job.firstSeenAt, now)} ·{" "}
+              <a href={sourceHref} target="_blank" rel="nofollow noopener noreferrer" className="underline">
+                Source: {credit.label}
               </a>
             </p>
-          )}
-        </section>
+
+            <div className="mt-6 flex flex-wrap gap-3" data-job-actions>
+              <a
+                href={job.applyUrl}
+                target="_blank"
+                rel="nofollow noopener noreferrer"
+                className="rounded-lg bg-gold px-6 py-3 font-extrabold text-ink"
+              >
+                Apply on {credit.label}
+              </a>
+            </div>
+            <div className="mt-3">
+              <JobActions slug={job.slug} title={job.title} country={job.countryCode} />
+            </div>
+
+            <section className="mt-10" aria-label="Job description">
+              {job.descriptionText ? (
+                <>
+                  {job.display === "excerpt" && <p className="mb-3 text-sm font-bold text-slate">Short excerpt from {credit.label}</p>}
+                  <Description text={job.descriptionText} />
+                </>
+              ) : (
+                <p className="text-slate">The source did not send a description. Open the job on {credit.label} to read it.</p>
+              )}
+              {job.display === "excerpt" && (
+                <p className="mt-4">
+                  <a href={job.applyUrl} target="_blank" rel="nofollow noopener noreferrer" className="font-bold text-brand-blue underline">
+                    Read the full job on {credit.label}
+                  </a>
+                </p>
+              )}
+            </section>
+          </div>
+
+          <aside className="space-y-4" aria-label="About this job">
+            <YourMatch slug={job.slug} />
+            {similar.length > 0 && (
+              <section aria-label="Similar jobs" className="rounded-xl border border-rule bg-white p-4">
+                <h2 className="font-brand text-lg font-extrabold">Similar jobs</h2>
+                <ul className="mt-3 space-y-3">
+                  {similar.map((j) => (
+                    <li key={j.id}>
+                      <Link href={`/jobs/${j.slug}`} className="font-bold hover:text-brand-blue">
+                        {j.title}
+                      </Link>
+                      <p className="text-sm text-slate">
+                        {j.companyName}
+                        {j.locationText ? ` · ${j.locationText}` : ""} · {postedShort(j.firstSeenAt, now)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </aside>
+        </div>
       </main>
       <Footer />
     </div>

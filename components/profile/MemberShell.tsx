@@ -16,6 +16,7 @@ export function MemberShell({
   me,
   isAdmin,
   right,
+  countRows,
   phoneMenu = true,
   children,
 }: {
@@ -23,6 +24,8 @@ export function MemberShell({
   me: OwnCard;
   isAdmin: boolean;
   right?: React.ReactNode;
+  /** Replaces the counts under the name in the left card (see OwnCardPanel). */
+  countRows?: readonly (readonly [string, number])[];
   /** On a phone the left cards are hidden, so the account menu (dashboard, help, sign out) goes under the page. The Home design leaves it out. */
   phoneMenu?: boolean;
   children: React.ReactNode;
@@ -38,7 +41,7 @@ export function MemberShell({
           className={`max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-24 sm:pb-8 md:grid ${cols} md:gap-4 md:items-start`}
         >
           <div className="hidden md:grid gap-3">
-            <OwnCardPanel me={me} />
+            <OwnCardPanel me={me} rows={countRows} />
             <MemberMenu
               isAdmin={isAdmin}
               plan={me.plan}
