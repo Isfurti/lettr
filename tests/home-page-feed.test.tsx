@@ -27,15 +27,19 @@ async function listedJob(title: string) {
 }
 
 describe("public home page job feed", () => {
-  it("opens with the tagline and the jobs, and keeps the resume sections underneath", async () => {
+  it("opens with the tagline and the jobs, then the three steps, and has none of the old resume sections", async () => {
     await listedJob("Home Feed Analyst");
     const html = renderToStaticMarkup(await Home());
     const hero = html.indexOf("From Lettr to your offer letter.");
     const jobsBand = html.indexOf("Jobs hiring this week");
-    const tryIt = html.indexOf("Tap a note. Watch it get better.");
+    const steps = html.indexOf("Find jobs that fit");
     expect(hero).toBeGreaterThan(-1);
     expect(jobsBand).toBeGreaterThan(hero);
-    expect(tryIt).toBeGreaterThan(jobsBand);
+    expect(steps).toBeGreaterThan(jobsBand);
+    // The old resume page is gone: no demo, before/after, template gallery, pricing, reviews, FAQ or resume call to action.
+    for (const old of ["Tap a note. Watch it get better.", "Same person. Same job.", "Pick a template.", "Start free. Upgrade when", "Real feedback, unedited.", "Good to know.", "Your next job starts with one good page."]) {
+      expect(html).not.toContain(old);
+    }
     // The old resume hero is gone from the top.
     expect(html).not.toContain("to skip.");
     expect(html).toContain('action="/jobs"');
