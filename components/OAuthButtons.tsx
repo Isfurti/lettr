@@ -8,7 +8,7 @@ import { getProviders, signIn } from "next-auth/react";
  * is actually set up on the server (see lib/auth.ts), so nobody lands on an
  * error page by tapping a provider that isn't configured.
  */
-export function OAuthButtons({ callbackUrl = "/dashboard" }: { callbackUrl?: string }) {
+export function OAuthButtons({ callbackUrl = "/home" }: { callbackUrl?: string }) {
   const [available, setAvailable] = useState<{ google: boolean; linkedin: boolean } | null>(null);
 
   useEffect(() => {

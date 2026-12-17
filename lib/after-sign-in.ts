@@ -57,8 +57,8 @@ export function afterSignIn(next: string | null | undefined): string {
   if (next === "interview") return "/dashboard/interview";
   if (next === "tracker") return "/dashboard/applications";
   if (next === "alerts") return "/jobs/alerts";
-  if (next === "home") return "/home";
   if (next === "search-profile") return "/dashboard/search-profile";
   if (next === "resignation") return "/builder/new?tab=resignation-letter";
-  return "/dashboard";
+  // Everyone else lands on Home: Suggested jobs, new jobs and the left-hand menu to the dashboard.
+  return "/home";
 }

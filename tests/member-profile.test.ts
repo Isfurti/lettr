@@ -471,7 +471,7 @@ describe("returning after sign-in", () => {
     expect(afterSignIn(`profile:${slug}`)).toBe(`/p/${slug}`);
     for (const bad of ["profile:", "profile:short", "profile:https://evil.example", "profile:../../admin", `profile:${slug}:x`, "profile:" + "a".repeat(80)]) {
       expect(parseProfileContinue(bad), bad).toBeNull();
-      expect(afterSignIn(bad), bad).toBe("/dashboard");
+      expect(afterSignIn(bad), bad).toBe("/home");
     }
   });
 });

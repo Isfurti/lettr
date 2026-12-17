@@ -50,10 +50,10 @@ describe("the return address for a job action", () => {
     ];
     for (const h of hostile) {
       expect(parseJobContinue(h), h).toBeNull();
-      expect(afterSignIn(h), h).toBe("/dashboard");
+      expect(afterSignIn(h), h).toBe("/home");
     }
-    expect(afterSignIn(null)).toBe("/dashboard");
-    expect(afterSignIn(undefined)).toBe("/dashboard");
+    expect(afterSignIn(null)).toBe("/home");
+    expect(afterSignIn(undefined)).toBe("/home");
     expect(jobContinue("bad slug", "save")).toBeNull();
     expect(jobContinue(SLUG, "nope")).toBeNull();
   });
