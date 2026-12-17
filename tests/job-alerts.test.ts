@@ -709,6 +709,7 @@ describe("the alerts page", () => {
     expect(html).toContain("hybrid");
     expect(html).toContain("a pay band");
     expect(html).toContain("company sites only");
+    expect(html).toContain("Don&#x27;t include these");
   });
 
   it("counts new jobs in each alert's own window", async () => {

@@ -345,7 +345,24 @@ export function AlertsManager(props: {
         </label>
         {extra && (
           <p className="text-xs text-ink-soft sm:col-span-2">
-            Also saved from your search: {extra}.
+            Also saved from your search: {extra}.{" "}
+            <button
+              type="button"
+              onClick={() =>
+                setForm({
+                  ...form,
+                  country: "",
+                  remote: false,
+                  mode: [],
+                  salary: [],
+                  by: "",
+                  experience: several ? [] : form.experience,
+                })
+              }
+              className="font-bold text-brand-blue underline"
+            >
+              Don&apos;t include these
+            </button>
           </p>
         )}
         <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
