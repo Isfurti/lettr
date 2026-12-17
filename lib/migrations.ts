@@ -522,6 +522,13 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS suggested_off_at TIMESTAMPTZ;
 -- is not made for someone who deleted their job data.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS job_data_deleted_at TIMESTAMPTZ;`,
   },
+  {
+    // Job pages (core jobs design): how a job is worked and how much experience it asks for. Nullable columns only, so the
+    // previous deployment's code is unaffected. They are filled from the job text when a job is next ingested.
+    id: "0011_job_mode_experience",
+    sql: `ALTER TABLE jobs ADD COLUMN IF NOT EXISTS work_mode TEXT CHECK (work_mode IN ('remote', 'hybrid', 'onsite'));
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS experience_level TEXT CHECK (experience_level IN ('internship', 'fresher', '1-3', '3-5', '5+'));`,
+  },
 ];
 
 export function checksum(sql: string): string {

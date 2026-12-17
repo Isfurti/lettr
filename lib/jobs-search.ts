@@ -1,5 +1,6 @@
 import pool, { ensureSchema } from "./db";
 import { SITEMAP_CHUNK } from "./jobs/sitemap-config";
+import { EXPERIENCE_LEVELS, WORK_MODES } from "./jobs/classify";
 
 /**
  * Read side of the job feed: what /jobs shows. Writes live in lib/jobs-db.ts.
@@ -12,7 +13,19 @@ export const MAX_PAGE = 50;
 const MAX_Q = 100;
 const MAX_PLACE = 80;
 
-export type JobFilters = { q: string; place: string; remote: boolean; country: string; page: number };
+export type JobFilters = {
+  q: string;
+  place: string;
+  remote: boolean;
+  country: string;
+  page: number;
+  /** Only jobs read as one of these experience levels (a job whose text did not say is left out). */
+  experience?: string[];
+  /** Only jobs read as one of these work modes. */
+  mode?: string[];
+  /** Leave out jobs this member hid or already tracked. */
+  excludeFor?: string;
+};
 
 export type JobCard = {
   id: string;
@@ -25,7 +38,39 @@ export type JobCard = {
   source: string;
   applyUrl: string;
   firstSeenAt: Date;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  currency: string | null;
+  workMode: string | null;
+  experienceLevel: string | null;
+  skillTokens: string[];
 };
+
+/** The columns every list of jobs reads, so each list builds the same card. */
+const CARD_COLS =
+  "j.id, j.slug, j.title, j.company_name, j.location_text, j.country_code, j.remote, j.source, j.apply_url, j.first_seen_at, j.salary_min, j.salary_max, j.currency, j.work_mode, j.experience_level, j.skill_tokens";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toCard(x: any): JobCard {
+  return {
+    id: x.id,
+    slug: x.slug,
+    title: x.title,
+    companyName: x.company_name,
+    locationText: x.location_text,
+    countryCode: x.country_code,
+    remote: x.remote,
+    source: x.source,
+    applyUrl: x.apply_url,
+    firstSeenAt: x.first_seen_at,
+    salaryMin: x.salary_min ?? null,
+    salaryMax: x.salary_max ?? null,
+    currency: x.currency ?? null,
+    workMode: x.work_mode ?? null,
+    experienceLevel: x.experience_level ?? null,
+    skillTokens: x.skill_tokens ?? [],
+  };
+}
 
 type Raw = Record<string, string | string[] | undefined>;
 
@@ -38,12 +83,19 @@ export function parseFilters(raw: Raw): JobFilters {
   const clean = (s: string, max: number) => s.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
   const country = one(raw.country).trim().toUpperCase();
   const page = Number.parseInt(one(raw.page), 10);
+  const list = (v: string | string[] | undefined, allowed: readonly string[]) => [
+    ...new Set(one(v).split(",").map((x) => x.trim().toLowerCase()).filter((x) => allowed.includes(x))),
+  ];
+  const experience = list(raw.experience, EXPERIENCE_LEVELS);
+  const mode = list(raw.mode, WORK_MODES);
   return {
     q: clean(one(raw.q), MAX_Q),
     place: clean(one(raw.place), MAX_PLACE),
     remote: one(raw.remote) === "1",
     country: /^[A-Z]{2}$/.test(country) ? country : "",
     page: Number.isFinite(page) ? Math.min(Math.max(page, 1), MAX_PAGE) : 1,
+    ...(experience.length ? { experience } : {}),
+    ...(mode.length ? { mode } : {}),
   };
 }
 
@@ -54,6 +106,8 @@ export function filtersToQuery(f: Partial<JobFilters>, page?: number): string {
   if (f.place) p.set("place", f.place);
   if (f.country) p.set("country", f.country);
   if (f.remote) p.set("remote", "1");
+  if (f.experience?.length) p.set("experience", f.experience.join(","));
+  if (f.mode?.length) p.set("mode", f.mode.join(","));
   if (page && page > 1) p.set("page", String(page));
   const s = p.toString();
   return s ? `?${s}` : "";
@@ -89,6 +143,20 @@ function where(f: JobFilters, now: Date): { sql: string; params: unknown[]; qInd
     parts.push(`j.country_code = $${params.length}`);
   }
   if (f.remote) parts.push("j.remote = true");
+  if (f.experience?.length) {
+    params.push(f.experience);
+    parts.push(`j.experience_level = ANY($${params.length}::text[])`);
+  }
+  if (f.mode?.length) {
+    params.push(f.mode);
+    parts.push(`j.work_mode = ANY($${params.length}::text[])`);
+  }
+  if (f.excludeFor) {
+    params.push(f.excludeFor);
+    // A job the member hid, saved or tracks is not shown again in a feed meant to find new ones.
+    parts.push(`NOT EXISTS (SELECT 1 FROM job_matches hm WHERE hm.user_id = $${params.length} AND hm.job_id = j.id AND hm.state IN ('dismissed', 'saved'))`);
+    parts.push(`NOT EXISTS (SELECT 1 FROM job_applications ha WHERE ha.user_id = $${params.length} AND ha.job_id = j.id)`);
+  }
   return { sql: parts.join(" AND "), params, qIndex };
 }
 
@@ -97,22 +165,11 @@ export async function listNewest(f: Omit<JobFilters, "page">, limit: number, now
   await ensureSchema();
   const w = where({ ...f, page: 1 }, now);
   const r = await pool.query(
-    `SELECT j.id, j.slug, j.title, j.company_name, j.location_text, j.country_code, j.remote, j.source, j.apply_url, j.first_seen_at
+    `SELECT ${CARD_COLS}
      FROM jobs j WHERE ${w.sql} ORDER BY j.first_seen_at DESC, j.id LIMIT ${Math.max(1, Math.floor(limit))}`,
     w.params
   );
-  return r.rows.map((x) => ({
-    id: x.id,
-    slug: x.slug,
-    title: x.title,
-    companyName: x.company_name,
-    locationText: x.location_text,
-    countryCode: x.country_code,
-    remote: x.remote,
-    source: x.source,
-    applyUrl: x.apply_url,
-    firstSeenAt: x.first_seen_at,
-  }));
+  return r.rows.map(toCard);
 }
 
 export async function searchJobs(f: JobFilters, now = new Date()): Promise<{ jobs: JobCard[]; total: number }> {
@@ -123,7 +180,7 @@ export async function searchJobs(f: JobFilters, now = new Date()): Promise<{ job
     : "j.first_seen_at DESC, j.id";
   const [list, count] = await Promise.all([
     pool.query(
-      `SELECT j.id, j.slug, j.title, j.company_name, j.location_text, j.country_code, j.remote, j.source, j.apply_url, j.first_seen_at
+      `SELECT ${CARD_COLS}
        FROM jobs j WHERE ${w.sql} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${(f.page - 1) * PAGE_SIZE}`,
       w.params
     ),
@@ -131,18 +188,7 @@ export async function searchJobs(f: JobFilters, now = new Date()): Promise<{ job
   ]);
   return {
     total: count.rows[0].n,
-    jobs: list.rows.map((r) => ({
-      id: r.id,
-      slug: r.slug,
-      title: r.title,
-      companyName: r.company_name,
-      locationText: r.location_text,
-      countryCode: r.country_code,
-      remote: r.remote,
-      source: r.source,
-      applyUrl: r.apply_url,
-      firstSeenAt: r.first_seen_at,
-    })),
+    jobs: list.rows.map(toCard),
   };
 }
 
@@ -168,7 +214,7 @@ export async function newJobsSince(
     : "j.first_seen_at DESC, j.id";
   const [list, count] = await Promise.all([
     pool.query(
-      `SELECT j.id, j.slug, j.title, j.company_name, j.location_text, j.country_code, j.remote, j.source, j.apply_url, j.first_seen_at
+      `SELECT ${CARD_COLS}
        FROM jobs j WHERE ${sql} ORDER BY ${order} LIMIT ${Math.max(1, Math.floor(limit))}`,
       w.params
     ),
@@ -176,18 +222,7 @@ export async function newJobsSince(
   ]);
   return {
     total: count.rows[0].n,
-    jobs: list.rows.map((r) => ({
-      id: r.id,
-      slug: r.slug,
-      title: r.title,
-      companyName: r.company_name,
-      locationText: r.location_text,
-      countryCode: r.country_code,
-      remote: r.remote,
-      source: r.source,
-      applyUrl: r.apply_url,
-      firstSeenAt: r.first_seen_at,
-    })),
+    jobs: list.rows.map(toCard),
   };
 }
 
@@ -217,8 +252,7 @@ export type JobDetail = JobCard & {
 export async function getJobBySlug(slug: string, now = new Date()): Promise<JobDetail | null> {
   await ensureSchema();
   const r = await pool.query(
-    `SELECT j.id, j.slug, j.title, j.company_name, j.location_text, j.country_code, j.remote, j.source, j.apply_url,
-            j.first_seen_at, j.status, j.expires_at, j.display, j.description_text,
+    `SELECT ${CARD_COLS}, j.status, j.expires_at, j.display, j.description_text,
             (SELECT d.slug FROM jobs d
               WHERE j.dedupe_key IS NOT NULL AND d.dedupe_key = j.dedupe_key AND d.id <> j.id
                 AND d.status = 'active' AND d.expires_at > $2
@@ -230,16 +264,7 @@ export async function getJobBySlug(slug: string, now = new Date()): Promise<JobD
   const x = r.rows[0];
   if (!x) return null;
   return {
-    id: x.id,
-    slug: x.slug,
-    title: x.title,
-    companyName: x.company_name,
-    locationText: x.location_text,
-    countryCode: x.country_code,
-    remote: x.remote,
-    source: x.source,
-    applyUrl: x.apply_url,
-    firstSeenAt: x.first_seen_at,
+    ...toCard(x),
     status: x.status,
     expiresAt: x.expires_at,
     display: x.display,

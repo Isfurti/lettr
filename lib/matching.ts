@@ -183,6 +183,11 @@ export type SuggestedJob = {
   source: string;
   applyUrl: string;
   firstSeenAt: Date;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  currency: string | null;
+  workMode: string | null;
+  skillTokens: string[];
 };
 
 /**
@@ -193,7 +198,7 @@ export async function listSuggested(userId: string, now = new Date()): Promise<S
   await ensureSchema();
   const today = todayInIndia(now);
   const r = await pool.query(
-    `SELECT j.slug, j.title, j.company_name, j.location_text, j.remote, j.source, j.apply_url, j.first_seen_at, m.matched_terms, to_char(m.suggested_on, 'YYYY-MM-DD') AS suggested_on
+    `SELECT j.slug, j.title, j.company_name, j.location_text, j.remote, j.source, j.apply_url, j.first_seen_at, j.salary_min, j.salary_max, j.currency, j.work_mode, j.skill_tokens, m.matched_terms, to_char(m.suggested_on, 'YYYY-MM-DD') AS suggested_on
        FROM job_matches m JOIN jobs j ON j.id = m.job_id
       WHERE m.user_id = $1 AND m.state = 'suggested' AND m.suggested_on > $2::date
         AND j.status = 'active' AND j.expires_at > $3
@@ -212,6 +217,11 @@ export async function listSuggested(userId: string, now = new Date()): Promise<S
     source: x.source,
     applyUrl: x.apply_url,
     firstSeenAt: x.first_seen_at,
+    salaryMin: x.salary_min ?? null,
+    salaryMax: x.salary_max ?? null,
+    currency: x.currency ?? null,
+    workMode: x.work_mode ?? null,
+    skillTokens: x.skill_tokens ?? [],
   }));
 }
 
@@ -238,4 +248,31 @@ export async function dismissSuggested(userId: string, slug: string, now = new D
     [userId, slug, now]
   );
   return (r.rowCount ?? 0) > 0;
+}
+
+export type HideResult = "hidden" | "saved" | "missing";
+
+/**
+ * Hides any listed job from this member for good: Suggested, New or Latest. A job suggested before is marked dismissed;
+ * any other gets a dismissed row, so the feeds leave it out and matching never suggests it. A job the member saved is
+ * not hidden by this (they chose to keep it) and answers "saved"; a job that does not exist or is no longer listed
+ * answers "missing".
+ */
+export async function hideJob(userId: string, slug: string, now = new Date()): Promise<HideResult> {
+  await ensureSchema();
+  const r = await pool.query(
+    `INSERT INTO job_matches (id, user_id, job_id, score, matched_terms, state, acted_at)
+       SELECT gen_random_uuid()::text, $1, j.id, 0, '[]'::jsonb, 'dismissed', $3 FROM jobs j WHERE j.slug = $2 AND j.status = 'active'
+     ON CONFLICT (user_id, job_id) DO UPDATE
+       SET state = 'dismissed', acted_at = CASE WHEN job_matches.state = 'dismissed' THEN job_matches.acted_at ELSE $3 END
+       WHERE job_matches.state IN ('suggested', 'dismissed')
+     RETURNING 1`,
+    [userId, slug, now]
+  );
+  if ((r.rowCount ?? 0) > 0) return "hidden";
+  const saved = await pool.query(
+    "SELECT 1 FROM job_matches m JOIN jobs j ON j.id = m.job_id WHERE m.user_id = $1 AND j.slug = $2 AND m.state = 'saved'",
+    [userId, slug]
+  );
+  return saved.rowCount ? "saved" : "missing";
 }

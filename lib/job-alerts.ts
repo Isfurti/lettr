@@ -6,6 +6,7 @@ import { PLAN_LIMITS, limitTier } from "./limits";
 import { memberSlice } from "./matching";
 import { sendJobAlertEmail, getAppUrl } from "./email";
 import { sourceCredit } from "./jobs/sources";
+import { EXPERIENCE_LABEL, WORK_MODE_LABEL, type ExperienceLevel, type WorkMode } from "./jobs/classify";
 
 /** Job alerts: a saved search that emails new jobs, daily or weekly (release 1 spec, section 3). */
 
@@ -42,10 +43,18 @@ export function alertQueryFrom(raw: unknown): AlertQuery | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   const asText = (v: unknown) => (typeof v === "string" ? v : "");
-  const f = parseFilters({ q: asText(r.q), place: asText(r.place), country: asText(r.country), remote: r.remote === true || r.remote === "1" ? "1" : "" });
+  const list = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").join(",") : asText(v));
+  const f = parseFilters({
+    q: asText(r.q),
+    place: asText(r.place),
+    country: asText(r.country),
+    remote: r.remote === true || r.remote === "1" ? "1" : "",
+    experience: list(r.experience),
+    mode: list(r.mode),
+  });
   const { page: _page, ...query } = f;
   void _page;
-  return query.q || query.place || query.country || query.remote ? query : null;
+  return query.q || query.place || query.country || query.remote || query.experience?.length || query.mode?.length ? query : null;
 }
 
 function fromRow(r: Row): JobAlert {
@@ -67,6 +76,8 @@ export function describeQuery(q: AlertQuery): string {
   if (q.place) parts.push(`in ${q.place}`);
   if (q.country) parts.push(q.country);
   if (q.remote) parts.push("remote");
+  if (q.experience?.length) parts.push(q.experience.map((e) => EXPERIENCE_LABEL[e as ExperienceLevel] ?? e).join(" or ").toLowerCase());
+  if (q.mode?.length) parts.push(q.mode.map((m) => WORK_MODE_LABEL[m as WorkMode] ?? m).join(" or ").toLowerCase());
   return parts.join(", ") || "all jobs";
 }
 

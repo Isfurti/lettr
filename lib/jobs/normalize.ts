@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { extractKeywords } from "../ats-score";
+import { experienceLevelOf, workModeOf } from "./classify";
 import type { DisplayPolicy, NormalizedJob, RawJob } from "./types";
 
 const NAMED: Record<string, string> = {
@@ -169,7 +170,9 @@ export function normalizeJob(raw: RawJob, policy: DisplayPolicy): NormalizedJob 
   // description (SmartRecruiters details are fetched a few at a time) compares the first part only.
   const sha = (v: unknown) => createHash("sha1").update(JSON.stringify(v)).digest("hex").slice(0, 20);
   const metaHash = sha([companyName, title, locationText, countryCode, !!raw.remote, min, max, currencyCode, policy, applyUrl, dedupe]);
-  const descHash = descriptionText === null ? "-" : sha([descriptionText, skillTokens, scam !== null]);
+  const workMode = workModeOf({ title, locationText, remote: !!raw.remote, description: fullText || null });
+  const experienceLevel = experienceLevelOf({ title, description: fullText || null });
+  const descHash = descriptionText === null ? "-" : sha([descriptionText, skillTokens, scam !== null, workMode, experienceLevel]);
   const contentHash = `${metaHash}.${descHash}`;
 
   return {
@@ -187,6 +190,8 @@ export function normalizeJob(raw: RawJob, policy: DisplayPolicy): NormalizedJob 
     applyUrl,
     dedupeKey: dedupe,
     skillTokens,
+    workMode,
+    experienceLevel,
     contentHash,
     scamReason: scam,
   };

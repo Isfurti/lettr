@@ -48,6 +48,18 @@ export function providerOf(source: string): Provider | null {
 }
 
 /** What to show next to a job: the provider's name, and a link when the source asks for a credit link. */
+/**
+ * What a job row says about where it came from: "Company site" when Lettr read it from the company's own hiring board,
+ * "via Remote OK" when it came from a job site that collects listings. USAJOBS is the government's own listing site, so
+ * it counts as a job site, not a company board.
+ */
+export function sourceLine(source: string): { text: string; companySite: boolean } {
+  const p = providerOf(source);
+  if (!p) return { text: "via the source site", companySite: false };
+  const companySite = p.policy === "full" && p.id !== "usajobs";
+  return { text: companySite ? "Company site" : `via ${p.label}`, companySite };
+}
+
 export function sourceCredit(source: string): { label: string; url: string | null } {
   const p = providerOf(source);
   return { label: p?.label ?? "the source site", url: p?.creditUrl ?? null };

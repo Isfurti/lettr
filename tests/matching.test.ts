@@ -346,7 +346,18 @@ describe("the cron route and the API", () => {
     expect((await list()).status).toBe(401);
     const id = await member();
     expect((await dismiss("../x")).status).toBe(404);
-    expect((await dismiss(j.slug)).status).toBe(404);
+    // Any listed job can be hidden (Latest rows have no suggestion behind them); one that does not exist cannot.
+    expect((await dismiss("no-such-job-xyz")).status).toBe(404);
+    const k = await job({ title: t() });
+    expect((await dismiss(k.slug)).status).toBe(200);
+    expect((await matches(id)).map((m) => m.state)).toEqual(["dismissed"]);
+    // A job the member saved is kept: the route says so instead of pretending it was hidden.
+    await pool.query("UPDATE job_matches SET state = 'saved' WHERE user_id = $1", [id]);
+    const kept = await dismiss(k.slug);
+    expect(kept.status).toBe(409);
+    expect((await kept.json()).error).toContain("saved");
+    expect((await matches(id)).map((m) => m.state)).toEqual(["saved"]);
+    await pool.query("DELETE FROM job_matches WHERE user_id = $1", [id]);
     await matchMember(id, new Date());
     expect((await (await list()).json()).suggested.map((s: { slug: string }) => s.slug)).toContain(j.slug);
     expect((await dismiss(j.slug)).status).toBe(200);

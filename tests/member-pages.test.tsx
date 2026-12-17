@@ -140,15 +140,20 @@ describe("member home (/home)", () => {
     ]) {
       expect(html).toContain(label);
     }
-    expect(html).toContain("Suggested for you");
+    // One feed with four tabs; For you is the one open, and the country toggle belongs to Latest and Fresher only.
+    expect(html).toContain("Jobs for you");
+    for (const tab of ["For you", "Latest", "Remote", "Fresher"]) expect(html).toContain(`>${tab}</a>`);
+    expect(html).toMatch(/aria-current="page"[^>]*href="\/home\?tab=for-you&amp;country=IN">For you</);
+    expect(html).not.toContain('aria-label="Country"');
     expect(html).toContain("1 new today");
     expect(html).toContain("Power BI Developer");
     expect(html).toContain("Matches your resume:");
-    expect(html).toContain("Apply on");
+    expect(html).toContain('aria-label="Apply Power BI Developer on');
+    expect(html).toContain("Tailor my resume");
+    expect(html).toContain("Hide Power BI Developer");
     expect(html).toContain('href="https://jobs.example.com/mp"');
     expect(html).toContain("See all Suggested in your tracker");
-    expect(html).toContain("New jobs in India");
-    expect(html).toContain("See all jobs");
+    expect(html).toContain("Showing jobs for");
     expect(html).toContain("Job alerts");
     expect(html).toContain('href="/jobs/alerts"');
     expect(html).toContain("Your search profile");
@@ -167,13 +172,51 @@ describe("member home (/home)", () => {
     expect(html).not.toContain('class="md:hidden mt-6"');
   });
 
-  it("switches the new-jobs tab from the address", async () => {
+  it("switches the feed tab and the country from the address", async () => {
     await member();
-    expect(await home({ feed: "remote" })).toContain("New remote jobs");
-    expect(await home({ feed: "US" })).toContain(
-      "New jobs in the United States",
+    const seed = async (title: string, country: string, remote: boolean, level: string | null) => {
+      const id = randomUUID();
+      jobs.push(id);
+      await pool.query(
+        `INSERT INTO jobs (id, source, source_job_id, company_name, title, apply_url, slug, location_text, country_code, remote, description_text, status, expires_at, experience_level)
+         VALUES ($1,'lever:tabs',$1,'Tab Co',$2,'https://jobs.example.com/tab',$3,'Somewhere',$4,$5,'x','active', now() + interval '30 days', $6)`,
+        [id, title, `tab-${id.replace(/-/g, "").slice(0, 12)}`, country, remote, level],
+      );
+    };
+    await seed("Tabtest India Analyst", "IN", false, null);
+    await seed("Tabtest US Analyst", "US", false, null);
+    await seed("Tabtest US Fresher", "US", false, "fresher");
+    await seed("Tabtest Remote Analyst", "", true, null);
+    const latest = await home({ tab: "latest" });
+    expect(latest).toContain('aria-label="Country"');
+    expect(latest).toContain("Tabtest India Analyst");
+    expect(latest).not.toContain("Tabtest US Analyst");
+    expect(latest).toContain('href="/jobs?country=IN"');
+    const us = await home({ tab: "latest", country: "US" });
+    expect(us).toContain("Tabtest US Analyst");
+    expect(us).not.toContain("Tabtest India Analyst");
+    expect(us).toContain('href="/jobs?country=US"');
+    const remote = await home({ tab: "remote" });
+    expect(remote).toContain("Tabtest Remote Analyst");
+    expect(remote).toContain('href="/jobs?remote=1"');
+    expect(remote).not.toContain('aria-label="Country"');
+    const fresher = await home({ tab: "fresher", country: "US" });
+    expect(fresher).toContain("Tabtest US Fresher");
+    expect(fresher).not.toContain("Tabtest US Analyst");
+    expect(fresher).toContain('href="/jobs?country=US&amp;experience=fresher"');
+    // Anything odd falls back to For you and the member's own country.
+    expect(await home({ tab: "nonsense", country: "ZZ" })).toContain("Jobs for you");
+    expect(latest).toContain("Latest jobs");
+    // The country is kept when the tab changes.
+    expect(us).toContain('href="/home?tab=remote&amp;country=US"');
+    expect(await home({ tab: "latest", country: "ZZ" })).toContain("Tabtest India Analyst");
+    // A hidden job leaves the feed.
+    const slug = (await pool.query("SELECT slug FROM jobs WHERE title = 'Tabtest India Analyst' AND source = 'lever:tabs'")).rows[0].slug;
+    await pool.query(
+      "INSERT INTO job_matches (id, user_id, job_id, state) SELECT gen_random_uuid()::text, $1, id, 'dismissed' FROM jobs WHERE slug = $2",
+      [signedIn!.id, slug],
     );
-    expect(await home({ feed: "nonsense" })).toContain("New jobs in India");
+    expect(await home({ tab: "latest" })).not.toContain("Tabtest India Analyst");
   });
 
   it("asks a member with no resume to build one, and hides the search profile card", async () => {

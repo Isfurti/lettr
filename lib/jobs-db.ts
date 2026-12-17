@@ -39,16 +39,16 @@ export async function countActiveJobs(source: string): Promise<number> {
 /** One batch of jobs. Times only move forward, so two overlapping runs cannot make a live job look unseen. */
 const UPSERT_SQL = `INSERT INTO jobs (id, source, source_job_id, company_name, title, location_text, country_code, remote,
          salary_min, salary_max, currency, description_text, display, apply_url, slug, status, dedupe_key,
-         first_seen_at, last_seen_at, expires_at, skill_tokens, hidden_reason, content_hash)
+         first_seen_at, last_seen_at, expires_at, skill_tokens, hidden_reason, content_hash, work_mode, experience_level)
        SELECT x.id, $2, x.source_job_id, x.company_name, x.title, x.location_text, x.country_code, x.remote,
          x.salary_min, x.salary_max, x.currency, x.description_text, x.display, x.apply_url, x.slug,
          CASE WHEN x.scam THEN 'hidden' ELSE 'active' END, x.dedupe_key,
          $3::timestamptz, $3::timestamptz, $3::timestamptz + make_interval(days => $4), x.skill_tokens,
-         CASE WHEN x.scam THEN 'scam' END, x.content_hash
+         CASE WHEN x.scam THEN 'scam' END, x.content_hash, x.work_mode, x.experience_level
        FROM jsonb_to_recordset($1::jsonb) AS x(
          id text, source_job_id text, company_name text, title text, location_text text, country_code text,
          remote boolean, salary_min integer, salary_max integer, currency text, description_text text,
-         display text, apply_url text, slug text, dedupe_key text, scam boolean, skill_tokens text[], content_hash text)
+         display text, apply_url text, slug text, dedupe_key text, scam boolean, skill_tokens text[], content_hash text, work_mode text, experience_level text)
        ON CONFLICT (source, source_job_id) DO UPDATE SET
          company_name = EXCLUDED.company_name, title = EXCLUDED.title, location_text = EXCLUDED.location_text,
          country_code = EXCLUDED.country_code, remote = EXCLUDED.remote, salary_min = EXCLUDED.salary_min,
@@ -56,6 +56,8 @@ const UPSERT_SQL = `INSERT INTO jobs (id, source, source_job_id, company_name, t
          description_text = COALESCE(EXCLUDED.description_text, jobs.description_text), display = EXCLUDED.display,
          apply_url = EXCLUDED.apply_url, dedupe_key = EXCLUDED.dedupe_key,
          skill_tokens = CASE WHEN EXCLUDED.description_text IS NULL THEN jobs.skill_tokens ELSE EXCLUDED.skill_tokens END,
+         work_mode = CASE WHEN EXCLUDED.description_text IS NULL THEN COALESCE(jobs.work_mode, EXCLUDED.work_mode) ELSE EXCLUDED.work_mode END,
+         experience_level = CASE WHEN EXCLUDED.description_text IS NULL THEN COALESCE(jobs.experience_level, EXCLUDED.experience_level) ELSE EXCLUDED.experience_level END,
          last_seen_at = GREATEST(jobs.last_seen_at, EXCLUDED.last_seen_at), expires_at = GREATEST(jobs.expires_at, EXCLUDED.expires_at),
          status = CASE
            WHEN jobs.status = 'hidden' AND COALESCE(jobs.hidden_reason, 'admin') = 'admin' THEN 'hidden'
@@ -109,6 +111,8 @@ export async function upsertJobs(
       scam: j.scamReason !== null,
       skill_tokens: j.skillTokens,
       content_hash: j.contentHash,
+      work_mode: j.workMode,
+      experience_level: j.experienceLevel,
       has_description: j.descriptionText !== null,
     }));
     const save = async (batch: typeof rows) => {
