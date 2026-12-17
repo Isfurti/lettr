@@ -424,8 +424,8 @@ export async function runAlertSlice(
     return out;
   }
   const r = await pool.query(
-    `SELECT a.*, u.email, u.time_zone FROM job_alerts a JOIN users u ON u.id = a.user_id
-      WHERE a.paused_at IS NULL AND u.email_verified = true AND u.email IS NOT NULL AND u.email <> ''
+    `SELECT a.*, u.email, u.time_zone, u.alerts_on_since FROM job_alerts a JOIN users u ON u.id = a.user_id
+      WHERE a.paused_at IS NULL AND u.alerts_off_at IS NULL AND u.email_verified = true AND u.email IS NOT NULL AND u.email <> ''
       ORDER BY a.last_sent_at ASC NULLS FIRST, a.id`,
   );
   const nowForSelect = opts.now ?? new Date();
@@ -469,7 +469,11 @@ export async function runAlertSlice(
         out.notDue++;
         continue;
       }
-      const since = alert.lastSentAt ?? alert.createdAt;
+      // Jobs that came in while the member had alerts switched off are not sent when they switch them back on: the window
+      // starts at the later of the last email and the moment alerts were turned back on.
+      const switchedOn = (row as { alerts_on_since?: Date | null }).alerts_on_since;
+      const lastWindowStart = new Date(alert.lastSentAt ?? alert.createdAt);
+      const since = switchedOn && switchedOn > lastWindowStart ? switchedOn : lastWindowStart;
       const found = await newJobsSince(
         alert.query,
         new Date(since),
@@ -486,12 +490,14 @@ export async function runAlertSlice(
       }
       // Claim the alert: this moves last_sent_at to this run's time only if the alert is still active and nobody
       // else has sent it since the list was read. A second run at the same moment (a doubled cron event, a manual
-      // run) gets nothing here and skips it; a pause or an unsubscribe during the run does too. A failed send puts
+      // run) gets nothing here and skips it; a pause, an unsubscribe or switching all alerts off during the run does too
+      // (an email already being sent when they switch off can still arrive: that one is past the point of no return). A failed send puts
       // the old time back, below.
       const token = unsubscribeToken(alert.id);
       const claimed = await pool.query(
         `UPDATE job_alerts SET last_sent_at = $2::timestamptz, unsubscribe_token_hash = $4
           WHERE id = $1 AND paused_at IS NULL AND last_sent_at IS NOT DISTINCT FROM $3::timestamptz
+            AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = job_alerts.user_id AND u.alerts_off_at IS NOT NULL)
           RETURNING id`,
         [alert.id, now, alert.lastSentAt, hashToken(token)], // the hash is re-saved so the emailed link works even if the site secret was changed
       );

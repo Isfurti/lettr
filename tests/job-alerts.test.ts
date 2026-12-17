@@ -45,6 +45,7 @@ import {
   type AlertSliceResult,
 } from "@/lib/job-alerts";
 import { memberSlice } from "@/lib/matching";
+import { setJobAlertsOn } from "@/lib/member-settings";
 import { sendEmail, sendJobAlertEmail } from "@/lib/email";
 
 const NOW = new Date("2026-12-15T06:30:00Z"); // a Tuesday, 12:00 in India
@@ -1280,5 +1281,67 @@ describe("the alerts page", () => {
         NOW,
       ),
     ).toEqual(["no new jobs this week"]);
+  });
+});
+
+describe("Job alerts switched off in Settings", () => {
+  it("sends nothing while off, in the slices and in the local-time run, and keeps the alerts", async () => {
+    const m = await member();
+    await alert(m.id);
+    await job();
+    await setJobAlertsOn(m.id, false);
+    const r = recorder();
+    await runAll({ send: r.send });
+    expect(to(r.sent, m.email)).toHaveLength(0);
+    expect((await listAlerts(m.id)).length).toBe(1);
+    const ny = await member();
+    await pool.query(
+      "UPDATE users SET time_zone = 'America/New_York' WHERE id = $1",
+      [ny.id],
+    );
+    await alert(ny.id);
+    await setJobAlertsOn(ny.id, false);
+    const rl = recorder();
+    await runAlertSlice(0, {
+      budgetMs: 60_000,
+      now: new Date("2026-12-15T15:30:00Z"),
+      send: rl.send,
+      who: "local",
+    });
+    expect(to(rl.sent, ny.email)).toHaveLength(0);
+  });
+
+  it("is switched on again from now: what came in meanwhile is not sent, what comes after is, and each alert keeps its own rhythm", async () => {
+    const m = await member();
+    const al = await alert(m.id, { lastSent: "2026-12-01T00:00:00Z" });
+    await job({ seen: "2026-12-05T00:00:00Z" });
+    await setJobAlertsOn(m.id, false);
+    await setJobAlertsOn(m.id, true);
+    const on = (await pool.query("SELECT alerts_off_at, alerts_on_since FROM users WHERE id = $1", [m.id])).rows[0];
+    expect(on.alerts_off_at).toBeNull();
+    expect(on.alerts_on_since).not.toBeNull();
+    // last_sent_at is untouched, so a weekly alert still goes on its own weekday
+    expect((await pool.query("SELECT last_sent_at FROM job_alerts WHERE id = $1", [al.id])).rows[0].last_sent_at.toISOString()).toBe("2026-12-01T00:00:00.000Z");
+    // pretend alerts were switched back on on the 10th: the job seen on the 5th is skipped, one seen on the 12th is sent
+    await pool.query("UPDATE users SET alerts_on_since = '2026-12-10T00:00:00Z' WHERE id = $1", [m.id]);
+    const r = recorder();
+    await runAll({ send: r.send });
+    expect(to(r.sent, m.email)).toHaveLength(0);
+    await job({ seen: "2026-12-12T00:00:00Z" });
+    await runAll({ send: r.send });
+    expect(to(r.sent, m.email)).toHaveLength(1);
+  });
+
+  it("turning it on when it was already on changes nothing", async () => {
+    const m = await member();
+    const a = await alert(m.id, { lastSent: "2026-12-10T00:00:00Z" });
+    await setJobAlertsOn(m.id, true);
+    expect(
+      (
+        await pool.query("SELECT last_sent_at FROM job_alerts WHERE id = $1", [
+          a.id,
+        ])
+      ).rows[0].last_sent_at.toISOString(),
+    ).toBe("2026-12-10T00:00:00.000Z");
   });
 });

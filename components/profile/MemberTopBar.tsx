@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { MeNavItem, type MeMenuInfo } from "@/components/profile/MeNavItem";
 
 const icon = {
   width: 22,
@@ -62,7 +63,13 @@ const ITEMS = [
  */
 export type MemberTab = "Home" | "Jobs" | "Tracker" | "Me";
 
-export function MemberTopBar({ active }: { active?: MemberTab }) {
+export function MemberTopBar({
+  active,
+  me,
+}: {
+  active?: MemberTab;
+  /** Name, plan and admin flag for the Me list. Pages that do not have them still get the list, without the header row. */ me?: MeMenuInfo;
+}) {
   return (
     <header className="bg-ink text-cream">
       <div className="max-w-6xl mx-auto h-14 sm:h-[60px] px-3 sm:px-6 grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-3 sm:gap-4">
@@ -107,21 +114,38 @@ export function MemberTopBar({ active }: { active?: MemberTab }) {
           aria-label="Main"
           className="fixed z-20 left-3 right-3 bottom-3 h-16 rounded-full bg-ink shadow-[0_8px_24px_rgba(4,22,50,0.28)] flex items-center justify-around px-1.5 sm:static sm:z-auto sm:h-auto sm:ml-auto sm:rounded-none sm:bg-transparent sm:shadow-none sm:justify-start sm:gap-5 sm:px-0"
         >
-          {ITEMS.map((i) => (
-            <Link
-              key={i.label}
-              href={i.href}
-              aria-current={i.label === active ? "page" : undefined}
-              className={`min-w-11 min-h-11 px-2 flex flex-col items-center justify-center gap-0.5 rounded-full text-[11px] sm:text-xs font-bold leading-tight sm:hover:text-gold ${
-                i.label === active
-                  ? "bg-gold text-ink sm:bg-transparent sm:text-gold"
-                  : ""
-              }`}
-            >
-              <svg {...icon}>{i.glyph}</svg>
-              {i.label}
-            </Link>
-          ))}
+          {ITEMS.map((i) => {
+            const className = `min-w-11 min-h-11 px-2 flex flex-col items-center justify-center gap-0.5 rounded-full text-[11px] sm:text-xs font-bold leading-tight sm:hover:text-gold ${
+              i.label === active
+                ? "bg-gold text-ink sm:bg-transparent sm:text-gold"
+                : ""
+            }`;
+            const body = (
+              <>
+                <svg {...icon}>{i.glyph}</svg>
+                {i.label}
+              </>
+            );
+            return i.label === "Me" ? (
+              <MeNavItem
+                key={i.label}
+                className={className}
+                active={i.label === active}
+                info={me}
+              >
+                {body}
+              </MeNavItem>
+            ) : (
+              <Link
+                key={i.label}
+                href={i.href}
+                aria-current={i.label === active ? "page" : undefined}
+                className={className}
+              >
+                {body}
+              </Link>
+            );
+          })}
         </nav>
       </div>
     </header>

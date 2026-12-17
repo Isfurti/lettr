@@ -35,7 +35,16 @@ export function MemberShell({
     : "md:grid-cols-[158px_minmax(0,1fr)]";
   return (
     <>
-      <MemberTopBar active={active} />
+      <MemberTopBar
+        active={active}
+        me={{
+          name: me.name,
+          headline: me.headline,
+          plan: me.plan,
+          proUntil: me.proUntil,
+          isAdmin,
+        }}
+      />
       <main className="flex-1 bg-cream text-ink">
         <div
           className={`max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-24 sm:pb-8 md:grid ${cols} md:gap-4 md:items-start`}

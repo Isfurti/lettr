@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 /** Download my job data, Delete all my job data, and turning Suggested jobs back on afterwards. */
-export function JobDataControls({ suggestedOff: initialOff, justDeleted = false }: { suggestedOff: boolean; justDeleted?: boolean }) {
+export function JobDataControls({ suggestedOff: initialOff, justDeleted = false, returnTo = "/dashboard/profile?job-data=deleted" }: { suggestedOff: boolean; justDeleted?: boolean; /** Where to go after everything is deleted (a same-site path). */ returnTo?: string }) {
   const [suggestedOff, setSuggestedOff] = useState(initialOff);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -59,7 +59,7 @@ export function JobDataControls({ suggestedOff: initialOff, justDeleted = false 
     }
     // Load the page again, so the profile page settings above show the deleted state (they would otherwise still
     // look editable, and saving them would make a new page).
-    window.location.assign("/dashboard/profile?job-data=deleted");
+    window.location.assign(returnTo);
   }
 
   async function turnOn() {

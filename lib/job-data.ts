@@ -187,3 +187,10 @@ export async function setSuggestedJobsOn(userId: string): Promise<boolean> {
   const r = await pool.query("UPDATE users SET suggested_off_at = NULL WHERE id = $1", [userId]);
   return (r.rowCount ?? 0) > 0;
 }
+
+/** Switches Suggested jobs off without deleting anything: no new matches are made and none are shown. Turning it back on is setSuggestedJobsOn. */
+export async function setSuggestedJobsOff(userId: string): Promise<boolean> {
+  await ensureSchema();
+  const r = await pool.query("UPDATE users SET suggested_off_at = COALESCE(suggested_off_at, now()) WHERE id = $1", [userId]);
+  return (r.rowCount ?? 0) > 0;
+}

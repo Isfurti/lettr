@@ -534,6 +534,21 @@ ALTER TABLE jobs ADD COLUMN IF NOT EXISTS experience_level TEXT CHECK (experienc
     id: "0012_member_time_zone",
     sql: `ALTER TABLE users ADD COLUMN IF NOT EXISTS time_zone TEXT;`,
   },
+  {
+    // Settings page (member design): optional phone, a work email that can be verified, and a switch that stops all alert emails.
+    // Nullable columns only, so the previous deployment's code is unaffected. One verified work address belongs to one account.
+    id: "0013_member_settings",
+    sql: `ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS work_email TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS work_email_normalised TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS work_email_verified_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS work_email_token_hash TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS work_email_token_expiry TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS alerts_off_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS alerts_on_since TIMESTAMPTZ;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_work_email_verified ON users (work_email_normalised) WHERE work_email_verified_at IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_work_email_token ON users (work_email_token_hash) WHERE work_email_token_hash IS NOT NULL;`,
+  },
 ];
 
 export function checksum(sql: string): string {

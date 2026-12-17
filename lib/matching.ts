@@ -202,6 +202,7 @@ export async function listSuggested(userId: string, now = new Date()): Promise<S
        FROM job_matches m JOIN jobs j ON j.id = m.job_id
       WHERE m.user_id = $1 AND m.state = 'suggested' AND m.suggested_on > $2::date
         AND j.status = 'active' AND j.expires_at > $3
+        AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = m.user_id AND u.suggested_off_at IS NOT NULL)
       ORDER BY m.suggested_on DESC, m.score DESC, m.id
       LIMIT 100`,
     [userId, addDays(today, -SUGGESTED_DAYS), now]
@@ -233,7 +234,8 @@ export async function countSuggested(userId: string, now = new Date()): Promise<
     `SELECT COUNT(*)::int AS n
        FROM job_matches m JOIN jobs j ON j.id = m.job_id
       WHERE m.user_id = $1 AND m.state = 'suggested' AND m.suggested_on > $2::date
-        AND j.status = 'active' AND j.expires_at > $3`,
+        AND j.status = 'active' AND j.expires_at > $3
+        AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = m.user_id AND u.suggested_off_at IS NOT NULL)`,
     [userId, addDays(today, -SUGGESTED_DAYS), now]
   );
   return r.rows[0].n;
