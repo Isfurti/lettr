@@ -5,6 +5,7 @@ import { countSuggested } from "./matching";
 export type OwnCard = {
   name: string;
   headline: string;
+  plan: string;
   counts: {
     suggested: number;
     saved: number;
@@ -34,6 +35,7 @@ export async function getOwnCard(
   return {
     name: (user?.name ?? "").trim() || "Lettr member",
     headline: profile?.headline?.trim() ?? "",
+    plan: user?.plan === "pro" ? "pro" : "free",
     counts: {
       suggested,
       saved: by.get("saved") ?? 0,

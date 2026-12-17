@@ -5,6 +5,8 @@ import { loadProfile, type SharedResume } from "@/lib/member-profile";
 import { getOwnCard } from "@/lib/own-card";
 import { profileContinue } from "@/lib/after-sign-in";
 import { checkViewer } from "@/lib/profile-viewer";
+import { isAdminEmail } from "@/lib/admin-auth";
+import { MemberMenu } from "@/components/profile/MemberMenu";
 import { MemberTopBar } from "@/components/profile/MemberTopBar";
 import { ReportProfileButton } from "@/components/profile/ReportProfileButton";
 
@@ -271,45 +273,48 @@ export default async function MemberProfilePage({ params }: Props) {
       <main className="flex-1 bg-cream text-ink">
         {/* Three columns from the design: your counts, the profile, and a right column held for release 2 (people and Pulse), so it is not drawn. One column on a phone. */}
         <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 pb-24 sm:pb-8 md:grid md:grid-cols-[158px_minmax(0,1fr)] md:gap-4 md:items-start">
-          <aside
-            className="hidden md:block bg-white border border-rule rounded-2xl overflow-hidden"
-            aria-label="Your job search"
-          >
-            <div className="h-11 bg-ink" />
-            <div className="px-3 pb-4">
-              <div
-                aria-hidden="true"
-                className="-mt-6 w-12 h-12 rounded-full bg-gold border-[3px] border-white flex items-center justify-center font-bold"
-              >
-                {initials(me.name)}
-              </div>
-              <p className="mt-2 font-bold text-sm">{me.name}</p>
-              {me.headline && (
-                <p className="text-xs text-ink-soft mt-0.5">{me.headline}</p>
-              )}
-              <Link
-                href="/dashboard/profile"
-                className="mt-3 inline-block text-xs font-bold underline"
-              >
-                Profile settings
-              </Link>
-            </div>
-            <dl className="border-t border-rule px-3 py-3 text-xs grid gap-2">
-              {(
-                [
-                  ["Suggested", me.counts.suggested],
-                  ["Saved", me.counts.saved],
-                  ["Applied", me.counts.applied],
-                  ["Interview", me.counts.interview],
-                ] as const
-              ).map(([label, n]) => (
-                <div key={label} className="flex justify-between">
-                  <dt>{label}</dt>
-                  <dd className="font-bold">{n}</dd>
+          <div className="hidden md:grid gap-3">
+            <aside
+              className="bg-white border border-rule rounded-2xl overflow-hidden"
+              aria-label="Your job search"
+            >
+              <div className="h-11 bg-ink" />
+              <div className="px-3 pb-4">
+                <div
+                  aria-hidden="true"
+                  className="-mt-6 w-12 h-12 rounded-full bg-gold border-[3px] border-white flex items-center justify-center font-bold"
+                >
+                  {initials(me.name)}
                 </div>
-              ))}
-            </dl>
-          </aside>
+                <p className="mt-2 font-bold text-sm">{me.name}</p>
+                {me.headline && (
+                  <p className="text-xs text-ink-soft mt-0.5">{me.headline}</p>
+                )}
+                <Link
+                  href="/dashboard/profile"
+                  className="mt-3 inline-block text-xs font-bold underline"
+                >
+                  Profile settings
+                </Link>
+              </div>
+              <dl className="border-t border-rule px-3 py-3 text-xs grid gap-2">
+                {(
+                  [
+                    ["Suggested", me.counts.suggested],
+                    ["Saved", me.counts.saved],
+                    ["Applied", me.counts.applied],
+                    ["Interview", me.counts.interview],
+                  ] as const
+                ).map(([label, n]) => (
+                  <div key={label} className="flex justify-between">
+                    <dt>{label}</dt>
+                    <dd className="font-bold">{n}</dd>
+                  </div>
+                ))}
+              </dl>
+            </aside>
+            <MemberMenu isAdmin={isAdminEmail(viewer.email)} plan={me.plan} />
+          </div>
           <div className="min-w-0">
             {isOwner && !visibility.visible && (
               <p className="mb-3 rounded-xl bg-gold-soft px-4 py-3 text-sm font-bold">

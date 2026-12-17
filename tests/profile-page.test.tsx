@@ -85,3 +85,60 @@ describe("member profile page", () => {
     expect(html).not.toContain(OWNER_PHONE);
   });
 });
+
+describe("member profile page menu", () => {
+  async function render(email: string, id: string, ownerSlug: string) {
+    signedIn = { id, email };
+    return renderToStaticMarkup(
+      await ProfilePage({ params: Promise.resolve({ slug: ownerSlug }) }),
+    );
+  }
+  it("shows the dashboard options under the counts card, and Admin Portal only to an admin", async () => {
+    const tag = randomUUID().slice(0, 8);
+    const owner = await member("Menu Owner", `mo-${tag}@example.com`);
+    const viewer = await member("Menu Viewer", `mv-${tag}@example.com`);
+    const resumeId = randomUUID();
+    await upsertResume({
+      id: resumeId,
+      userId: owner,
+      title: "Main",
+      template: "classic",
+      data: JSON.stringify({
+        ...emptyResume,
+        contact: { ...emptyResume.contact, fullName: "Menu Owner" },
+      }),
+    });
+    const saved = await saveProfile(owner, { resumeId });
+    if (!saved.ok) throw new Error("profile not saved");
+    const html = await render(
+      `mv-${tag}@example.com`,
+      viewer,
+      saved.profile.slug,
+    );
+    for (const label of [
+      "Dashboard",
+      "Applications",
+      "Interview practice",
+      "Templates",
+      "Feedback",
+      "Help",
+      "Go Premium",
+      "Lettr homepage",
+      "Sign out",
+    ]) {
+      expect(html).toContain(label);
+    }
+    expect(html).not.toMatch(/<nav aria-label="Your account"[^]*>Profile<\/a>/);
+    expect(html).not.toContain("Admin Portal");
+    const prev = process.env.ADMIN_EMAIL;
+    process.env.ADMIN_EMAIL = `mv-${tag}@example.com`;
+    try {
+      expect(
+        await render(`mv-${tag}@example.com`, viewer, saved.profile.slug),
+      ).toContain("Admin Portal");
+    } finally {
+      if (prev === undefined) delete process.env.ADMIN_EMAIL;
+      else process.env.ADMIN_EMAIL = prev;
+    }
+  });
+});
