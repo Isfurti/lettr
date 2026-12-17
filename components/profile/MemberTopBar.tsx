@@ -15,7 +15,7 @@ const icon = {
 
 const ITEMS = [
   {
-    href: "/dashboard",
+    href: "/home",
     label: "Home",
     glyph: (
       <path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
@@ -57,16 +57,18 @@ const ITEMS = [
 /**
  * The top bar from the member design: logo, search, then Home, Jobs, Tracker and Me. The design's Network item is left out
  * until the people features exist (release 2). Search goes to the jobs search.
- * On a phone it is the phone design: a centred wordmark with a search button on top, and the four items in a pill bar at
+ * The tab you are on is gold. On a phone it is the phone design: a centred wordmark with a search button on top, and the four items in a pill bar at
  * the bottom of the screen with 44px targets. From the sm width up it is one bar, like the tablet design.
  */
-export function MemberTopBar() {
+export type MemberTab = "Home" | "Jobs" | "Tracker" | "Me";
+
+export function MemberTopBar({ active }: { active?: MemberTab }) {
   return (
     <header className="bg-ink text-cream">
-      <div className="max-w-5xl mx-auto h-14 px-3 sm:px-6 grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-3 sm:gap-4">
+      <div className="max-w-6xl mx-auto h-14 px-3 sm:px-6 grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-3 sm:gap-4">
         <span className="sm:hidden" />
         <Link
-          href="/dashboard"
+          href="/home"
           className="sm:hidden font-brand font-bold text-[22px] text-center"
         >
           Lettr
@@ -109,7 +111,12 @@ export function MemberTopBar() {
             <Link
               key={i.label}
               href={i.href}
-              className="min-w-11 min-h-11 px-2 flex flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-bold leading-tight hover:text-gold"
+              aria-current={i.label === active ? "page" : undefined}
+              className={`min-w-11 min-h-11 px-2 flex flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-bold leading-tight sm:hover:text-gold ${
+                i.label === active
+                  ? "bg-gold text-ink sm:bg-transparent sm:text-gold"
+                  : ""
+              }`}
             >
               <svg {...icon}>{i.glyph}</svg>
               {i.label}

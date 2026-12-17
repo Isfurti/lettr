@@ -90,6 +90,9 @@ describe("which jobs get suggested", () => {
     expect(got.find((j) => j.slug === bySkill.slug)!.matchedTerms.sort()).toEqual([sk("py"), sk("sql")]);
     expect(got.find((j) => j.slug === byTitle.slug)!.matchedTerms).toEqual([`${tag}role`]);
     expect(got[0].slug).toBe(bySkill.slug); // two shared words beat one
+    // What the Home feed needs to show: where the job came from, where to apply, and when it was first seen.
+    expect(got[0]).toMatchObject({ source: "greenhouse:mt", applyUrl: "https://example.com/a" });
+    expect(new Date(got[0].firstSeenAt).toISOString()).toBe("2026-12-10T00:00:00.000Z");
     expect(await slugs(id)).not.toContain(unrelated.slug);
   });
 

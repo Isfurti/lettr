@@ -33,17 +33,42 @@ export function BeforeResume({ width }: { width: number | string }) {
     >
       <p className="text-[15px] font-bold leading-tight">Rahul Verma</p>
       <p className="text-[10px] font-bold">Sales Executive</p>
-      <p className="text-[8px] text-[#666]">rahul.v@email.com | +91 98XXX XXXXX | Delhi</p>
+      <p className="text-[8px] text-[#666]">
+        rahul.v@email.com | +91 98XXX XXXXX | Delhi
+      </p>
       {[
-        ["OBJECTIVE", ["To work in a reputed organisation where I can use my skills and grow along with the company."]],
-        ["WORK EXPERIENCE", ["Sales Executive, Apex Distributors (2021 - Present)", "• Responsible for sales in North region.", "• Handled clients and dealers.", "• Did follow ups and made reports.", "Sales Trainee, Kumar Traders (2019 - 2021)", "• Assisted senior sales team.", "• Data entry work."]],
+        [
+          "OBJECTIVE",
+          [
+            "To work in a reputed organisation where I can use my skills and grow along with the company.",
+          ],
+        ],
+        [
+          "WORK EXPERIENCE",
+          [
+            "Sales Executive, Apex Distributors (2021 - Present)",
+            "• Responsible for sales in North region.",
+            "• Handled clients and dealers.",
+            "• Did follow ups and made reports.",
+            "Sales Trainee, Kumar Traders (2019 - 2021)",
+            "• Assisted senior sales team.",
+            "• Data entry work.",
+          ],
+        ],
         ["EDUCATION", ["B.Com, Delhi University, 2019"]],
         ["SKILLS", ["MS Office, Communication, Hard working, Team player"]],
       ].map(([title, lines]) => (
         <div key={title as string} className="mt-[5%]">
-          <p className="text-[8.5px] font-bold border-b border-[#999] pb-0.5">{title as string}</p>
+          <p className="text-[8.5px] font-bold border-b border-[#999] pb-0.5">
+            {title as string}
+          </p>
           {(lines as string[]).map((l) => (
-            <p key={l} className={`text-[8.5px] leading-snug mt-0.5 ${l.startsWith("•") ? "pl-2" : ""}`}>{l}</p>
+            <p
+              key={l}
+              className={`text-[8.5px] leading-snug mt-0.5 ${l.startsWith("•") ? "pl-2" : ""}`}
+            >
+              {l}
+            </p>
           ))}
         </div>
       ))}

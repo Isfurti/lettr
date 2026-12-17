@@ -1,0 +1,55 @@
+import Link from "next/link";
+import type { OwnCard } from "@/lib/own-card";
+
+const initials = (n: string) =>
+  n
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("") || "L";
+
+/** The left card of the member design: who you are and where your job search stands. Initials only, never a photo. */
+export function OwnCardPanel({ me }: { me: OwnCard }) {
+  return (
+    <aside
+      className="bg-white border border-rule rounded-2xl overflow-hidden"
+      aria-label="Your job search"
+    >
+      <div className="h-11 bg-ink" />
+      <div className="px-3 pb-4">
+        <div
+          aria-hidden="true"
+          className="-mt-6 w-12 h-12 rounded-full bg-gold border-[3px] border-white flex items-center justify-center font-bold"
+        >
+          {initials(me.name)}
+        </div>
+        <p className="mt-2 font-bold text-sm">{me.name}</p>
+        {me.headline && (
+          <p className="text-xs text-ink-soft mt-0.5">{me.headline}</p>
+        )}
+        <Link
+          href="/dashboard/profile"
+          className="mt-3 inline-block text-xs font-bold underline"
+        >
+          Profile settings
+        </Link>
+      </div>
+      <dl className="border-t border-rule px-3 py-3 text-xs grid gap-2">
+        {(
+          [
+            ["Suggested", me.counts.suggested],
+            ["Saved", me.counts.saved],
+            ["Applied", me.counts.applied],
+            ["Interview", me.counts.interview],
+          ] as const
+        ).map(([label, n]) => (
+          <div key={label} className="flex justify-between">
+            <dt>{label}</dt>
+            <dd className="font-bold">{n}</dd>
+          </div>
+        ))}
+      </dl>
+    </aside>
+  );
+}

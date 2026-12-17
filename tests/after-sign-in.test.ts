@@ -17,6 +17,7 @@ describe("afterSignIn", () => {
     expect(afterSignIn("linkedin")).toBe("/dashboard/linkedin");
     expect(afterSignIn("interview")).toBe("/dashboard/interview");
     expect(afterSignIn("tracker")).toBe("/dashboard/applications");
+    expect(afterSignIn("home")).toBe("/home");
     expect(afterSignIn("resignation")).toBe("/builder/new?tab=resignation-letter");
   });
 });

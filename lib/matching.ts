@@ -177,8 +177,12 @@ export type SuggestedJob = {
   title: string;
   companyName: string;
   locationText: string | null;
+  remote: boolean;
   matchedTerms: string[];
   suggestedOn: string;
+  source: string;
+  applyUrl: string;
+  firstSeenAt: Date;
 };
 
 /**
@@ -189,7 +193,7 @@ export async function listSuggested(userId: string, now = new Date()): Promise<S
   await ensureSchema();
   const today = todayInIndia(now);
   const r = await pool.query(
-    `SELECT j.slug, j.title, j.company_name, j.location_text, m.matched_terms, to_char(m.suggested_on, 'YYYY-MM-DD') AS suggested_on
+    `SELECT j.slug, j.title, j.company_name, j.location_text, j.remote, j.source, j.apply_url, j.first_seen_at, m.matched_terms, to_char(m.suggested_on, 'YYYY-MM-DD') AS suggested_on
        FROM job_matches m JOIN jobs j ON j.id = m.job_id
       WHERE m.user_id = $1 AND m.state = 'suggested' AND m.suggested_on > $2::date
         AND j.status = 'active' AND j.expires_at > $3
@@ -202,8 +206,12 @@ export async function listSuggested(userId: string, now = new Date()): Promise<S
     title: x.title,
     companyName: x.company_name,
     locationText: x.location_text,
+    remote: x.remote,
     matchedTerms: x.matched_terms,
     suggestedOn: x.suggested_on,
+    source: x.source,
+    applyUrl: x.apply_url,
+    firstSeenAt: x.first_seen_at,
   }));
 }
 

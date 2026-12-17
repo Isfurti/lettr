@@ -15,6 +15,7 @@ const MOBILE_ONLY = [
 ];
 
 const LINKS = [
+  { href: "/jobs", label: "Jobs" },
   { href: "/pricing", label: "Pricing" },
   { href: "/support", label: "Help" },
 ];

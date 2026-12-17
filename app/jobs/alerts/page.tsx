@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-auth";
 import { getUserById } from "@/lib/db";
-import { AppSidebar } from "@/components/AppSidebar";
-import { formatProDate } from "@/lib/pro-pass";
+import { MemberShell } from "@/components/profile/MemberShell";
+import { getOwnCard } from "@/lib/own-card";
 import { listAlerts, describeQuery } from "@/lib/job-alerts";
 import { PLAN_LIMITS, limitTier } from "@/lib/limits";
 import { countriesWithJobs, parseFilters } from "@/lib/jobs-search";
@@ -21,19 +21,13 @@ export default async function JobAlertsPage({ searchParams }: { searchParams: SP
   const userId = (session.user as { id: string }).id;
   const raw = await searchParams;
   const prefill = parseFilters(raw);
-  const [user, alerts, countries] = await Promise.all([getUserById(userId), listAlerts(userId), countriesWithJobs()]);
+  const [user, me, alerts, countries] = await Promise.all([getUserById(userId), getOwnCard(userId), listAlerts(userId), countriesWithJobs()]);
   const limit = PLAN_LIMITS[limitTier(user)].jobAlerts;
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row bg-cream text-ink">
-      <AppSidebar
-        isAdmin={isAdminEmail(session.user.email)}
-        plan={user?.plan ?? "free"}
-        proUntil={user?.plan === "pro" && user.pro_until ? formatProDate(user.pro_until) : null}
-      />
-      <main className="flex-1 min-w-0 px-4 sm:px-8 lg:px-12 py-6 sm:py-10 max-w-[900px] w-full">
-        <h1 className="font-brand font-extrabold text-[32px] sm:text-[44px] leading-tight tracking-tight">Job alerts</h1>
-        <p className="text-lg text-slate mt-1 mb-7">
+    <MemberShell active="Jobs" me={me} isAdmin={isAdminEmail(session.user.email)}>
+        <h1 className="font-brand font-extrabold text-[28px] sm:text-[36px] leading-tight tracking-tight">Job alerts</h1>
+        <p className="text-ink-soft mt-1 mb-6">
           Save a search and we email you the new jobs that match it, daily or weekly. No new jobs means no email.
           {Number.isFinite(limit) ? ` Free accounts keep up to ${limit} alerts; Premium has no limit.` : ""}
         </p>
@@ -49,7 +43,6 @@ export default async function JobAlertsPage({ searchParams }: { searchParams: SP
           countries={countries}
           prefill={{ q: prefill.q, place: prefill.place, country: prefill.country, remote: prefill.remote }}
         />
-      </main>
-    </div>
+    </MemberShell>
   );
 }

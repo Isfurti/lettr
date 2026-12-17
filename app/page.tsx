@@ -21,6 +21,8 @@ import { PrivacyNote } from "@/components/PrivacyNote";
 import { TAGLINE } from "@/lib/tagline";
 import { TaglineStamp } from "@/components/TaglineStamp";
 import { getExample, type ResumeExample } from "@/lib/examples";
+import { publicFeed } from "@/lib/job-feed";
+import { PublicJobFeed } from "@/components/home/PublicJobFeed";
 
 // Text links from the homepage to individual examples, so Google finds and
 // crawls them sooner. Includes pages Search Console showed as not yet crawled.
@@ -153,6 +155,9 @@ export default async function Home() {
     .then(([resumes, reviews]) => buildProof(resumes, reviews))
     .catch(() => null);
 
+  // The jobs band under the hero. Prepared hourly with the rest of the page; a database hiccup just hides it.
+  const feed = await publicFeed().catch(() => []);
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -265,6 +270,26 @@ export default async function Home() {
           <p className="mt-12 text-center text-xs text-ink-soft">Example resume in the Modern template</p>
         </div>
       </section>
+
+      {/* Open jobs: real listings, each crediting and linking to its source. Sits above the resume sections, which keep their wording. */}
+      {feed.length > 0 && (
+        <section aria-labelledby="open-jobs-h" className="bg-white border-y border-rule">
+          <div className={`${WRAP} py-12 sm:py-16`}>
+            <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
+              <div>
+                <Eyebrow>Open jobs</Eyebrow>
+                <h2 id="open-jobs-h" className="font-brand font-extrabold text-[28px] sm:text-[36px] leading-[1.1] tracking-tight">
+                  Jobs hiring this week
+                </h2>
+              </div>
+              <Link href="/jobs" className={BTN_OUTLINE}>
+                See all jobs
+              </Link>
+            </div>
+            <PublicJobFeed segments={feed} />
+          </div>
+        </section>
+      )}
 
       {/* Try it */}
       <section className="bg-sand border-y border-rule">

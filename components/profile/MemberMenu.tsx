@@ -27,7 +27,7 @@ const ITEMS = [
 ] as const;
 
 const row =
-  "flex w-full items-center gap-2.5 px-3 min-h-10 rounded-lg text-[13px] text-ink hover:bg-brand-blue-soft";
+  "flex w-full items-center gap-2.5 px-3 min-h-11 md:min-h-10 rounded-lg text-[13px] text-ink hover:bg-brand-blue-soft";
 const iconClass = "w-4 h-4 shrink-0";
 
 /**
@@ -37,9 +37,12 @@ const iconClass = "w-4 h-4 shrink-0";
 export function MemberMenu({
   isAdmin,
   plan,
+  proUntil,
 }: {
   isAdmin: boolean;
   plan: string;
+  /** When paid Premium ends, formatted. Shown under "Your plan". */
+  proUntil?: string | null;
 }) {
   return (
     <nav
@@ -54,7 +57,18 @@ export function MemberMenu({
       ))}
       <Link href="/pricing" className={row}>
         <Crown className={iconClass} strokeWidth={2} aria-hidden="true" />
-        {plan === "pro" ? "Your plan" : "Go Premium"}
+        {plan === "pro" ? (
+          <span>
+            Your plan
+            {proUntil && (
+              <span className="block text-[11px] text-ink-soft">
+                Active until {proUntil}
+              </span>
+            )}
+          </span>
+        ) : (
+          "Go Premium"
+        )}
       </Link>
       <div className="my-1.5 border-t border-rule" />
       {isAdmin && (

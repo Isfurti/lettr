@@ -6,8 +6,7 @@ import { getOwnCard } from "@/lib/own-card";
 import { profileContinue } from "@/lib/after-sign-in";
 import { checkViewer } from "@/lib/profile-viewer";
 import { isAdminEmail } from "@/lib/admin-auth";
-import { MemberMenu } from "@/components/profile/MemberMenu";
-import { MemberTopBar } from "@/components/profile/MemberTopBar";
+import { MemberShell } from "@/components/profile/MemberShell";
 import { ReportProfileButton } from "@/components/profile/ReportProfileButton";
 
 // Depends on who is looking, so it is never prepared at build time or shared between viewers.
@@ -269,99 +268,50 @@ export default async function MemberProfilePage({ params }: Props) {
 
   return (
     <>
-      <MemberTopBar />
-      <main className="flex-1 bg-cream text-ink">
-        {/* Three columns from the design: your counts, the profile, and a right column held for release 2 (people and Pulse), so it is not drawn. One column on a phone. */}
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 pb-24 sm:pb-8 md:grid md:grid-cols-[158px_minmax(0,1fr)] md:gap-4 md:items-start">
-          <div className="hidden md:grid gap-3">
-            <aside
-              className="bg-white border border-rule rounded-2xl overflow-hidden"
-              aria-label="Your job search"
+      <MemberShell me={me} isAdmin={isAdminEmail(viewer.email)}>
+        {isOwner && !visibility.visible && (
+          <p className="mb-3 rounded-xl bg-gold-soft px-4 py-3 text-sm font-bold">
+            {WHY[visibility.reason]} Only you can see this page.
+          </p>
+        )}
+        <header className="bg-white border border-rule rounded-2xl overflow-hidden">
+          <div className="h-20 sm:h-24 bg-ink" />
+          <div className="px-5 pb-5">
+            <div
+              aria-hidden="true"
+              className="-mt-10 w-20 h-20 rounded-full bg-brand-blue-soft border-4 border-white flex items-center justify-center font-bold text-2xl text-brand-blue"
             >
-              <div className="h-11 bg-ink" />
-              <div className="px-3 pb-4">
-                <div
-                  aria-hidden="true"
-                  className="-mt-6 w-12 h-12 rounded-full bg-gold border-[3px] border-white flex items-center justify-center font-bold"
-                >
-                  {initials(me.name)}
-                </div>
-                <p className="mt-2 font-bold text-sm">{me.name}</p>
-                {me.headline && (
-                  <p className="text-xs text-ink-soft mt-0.5">{me.headline}</p>
-                )}
-                <Link
-                  href="/dashboard/profile"
-                  className="mt-3 inline-block text-xs font-bold underline"
-                >
-                  Profile settings
-                </Link>
-              </div>
-              <dl className="border-t border-rule px-3 py-3 text-xs grid gap-2">
-                {(
-                  [
-                    ["Suggested", me.counts.suggested],
-                    ["Saved", me.counts.saved],
-                    ["Applied", me.counts.applied],
-                    ["Interview", me.counts.interview],
-                  ] as const
-                ).map(([label, n]) => (
-                  <div key={label} className="flex justify-between">
-                    <dt>{label}</dt>
-                    <dd className="font-bold">{n}</dd>
-                  </div>
-                ))}
-              </dl>
-            </aside>
-            <MemberMenu isAdmin={isAdminEmail(viewer.email)} plan={me.plan} />
-          </div>
-          <div className="min-w-0">
-            {isOwner && !visibility.visible && (
-              <p className="mb-3 rounded-xl bg-gold-soft px-4 py-3 text-sm font-bold">
-                {WHY[visibility.reason]} Only you can see this page.
+              {initials(c.fullName || "")}
+            </div>
+            <h1 className="mt-2 font-brand font-extrabold text-[30px] sm:text-[38px] leading-tight tracking-tight">
+              {c.fullName || "Lettr member"}
+            </h1>
+            {profile.headline && (
+              <p className="text-base mt-1">{profile.headline}</p>
+            )}
+            {(c.location || c.linkedin || c.website) && (
+              <p className="text-sm text-ink-soft mt-2">
+                {[c.location, c.linkedin, c.website]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             )}
-            <header className="bg-white border border-rule rounded-2xl overflow-hidden">
-              <div className="h-20 sm:h-24 bg-ink" />
-              <div className="px-5 pb-5">
-                <div
-                  aria-hidden="true"
-                  className="-mt-10 w-20 h-20 rounded-full bg-brand-blue-soft border-4 border-white flex items-center justify-center font-bold text-2xl text-brand-blue"
-                >
-                  {initials(c.fullName || "")}
-                </div>
-                <h1 className="mt-2 font-brand font-extrabold text-[30px] sm:text-[38px] leading-tight tracking-tight">
-                  {c.fullName || "Lettr member"}
-                </h1>
-                {profile.headline && (
-                  <p className="text-base mt-1">{profile.headline}</p>
-                )}
-                {(c.location || c.linkedin || c.website) && (
-                  <p className="text-sm text-ink-soft mt-2">
-                    {[c.location, c.linkedin, c.website]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                )}
-                <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <a
-                    href={`/api/member-profile/resume?slug=${encodeURIComponent(profile.slug)}`}
-                    className="inline-flex items-center rounded-full bg-ink text-white font-bold px-5 py-2.5 text-sm"
-                  >
-                    Download resume (PDF)
-                  </a>
-                  {!isOwner && <ReportProfileButton slug={profile.slug} />}
-                </div>
-                <p className="text-xs text-ink-soft mt-3">
-                  Email, phone and contact details are not shown on Lettr
-                  profiles.
-                </p>
-              </div>
-            </header>
-            <ResumeBody r={profile.resume} />
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <a
+                href={`/api/member-profile/resume?slug=${encodeURIComponent(profile.slug)}`}
+                className="inline-flex items-center rounded-full bg-ink text-white font-bold px-5 py-2.5 text-sm"
+              >
+                Download resume (PDF)
+              </a>
+              {!isOwner && <ReportProfileButton slug={profile.slug} />}
+            </div>
+            <p className="text-xs text-ink-soft mt-3">
+              Email, phone and contact details are not shown on Lettr profiles.
+            </p>
           </div>
-        </div>
-      </main>
+        </header>
+        <ResumeBody r={profile.resume} />
+      </MemberShell>
     </>
   );
 }

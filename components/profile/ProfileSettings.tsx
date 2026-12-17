@@ -102,16 +102,29 @@ export function ProfileSettings({ initial, origin }: { initial: Settings; origin
         <>
           <section className={card}>
             <h2 className="font-bold mb-1">Your link</h2>
-            <p className="text-sm break-all">{link}</p>
+            <p className="text-sm break-all">
+              <a href={link ?? undefined} className="text-brand-blue underline">
+                {link}
+              </a>
+            </p>
             <p className="text-sm text-ink-soft mt-1">The address is random. Only share it with people you want to see it.</p>
           </section>
           <section className={card}>
-            <h2 className="font-bold mb-1">Hide my profile</h2>
-            <p className="text-sm text-ink-soft mb-3">When hidden, nobody but you can open the page or download the resume.</p>
-            <button type="button" disabled={busy || s.takenDown} onClick={() => save({ hidden: !s.hidden })} className="rounded-full border-2 border-ink font-bold px-5 py-2 text-sm disabled:opacity-50">
-              {s.hidden ? "Show my profile again" : "Hide my profile"}
-            </button>
-            <button type="button" disabled={busy} onClick={remove} className="ml-4 text-sm underline text-red-700">
+            <fieldset aria-describedby="who-sees-note">
+              <legend className="font-bold mb-1">Who can see my profile</legend>
+              <p id="who-sees-note" className="text-sm text-ink-soft mb-3">Phone, email and address are never shown. When hidden, nobody but you can open the page or download the resume.</p>
+              <div className="grid gap-3">
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="radio" name="who-sees" checked={!s.hidden} aria-disabled={busy || s.takenDown} onChange={() => { if (!busy && !s.takenDown) save({ hidden: false }); }} className="mt-1" />
+                  <span><span className="font-bold">Members only</span><span className="block text-ink-soft">Signed-in Lettr members who have your link can see it.</span></span>
+                </label>
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="radio" name="who-sees" checked={s.hidden} aria-disabled={busy || s.takenDown} onChange={() => { if (!busy && !s.takenDown) save({ hidden: true }); }} className="mt-1" />
+                  <span><span className="font-bold">Hidden</span><span className="block text-ink-soft">Only I can see it.</span></span>
+                </label>
+              </div>
+            </fieldset>
+            <button type="button" disabled={busy} onClick={remove} className="mt-4 text-sm underline text-red-700">
               Delete my profile page
             </button>
           </section>

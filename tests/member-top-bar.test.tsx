@@ -18,7 +18,7 @@ describe("MemberTopBar", () => {
   });
   it("links each item to a page that exists", () => {
     for (const href of [
-      "/dashboard",
+      "/home",
       "/jobs",
       "/dashboard/applications",
       "/dashboard/profile",
@@ -26,5 +26,23 @@ describe("MemberTopBar", () => {
       expect(html).toContain(`href="${href}"`);
       expect(existsSync(`app${href}/page.tsx`)).toBe(true);
     }
+  });
+});
+
+describe("MemberTopBar active tab", () => {
+  const goldLinks = (active?: "Home" | "Jobs" | "Tracker" | "Me") =>
+    [
+      ...renderToStaticMarkup(<MemberTopBar active={active} />).matchAll(
+        /<a [^>]*(?:^|\s|")sm:text-gold(?:\s|")[^>]*aria-current="page"[^>]*>|<a [^>]*aria-current="page"[^>]*(?:\s|")sm:text-gold(?:\s|")[^>]*>/g,
+      ),
+    ].length;
+  it("marks exactly the tab you are on: a gold pill on a phone, gold text from the tablet width up", () => {
+    expect(goldLinks("Home")).toBe(1);
+    expect(goldLinks("Tracker")).toBe(1);
+    expect(goldLinks(undefined)).toBe(0);
+  });
+  it("marks the right tab", () => {
+    const html = renderToStaticMarkup(<MemberTopBar active="Me" />);
+    expect(html).toMatch(/aria-current="page"[^>]*>(?:<svg.*?<\/svg>)Me</);
   });
 });

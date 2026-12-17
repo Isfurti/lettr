@@ -92,6 +92,29 @@ function where(f: JobFilters, now: Date): { sql: string; params: unknown[]; qInd
   return { sql: parts.join(" AND "), params, qIndex };
 }
 
+/** The newest listed jobs for a filter, `limit` rows, without the total count: what the home feeds need. */
+export async function listNewest(f: Omit<JobFilters, "page">, limit: number, now = new Date()): Promise<JobCard[]> {
+  await ensureSchema();
+  const w = where({ ...f, page: 1 }, now);
+  const r = await pool.query(
+    `SELECT j.id, j.slug, j.title, j.company_name, j.location_text, j.country_code, j.remote, j.source, j.apply_url, j.first_seen_at
+     FROM jobs j WHERE ${w.sql} ORDER BY j.first_seen_at DESC, j.id LIMIT ${Math.max(1, Math.floor(limit))}`,
+    w.params
+  );
+  return r.rows.map((x) => ({
+    id: x.id,
+    slug: x.slug,
+    title: x.title,
+    companyName: x.company_name,
+    locationText: x.location_text,
+    countryCode: x.country_code,
+    remote: x.remote,
+    source: x.source,
+    applyUrl: x.apply_url,
+    firstSeenAt: x.first_seen_at,
+  }));
+}
+
 export async function searchJobs(f: JobFilters, now = new Date()): Promise<{ jobs: JobCard[]; total: number }> {
   await ensureSchema();
   const w = where(f, now);
