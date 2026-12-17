@@ -60,6 +60,10 @@
     {
       "path": "/api/cron/jobs-alerts/2",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/jobs-alerts/local",
+      "schedule": "30 * * * *"
     }
   ]
 }

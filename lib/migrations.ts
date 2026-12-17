@@ -529,6 +529,11 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS job_data_deleted_at TIMESTAMPTZ;`,
     sql: `ALTER TABLE jobs ADD COLUMN IF NOT EXISTS work_mode TEXT CHECK (work_mode IN ('remote', 'hybrid', 'onsite'));
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS experience_level TEXT CHECK (experience_level IN ('internship', 'fresher', '1-3', '3-5', '5+'));`,
   },
+  {
+    // Job alerts go out at 10:30 in the member's own time zone. Empty means India time (the existing schedule).
+    id: "0012_member_time_zone",
+    sql: `ALTER TABLE users ADD COLUMN IF NOT EXISTS time_zone TEXT;`,
+  },
 ];
 
 export function checksum(sql: string): string {

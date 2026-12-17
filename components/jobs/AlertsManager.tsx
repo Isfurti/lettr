@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { VerifyEmailBanner } from "@/components/VerifyEmailBanner";
@@ -63,10 +63,26 @@ export function AlertsManager(props: {
   initial: AlertRow[];
   limit: number | null;
   emailVerified: boolean;
+  /** The time zone saved for this member; the browser's is saved when it differs, so alerts arrive at 10:30 their time. */
+  savedTimeZone: string | null;
   prefill: AlertPrefill;
   countryLabel: string;
 }) {
   const router = useRouter();
+  useEffect(() => {
+    try {
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (zone && zone !== props.savedTimeZone) {
+        void fetch("/api/jobs/alerts/time-zone", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ timeZone: zone }),
+        }).catch(() => {});
+      }
+    } catch {
+      /* no time zone from this browser: the member keeps India time */
+    }
+  }, [props.savedTimeZone]);
   const [alerts, setAlerts] = useState<AlertRow[]>(props.initial);
   const [form, setForm] = useState({
     ...props.prefill,

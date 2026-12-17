@@ -55,6 +55,7 @@ export default async function JobAlertsPage({ searchParams }: { searchParams: SP
         }))}
         limit={Number.isFinite(limit) ? limit : null}
         emailVerified={Boolean(user?.email_verified)}
+        savedTimeZone={(user as { time_zone?: string | null } | undefined)?.time_zone ?? null}
         countryLabel={country ? countryName(country) : ""}
         prefill={{
           q: prefill.q,
