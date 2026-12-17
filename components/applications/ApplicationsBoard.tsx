@@ -1,13 +1,28 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ApplicationRow, ApplicationStatus } from "@/lib/db";
-import { STATUS_LABELS } from "@/lib/applications";
 import type { SuggestedJob } from "@/lib/matching";
 import { SuggestedJobs } from "@/components/applications/SuggestedJobs";
 
 const STATUSES: ApplicationStatus[] = ["saved", "applied", "interview", "offer", "rejected"];
+
+const LABEL: Record<ApplicationStatus, string> = {
+  saved: "Saved",
+  applied: "Applied",
+  interview: "Interview",
+  offer: "Offer",
+  rejected: "Rejected",
+};
+
+/** Stages in the order the design lists them: what needs attention first. */
+const STAGE_ORDER: ApplicationStatus[] = ["interview", "offer", "applied", "saved", "rejected"];
+const SHOW_FIRST = 3;
+
+const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 
 const STATUS_STYLE: Record<ApplicationStatus, string> = {
   saved: "bg-sand text-ink",
@@ -65,10 +80,13 @@ const toDraft = (a: ApplicationRow): Draft => ({
   resumeId: a.resume_id ?? "",
 });
 
+const fmtDay = (d: string) =>
+  new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+
 const fmtDate = (d: string | null) =>
   d ? new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
 
-/** The job application tracker: a board on big screens, a filtered list on phones. */
+/** The job application tracker: stage lists with a filter and search. */
 export function ApplicationsBoard({
   initial,
   resumes,
@@ -85,7 +103,8 @@ export function ApplicationsBoard({
   const router = useRouter();
   const [apps, setApps] = useState(initial);
   const [filter, setFilter] = useState<ApplicationStatus | "all">("all");
-  const [view, setView] = useState<"board" | "list">("board");
+  const [suggestedCount, setSuggestedCount] = useState(suggested.length);
+  const [openStages, setOpenStages] = useState<Set<ApplicationStatus>>(new Set());
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -227,168 +246,197 @@ export function ApplicationsBoard({
     router.push(`/builder/${a.resume_id}?tab=${tab}`);
   }
 
-  const card = (a: ApplicationRow) => {
+  const row = (a: ApplicationRow, first: boolean) => {
     const overdue = a.next_step_on && a.next_step_on < today() && a.status !== "rejected" && a.status !== "offer";
+    const meta = [a.role ? a.company : null, a.location, a.applied_on ? `Applied ${fmtDate(a.applied_on)}` : null].filter(Boolean).join(" · ");
     return (
-      <article key={a.id} className="bg-white border border-rule rounded-2xl p-4 hover:border-ink transition-colors">
-        <button type="button" onClick={() => openEditor(toDraft(a))} className="block w-full text-left">
-          <p className="font-extrabold leading-tight break-words">{a.company}</p>
-          {a.role && <p className="text-sm text-slate break-words">{a.role}</p>}
+      <li key={a.id} className={`flex flex-wrap items-start gap-x-3 gap-y-1 py-3 ${first ? "" : "border-t border-rule"}`}>
+        <span aria-hidden="true" className="w-9 h-9 rounded-lg bg-ink text-gold flex items-center justify-center font-bold text-xs shrink-0">
+          {initials(a.company)}
+        </span>
+        <div className="flex-1 min-w-0">
+          <button type="button" onClick={() => openEditor(toDraft(a))} className="block w-full min-h-11 text-left" aria-label={a.role ? `Edit ${a.role} at ${a.company}` : `Edit ${a.company}`}>
+            <span className="block font-bold leading-tight break-words">{a.role || a.company}</span>
+            {meta && <span className="block text-sm text-ink-soft break-words">{meta}</span>}
+          </button>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <label className="sr-only" htmlFor={`st-${a.id}`}>
+              Status for {a.company}
+            </label>
+            <select
+              id={`st-${a.id}`}
+              value={a.status}
+              onChange={(e) => setStatus(a, e.target.value as ApplicationStatus)}
+              className={`min-h-11 text-xs font-bold rounded-full px-2.5 py-0 border-0 ${STATUS_STYLE[a.status]}`}
+            >
+              {STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {LABEL[s]}
+                </option>
+              ))}
+            </select>
+            {a.url && (
+              <a href={a.url} target="_blank" rel="noreferrer noopener" className="text-xs font-bold text-brand-blue hover:underline min-h-11 inline-flex items-center">
+                Job post ↗
+              </a>
+            )}
+            {a.resume_id && a.job_post && (
+              <button type="button" onClick={() => openWith(a, "match")} className="text-xs font-bold text-brand-blue hover:underline min-h-11">
+                Check match
+              </button>
+            )}
+            {a.resume_id && (a.status === "saved" || a.status === "applied") && (
+              <button type="button" onClick={() => openWith(a, "cover-letter")} className="text-xs font-bold text-brand-blue hover:underline min-h-11">
+                Cover letter
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 sm:justify-end sm:max-w-[40%]">
           {a.job_closed && (
-            <p className="mt-1 inline-block rounded-full bg-sand px-2 py-0.5 text-xs font-bold text-slate" title="This job is no longer listed. Your saved details are kept.">
+            <span className="rounded-full bg-sand px-2.5 py-0.5 text-[11px] font-bold text-ink-soft" title="This job is no longer listed. Your saved details are kept.">
               Expired
-            </p>
+            </span>
           )}
-          <p className="text-xs text-slate mt-1">
-            {[a.location, a.applied_on ? `Applied ${fmtDate(a.applied_on)}` : null].filter(Boolean).join(" · ")}
-          </p>
           {a.next_step && (
-            <p className={`mt-2 text-xs font-bold rounded-lg px-2 py-1 inline-block ${overdue ? "bg-red-50 text-red-700" : "bg-cream text-ink"}`}>
-              Next: {a.next_step}
+            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${overdue ? "bg-red-50 text-red-700" : "bg-gold-soft text-ink"}`}>
+              {a.next_step}
               {a.next_step_on ? ` · ${fmtDate(a.next_step_on)}` : ""}
-            </p>
-          )}
-        </button>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3">
-          <label className="sr-only" htmlFor={`st-${a.id}`}>
-            Status
-          </label>
-          <select
-            id={`st-${a.id}`}
-            value={a.status}
-            onChange={(e) => setStatus(a, e.target.value as ApplicationStatus)}
-            className={`min-h-9 text-xs font-bold rounded-full px-2.5 border-0 ${STATUS_STYLE[a.status]}`}
-          >
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABELS[s]}
-              </option>
-            ))}
-          </select>
-          {a.url && (
-            <a href={a.url} target="_blank" rel="noreferrer noopener" className="text-xs font-bold text-brand-blue hover:underline min-h-8 inline-flex items-center">
-              Job post ↗
-            </a>
-          )}
-          {a.resume_id && a.job_post && (
-            <button type="button" onClick={() => openWith(a, "match")} className="text-xs font-bold text-brand-blue hover:underline min-h-8">
-              Check match
-            </button>
-          )}
-          {a.resume_id && (a.status === "saved" || a.status === "applied") && (
-            <button type="button" onClick={() => openWith(a, "cover-letter")} className="text-xs font-bold text-brand-blue hover:underline min-h-8">
-              Cover letter
-            </button>
+            </span>
           )}
         </div>
-      </article>
+      </li>
     );
   };
 
+  const tiles: { label: string; n: number; tone: "plain" | "navy" | "gold" }[] = [
+    { label: "Suggested", n: suggestedCount, tone: "plain" },
+    { label: "Saved", n: counts.saved, tone: "plain" },
+    { label: "Applied", n: counts.applied, tone: "navy" },
+    { label: "Interview", n: counts.interview, tone: "plain" },
+    { label: "Offer", n: counts.offer, tone: "gold" },
+    { label: "Rejected", n: counts.rejected, tone: "plain" },
+    { label: "Expired", n: apps.filter((a) => a.job_closed).length, tone: "plain" },
+  ];
+
   return (
     <div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        {(
-          [
-            ["Tracking", apps.length],
-            ["Applied", counts.applied + counts.interview + counts.offer],
-            ["Interviews", counts.interview],
-            ["Offers", counts.offer],
-          ] as const
-        ).map(([label, n]) => (
-          <div key={label} className="bg-white border border-rule rounded-2xl px-4 py-3">
-            <p className="text-sm font-bold text-slate">{label}</p>
-            <p className="font-brand font-extrabold text-3xl">{n}</p>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-brand font-bold text-[26px] sm:text-[28px] leading-tight tracking-tight">Job tracker</h1>
+        <button
+          type="button"
+          onClick={() => openEditor(emptyDraft(filter === "all" ? "saved" : filter))}
+          className="inline-flex items-center min-h-11 px-5 rounded-full bg-ink text-cream text-sm font-bold hover:bg-brand-blue"
+        >
+          + Add a job
+        </button>
+      </div>
+      <p className="text-ink-soft text-sm mt-1 mb-4">Free accounts track up to 10 jobs; Premium tracks as many as you like.</p>
+
+      <dl className="grid grid-cols-3 min-[420px]:grid-cols-4 sm:grid-cols-7 gap-2 mb-4">
+        {tiles.map((t) => (
+          <div
+            key={t.label}
+            className={`flex flex-col rounded-xl border px-2.5 sm:px-3 py-2.5 ${
+              t.tone === "navy" ? "bg-ink text-cream border-ink" : t.tone === "gold" ? "bg-gold-soft border-gold" : "bg-white border-rule"
+            }`}
+          >
+            <dt className={`text-xs mt-1 ${t.tone === "navy" ? "text-[#d6deec]" : "text-ink-soft"}`}>{t.label}</dt>
+            <dd className="font-brand font-bold text-[22px] leading-none order-first">{t.n}</dd>
           </div>
         ))}
-      </div>
+      </dl>
 
       {upcoming.length > 0 && (
-        <section className="bg-gold-soft rounded-2xl px-5 py-4 mb-6" aria-label="Coming up">
-          <p className="font-extrabold mb-2">Coming up</p>
-          <ul className="space-y-1 text-sm">
-            {upcoming.map((a) => (
-              <li key={a.id} className={a.next_step_on! < today() ? "text-red-700 font-bold" : ""}>
-                {fmtDate(a.next_step_on)} · {a.next_step} — {a.company}
-              </li>
-            ))}
+        <section className="bg-gold-soft border border-gold/40 rounded-2xl px-4 py-3 mb-4" aria-label="Coming up">
+          <h2 className="font-bold text-[15px] mb-1">Coming up</h2>
+          <ul className="text-sm">
+            {upcoming.map((a, i) => {
+              const late = a.next_step_on! < today();
+              return (
+                <li key={a.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-2 ${i === 0 ? "" : "border-t border-gold/30"}`}>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ${
+                      late ? "bg-red-50 text-red-700" : a.status === "interview" ? "bg-ink text-gold" : "bg-white text-ink"
+                    }`}
+                  >
+                    {fmtDay(a.next_step_on!)}
+                  </span>
+                  <span className="flex-1 min-w-0 break-words">
+                    <b>{a.next_step}</b> · {[a.role, a.company].filter(Boolean).join(" · ")}
+                  </span>
+                  {a.status === "interview" && (
+                    <Link href="/dashboard/interview" className="font-bold text-brand-blue hover:underline min-h-11 inline-flex items-center">
+                      Practise
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
 
-      <SuggestedJobs initial={suggested} hasProfile={hasProfile} suggestedOff={suggestedOff} onSaved={reloadApps} />
-
-      <div className="flex flex-wrap items-center gap-2 mb-5">
-        <button
-          type="button"
-          onClick={() => openEditor(emptyDraft(filter === "all" ? "saved" : filter))}
-          className="inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold"
-        >
-          + Add application
-        </button>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search company or role"
-          aria-label="Search applications"
-          className="field-input !w-auto flex-1 min-w-[12rem] sm:max-w-xs"
-        />
-        <div className="hidden lg:flex ml-auto p-1 rounded-full bg-sand">
-          {(["board", "list"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={view === v}
-              onClick={() => setView(v)}
-              className={`min-h-9 px-4 rounded-full text-sm font-bold capitalize ${view === v ? "bg-white shadow" : "text-slate"}`}
-            >
-              {v}
-            </button>
-          ))}
-        </div>
-      </div>
+      <SuggestedJobs initial={suggested} hasProfile={hasProfile} suggestedOff={suggestedOff} onSaved={reloadApps} onRemoved={() => setSuggestedCount((n) => Math.max(0, n - 1))} />
 
       {apps.length === 0 ? (
-        <div className="bg-white border-2 border-dashed border-rule rounded-2xl p-8 text-center">
-          <p className="font-brand font-extrabold text-2xl">Track every job you go for</p>
-          <p className="text-slate mt-2 max-w-lg mx-auto">
+        <div className="bg-white border border-dashed border-rule rounded-2xl p-8 text-center">
+          <p className="font-brand font-bold text-2xl">Track every job you go for</p>
+          <p className="text-ink-soft mt-2 max-w-lg mx-auto">
             Save jobs you like, move them along as you apply and interview, and set a reminder for each next step. Link a resume to
             check your match or write a cover letter in one tap.
           </p>
         </div>
       ) : (
         <>
-          <div className={`${view === "board" ? "lg:hidden" : ""} mb-4 flex gap-1.5 overflow-x-auto whitespace-nowrap pb-1`} role="tablist" aria-label="Filter by status">
-            {(["all", ...STATUSES] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="tab"
-                aria-selected={filter === s}
-                onClick={() => setFilter(s)}
-                className={`min-h-10 px-4 rounded-full text-sm font-bold shrink-0 ${filter === s ? "bg-ink text-white" : "bg-white border border-rule text-slate"}`}
-              >
-                {s === "all" ? "All" : STATUS_LABELS[s]} {s === "all" ? apps.length : counts[s]}
-              </button>
-            ))}
-          </div>
-
-          {view === "board" && (
-            <div className="hidden lg:grid grid-cols-5 gap-3 items-start">
-              {STATUSES.map((s) => (
-                <section key={s} className="bg-sand/60 rounded-2xl p-2.5 min-h-40" aria-label={STATUS_LABELS[s]}>
-                  <p className="font-extrabold text-sm px-1.5 pb-2 flex justify-between">
-                    {STATUS_LABELS[s]} <span className="text-slate">{counts[s]}</span>
-                  </p>
-                  <div className="space-y-2.5">{shown.filter((a) => a.status === s).map(card)}</div>
-                </section>
+          <div className="flex flex-wrap items-center gap-2 mb-3">
+            <div className="flex gap-1.5 overflow-x-auto whitespace-nowrap pb-1 -mb-1" role="tablist" aria-label="Filter by status">
+              {(["all", ...STATUSES] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === s}
+                  onClick={() => setFilter(s)}
+                  className={`min-h-10 px-4 rounded-full text-sm font-bold shrink-0 ${filter === s ? "bg-ink text-cream" : "bg-white border border-rule text-ink-soft"}`}
+                >
+                  {s === "all" ? "All" : LABEL[s]} {s === "all" ? apps.length : counts[s]}
+                </button>
               ))}
             </div>
-          )}
-          <div className={`${view === "board" ? "lg:hidden" : ""} grid sm:grid-cols-2 xl:grid-cols-3 gap-3`}>
-            {shown.map(card)}
-            {shown.length === 0 && <p className="text-slate">Nothing here yet.</p>}
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search company or role"
+              aria-label="Search applications"
+              className="field-input !w-auto flex-1 min-w-[12rem] sm:max-w-xs sm:ml-auto"
+            />
           </div>
+
+          {shown.length === 0 && <p className="text-ink-soft py-4">{query.trim() ? "No jobs match your search." : "Nothing here yet."}</p>}
+          {STAGE_ORDER.map((s) => {
+            const inStage = shown.filter((a) => a.status === s);
+            if (inStage.length === 0) return null;
+            const all = filter !== "all" || query.trim() !== "" || openStages.has(s);
+            const visible = all ? inStage : inStage.slice(0, SHOW_FIRST);
+            return (
+              <section key={s} className="bg-white border border-rule rounded-2xl px-4 py-3 mb-4" aria-label={LABEL[s]}>
+                <h2 className="font-bold text-[15px]">
+                  {LABEL[s]} <span className="text-ink-soft font-medium">{inStage.length}</span>
+                </h2>
+                <ul>{visible.map((a, i) => row(a, i === 0))}</ul>
+                {!all && inStage.length > SHOW_FIRST && (
+                  <button
+                    type="button"
+                    onClick={() => setOpenStages((o) => new Set(o).add(s))}
+                    className="text-sm font-bold text-brand-blue hover:underline min-h-11"
+                  >
+                    Show all {inStage.length}
+                  </button>
+                )}
+              </section>
+            );
+          })}
         </>
       )}
 
@@ -402,10 +450,10 @@ export function ApplicationsBoard({
             if (e.target === e.currentTarget && !saving) openEditor(null);
           }}
         >
-          <div className="bg-cream w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto overscroll-contain rounded-t-[28px] sm:rounded-2xl p-5 sm:p-7">
+          <div className="bg-cream w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl p-5 sm:p-7">
             <div className="flex items-center justify-between mb-4">
               <h2 id="app-editor-title" className="font-brand font-extrabold text-2xl">
-                {draft.id ? "Edit application" : "Add application"}
+                {draft.id ? "Edit job" : "Add a job"}
               </h2>
               <button type="button" onClick={() => openEditor(null)} aria-label="Close" className="w-11 h-11 rounded-full hover:bg-sand text-xl">
                 ✕
@@ -421,7 +469,7 @@ export function ApplicationsBoard({
                 <select value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as ApplicationStatus })} className="field-input mt-1">
                   {STATUSES.map((s) => (
                     <option key={s} value={s}>
-                      {STATUS_LABELS[s]}
+                      {LABEL[s]}
                     </option>
                   ))}
                 </select>
@@ -464,7 +512,7 @@ export function ApplicationsBoard({
                 type="button"
                 onClick={save}
                 disabled={saving}
-                className="inline-flex items-center min-h-11 px-6 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
+                className="inline-flex items-center min-h-11 px-6 rounded-full bg-ink text-cream font-bold hover:bg-brand-blue disabled:opacity-60"
               >
                 {saving ? "Saving…" : "Save"}
               </button>

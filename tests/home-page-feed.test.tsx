@@ -27,17 +27,27 @@ async function listedJob(title: string) {
 }
 
 describe("public home page job feed", () => {
-  it("puts the jobs between the hero and the resume sections, and leaves the resume wording alone", async () => {
+  it("opens with the tagline and the jobs, and keeps the resume sections underneath", async () => {
     await listedJob("Home Feed Analyst");
     const html = renderToStaticMarkup(await Home());
-    const hero = html.indexOf("impossible");
+    const hero = html.indexOf("From Lettr to your offer letter.");
     const jobsBand = html.indexOf("Jobs hiring this week");
     const tryIt = html.indexOf("Tap a note. Watch it get better.");
     expect(hero).toBeGreaterThan(-1);
     expect(jobsBand).toBeGreaterThan(hero);
     expect(tryIt).toBeGreaterThan(jobsBand);
-    // The hero heading, and the page title and description (what search engines read), keep their resume wording.
-    expect(html).toContain("to skip.");
+    // The old resume hero is gone from the top.
+    expect(html).not.toContain("to skip.");
+    expect(html).toContain('action="/jobs"');
+    expect(html).toContain('href="/signup"');
+    expect(html).toContain('name="q"');
+    expect(html).toContain('name="place"');
+    expect(html).toContain('href="/login"');
+    // Resume links stay near the top, and the three steps sit under their own (screen-reader) heading.
+    expect(html).toContain('href="/resume-checker"');
+    expect(html).toContain("Tailor your resume");
+    expect(html).toContain('<h2 id="how-h" class="sr-only">How Lettr works</h2>');
+    // The page title and description (what search engines read) keep their resume wording.
     expect(String(metadata.title)).toMatch(/Resume & CV Builder/);
     expect(String(metadata.description)).toMatch(/resume builder/i);
     expect(html.match(/<h1/g)).toHaveLength(1);

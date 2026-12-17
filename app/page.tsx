@@ -7,10 +7,9 @@ import { Footer } from "@/components/Footer";
 import { TryItDemo } from "@/components/home/TryItDemo";
 import { CareerStages } from "@/components/home/CareerStages";
 import { ResumeShot, BeforeResume } from "@/components/home/ResumeShot";
-import { HERO_EXAMPLE, AFTER_EXAMPLE } from "@/lib/home-examples";
+import { AFTER_EXAMPLE } from "@/lib/home-examples";
 import { SAMPLE_RESUME } from "@/lib/sample-resume";
-import { getFeaturedReviews, countBuiltResumes, getPublicReviewStats } from "@/lib/db";
-import { buildProof } from "@/lib/proof";
+import { getFeaturedReviews } from "@/lib/db";
 import { TEMPLATE_IDS } from "@/lib/templates";
 import { FREE_AI_REWRITES } from "@/lib/free-plan";
 import { FREE_AI_TRY_LINE, FAIR_USE_HREF } from "@/lib/limits";
@@ -19,7 +18,6 @@ import { jsonLdString, organizationJsonLd, webSiteJsonLd } from "@/lib/json-ld";
 import { siteUrl } from "@/lib/site-url";
 import { PrivacyNote } from "@/components/PrivacyNote";
 import { TAGLINE } from "@/lib/tagline";
-import { TaglineStamp } from "@/components/TaglineStamp";
 import { getExample, type ResumeExample } from "@/lib/examples";
 import { publicFeed } from "@/lib/job-feed";
 import { PublicJobFeed } from "@/components/home/PublicJobFeed";
@@ -69,8 +67,6 @@ export const metadata: Metadata = {
 };
 
 const WRAP = "max-w-[1280px] mx-auto w-full px-4 sm:px-8 lg:px-14";
-const BTN_BLUE =
-  "inline-flex items-center justify-center min-h-12 px-7 rounded-full bg-brand-blue text-white font-bold";
 const BTN_OUTLINE =
   "inline-flex items-center justify-center min-h-12 px-6 rounded-full bg-white text-ink font-bold border border-ink";
 const H2 = "font-brand font-extrabold text-[34px] sm:text-[48px] leading-[1.05] tracking-tight";
@@ -150,11 +146,6 @@ const FAQ = [
 
 export default async function Home() {
   const featuredReviews = await getFeaturedReviews(6);
-  // Real figures only; each shows once it is big enough (lib/proof.ts). A database hiccup just hides the line.
-  const proof = await Promise.all([countBuiltResumes(process.env.ADMIN_EMAIL), getPublicReviewStats()])
-    .then(([resumes, reviews]) => buildProof(resumes, reviews))
-    .catch(() => null);
-
   // The jobs band under the hero. Prepared hourly with the rest of the page; a database hiccup just hides it.
   const feed = await publicFeed().catch(() => []);
 
@@ -194,102 +185,71 @@ export default async function Home() {
       />
       <PublicNav />
 
-      {/* Hero */}
-      <section className={`${WRAP} pt-8 sm:pt-10 lg:pt-12 pb-16 sm:pb-24 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-16 items-center`}>
-        <div className="rise">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 mb-5">
-            <TaglineStamp />
-            <p className="inline-flex items-center gap-2 bg-gold-soft text-ink text-sm font-bold px-3.5 py-1.5 rounded-full">
-              <span className="w-2 h-2 rounded-full bg-gold-deep" aria-hidden="true" />
-              Free to start · No card needed
-            </p>
-          </div>
-          <h1 className="font-brand font-extrabold text-[44px] sm:text-[60px] lg:text-[64px] leading-[1] tracking-tight">
-            Make your resume{" "}
-            <span className="relative whitespace-nowrap">
-              <span aria-hidden="true" className="absolute inset-x-[-4px] bottom-[6%] h-[38%] bg-gold -z-0 rounded-sm -rotate-1" />
-              <span className="relative">impossible</span>
-            </span>{" "}
-            to skip.
-          </h1>
-          <p className="mt-5 text-lg sm:text-xl leading-relaxed text-slate max-w-xl">
-            Lettr shows you what&apos;s weak, helps you fix it with AI, and matches your resume to the job, so it reads
-            like the person they want to hire.
+      {/* Jobs first, as in the approved home design: the tagline, a job search, real listings, then three steps. */}
+      <section className={`${WRAP} pt-8 sm:pt-12 pb-6 sm:pb-8`}>
+        <div className="max-w-3xl rise">
+          <h1 className="font-brand font-extrabold text-[32px] sm:text-[44px] leading-[1.06] tracking-tight">{TAGLINE}</h1>
+          <p className="mt-3 text-base sm:text-lg leading-relaxed text-slate max-w-2xl">
+            Jobs, a resume that fits each one, and a tracker that keeps every application in order. Sign in to see jobs picked for you.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/builder/new" className={BTN_BLUE}>
-              Build my resume
+          <p className="mt-2 text-sm text-ink-soft">
+            Also free: an AI resume builder and CV maker. <Link href="/builder/new" className="font-bold text-brand-blue hover:underline">Build my resume</Link> or <Link href="/resume-checker" className="font-bold text-brand-blue hover:underline">get a free resume score</Link>.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link href="/signup" className="inline-flex items-center justify-center min-h-11 px-6 rounded-full bg-ink text-cream font-bold hover:bg-brand-blue">
+              Join free
             </Link>
-            <a href="#before-after" className={BTN_OUTLINE}>
-              See a before and after
-            </a>
+            <Link href="/login" className="inline-flex items-center justify-center min-h-11 px-6 rounded-full bg-white text-ink font-bold border border-rule hover:border-ink">
+              Sign in
+            </Link>
           </div>
-          {proof && (proof.resumes || proof.rating) && (
-            <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold text-ink">
-              {proof.resumes && <span>{proof.resumes} resumes built on Lettr</span>}
-              {proof.resumes && proof.rating && <span aria-hidden="true" className="w-1 h-1 rounded-full bg-slate" />}
-              {proof.rating && (
-                <Link href="/reviews" className="hover:underline">
-                  <span className="text-gold-deep" aria-hidden="true">★</span> {proof.rating.avg} from {proof.rating.total} reviews
-                </Link>
-              )}
-            </p>
-          )}
-          <Link
-            href="/resume-checker"
-            className="lift mt-8 flex items-center gap-4 max-w-md border-2 border-dashed border-[#C9D1E3] hover:border-brand-blue rounded-2xl p-4 bg-white/70 transition-colors"
-          >
-            <span aria-hidden="true" className="w-11 h-11 shrink-0 rounded-xl bg-brand-blue-soft flex items-center justify-center">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--brand-blue)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 16V4M6 10l6-6 6 6M4 20h16" />
-              </svg>
-            </span>
-            <span>
-              <span className="block font-bold">Already have a resume? Get a free score.</span>
-              <span className="block text-sm text-slate">Upload a PDF, Word file or LinkedIn profile. No account needed.</span>
-            </span>
-          </Link>
         </div>
 
-        <div className="relative mx-auto lg:mx-0 lg:justify-self-end" style={{ width: "min(440px, 78vw)" }}>
-          <div className="relative">
-          <div className="float-tilted">
-            <ResumeShot template="modern" data={HERO_EXAMPLE} width="100%" />
-          </div>
-          <div className="pop-in absolute -right-3 sm:-right-9 -top-8 w-[96px] h-[96px] sm:w-[112px] sm:h-[112px] rounded-full bg-gold text-ink flex flex-col items-center justify-center rotate-[8deg]">
-            <span className="font-brand font-extrabold text-[34px] sm:text-[40px] leading-none">92</span>
-            <span className="text-[11px] font-extrabold mt-1">Resume score</span>
-          </div>
-          <div className="absolute -left-3 sm:-left-8 -bottom-5 bg-white border border-ink rounded-full px-3.5 py-2 text-sm font-bold flex items-center gap-1.5">
-            <Tick /> Numbers that prove it
-          </div>
-          <div className="absolute -right-2 sm:-right-6 -bottom-5 bg-white border border-ink rounded-full px-3.5 py-2 text-sm font-bold hidden sm:flex items-center gap-1.5">
-            <Tick /> Matches the job post
-          </div>
-          </div>
-          <p className="mt-12 text-center text-xs text-ink-soft">Example resume in the Modern template</p>
-        </div>
+        <form action="/jobs" method="get" role="search" className="mt-8 grid gap-2 sm:grid-cols-[2fr_1.2fr_auto] bg-white border border-rule rounded-2xl p-2">
+          <label className="sr-only" htmlFor="home-q">Job title or skill</label>
+          <input id="home-q" name="q" maxLength={100} placeholder="Job title or skill" className="min-h-11 rounded-xl px-4 bg-cream outline-none focus:ring-2 focus:ring-gold" />
+          <label className="sr-only" htmlFor="home-place">City</label>
+          <input id="home-place" name="place" maxLength={80} placeholder="City" className="min-h-11 rounded-xl px-4 bg-cream outline-none focus:ring-2 focus:ring-gold" />
+          <button type="submit" className="min-h-11 px-6 rounded-xl bg-gold text-ink font-extrabold">
+            Search
+          </button>
+        </form>
       </section>
 
-      {/* Open jobs: real listings, each crediting and linking to its source. Sits above the resume sections, which keep their wording. */}
+      {/* Open jobs: real listings, each crediting and linking to its source. */}
       {feed.length > 0 && (
-        <section aria-labelledby="open-jobs-h" className="bg-white border-y border-rule">
-          <div className={`${WRAP} py-12 sm:py-16`}>
-            <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
-              <div>
-                <Eyebrow>Open jobs</Eyebrow>
-                <h2 id="open-jobs-h" className="font-brand font-extrabold text-[28px] sm:text-[36px] leading-[1.1] tracking-tight">
-                  Jobs hiring this week
-                </h2>
-              </div>
-              <Link href="/jobs" className={BTN_OUTLINE}>
-                See all jobs
-              </Link>
+        <section aria-labelledby="open-jobs-h" className={`${WRAP} pb-10 sm:pb-14`}>
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+            <div>
+              <h2 id="open-jobs-h" className="font-brand font-bold text-[24px] sm:text-[28px] leading-[1.1] tracking-tight">
+                Jobs hiring this week
+              </h2>
+              <p className="mt-1 text-ink-soft text-sm">Look around first. Sign in when you want to save, apply or track.</p>
             </div>
-            <PublicJobFeed segments={feed} />
+            <Link href="/jobs" className="font-bold text-brand-blue hover:underline min-h-11 inline-flex items-center">
+              See all jobs
+            </Link>
           </div>
+          <PublicJobFeed segments={feed} />
         </section>
       )}
+
+      <section aria-labelledby="how-h" className={`${WRAP} pb-14 sm:pb-20`}>
+        <h2 id="how-h" className="sr-only">How Lettr works</h2>
+        <ol className="grid gap-3 sm:grid-cols-3">
+          {[
+            ["Find jobs that fit", "Lettr reads your profile and suggests jobs every day. Search by role, skill or city."],
+            ["Tailor your resume", "Match your resume to each job, write the cover letter, practise the interview."],
+            ["Track every step", "Save, apply and follow up from one tracker, from Suggested to Offer."],
+          ].map(([t, d], i) => (
+            <li key={t} className="bg-white border border-rule rounded-2xl p-5">
+              <span aria-hidden="true" className="w-8 h-8 rounded-full bg-gold text-ink font-bold flex items-center justify-center text-sm">{i + 1}</span>
+              <h3 className="mt-3 font-brand font-bold text-lg">{t}</h3>
+              <p className="mt-1 text-sm text-ink-soft">{d}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
 
       {/* Try it */}
       <section className="bg-sand border-y border-rule">

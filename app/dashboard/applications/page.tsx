@@ -26,8 +26,6 @@ export default async function ApplicationsPage() {
 
   return (
     <MemberShell active="Tracker" me={me} isAdmin={isAdminEmail(session.user.email)}>
-      <h1 className="font-brand font-extrabold text-[28px] sm:text-[36px] leading-tight tracking-tight">Applications</h1>
-      <p className="text-ink-soft mt-1 mb-6">Every job you&apos;re going for, and what to do next. Free accounts track up to 10 jobs; Premium tracks as many as you like.</p>
       <ApplicationsBoard
         initial={apps}
         suggested={suggested}

@@ -65,7 +65,7 @@ export type MemberTab = "Home" | "Jobs" | "Tracker" | "Me";
 export function MemberTopBar({ active }: { active?: MemberTab }) {
   return (
     <header className="bg-ink text-cream">
-      <div className="max-w-6xl mx-auto h-14 px-3 sm:px-6 grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-3 sm:gap-4">
+      <div className="max-w-6xl mx-auto h-14 sm:h-[60px] px-3 sm:px-6 grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-3 sm:gap-4">
         <span className="sm:hidden" />
         <Link
           href="/home"
@@ -90,7 +90,7 @@ export function MemberTopBar({ active }: { active?: MemberTab }) {
           action="/jobs"
           method="get"
           role="search"
-          className="hidden sm:block sm:flex-none sm:basis-56"
+          className="hidden sm:block sm:flex-1 sm:max-w-[380px]"
         >
           <label className="sr-only" htmlFor="member-search">
             Search jobs
@@ -100,19 +100,19 @@ export function MemberTopBar({ active }: { active?: MemberTab }) {
             name="q"
             type="search"
             placeholder="Search jobs"
-            className="w-full rounded-full bg-[#14264a] text-cream placeholder:text-cream/60 px-4 py-2 text-xs outline-none focus:ring-2 focus:ring-gold"
+            className="w-full rounded-full bg-[#14264a] text-cream placeholder:text-cream/60 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-gold"
           />
         </form>
         <nav
           aria-label="Main"
-          className="fixed z-20 left-3 right-3 bottom-3 h-16 rounded-full bg-ink shadow-[0_8px_24px_rgba(4,22,50,0.28)] flex items-center justify-around px-1.5 sm:static sm:z-auto sm:h-auto sm:ml-auto sm:rounded-none sm:bg-transparent sm:shadow-none sm:justify-start sm:gap-4 sm:px-0"
+          className="fixed z-20 left-3 right-3 bottom-3 h-16 rounded-full bg-ink shadow-[0_8px_24px_rgba(4,22,50,0.28)] flex items-center justify-around px-1.5 sm:static sm:z-auto sm:h-auto sm:ml-auto sm:rounded-none sm:bg-transparent sm:shadow-none sm:justify-start sm:gap-5 sm:px-0"
         >
           {ITEMS.map((i) => (
             <Link
               key={i.label}
               href={i.href}
               aria-current={i.label === active ? "page" : undefined}
-              className={`min-w-11 min-h-11 px-2 flex flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-bold leading-tight sm:hover:text-gold ${
+              className={`min-w-11 min-h-11 px-2 flex flex-col items-center justify-center gap-0.5 rounded-full text-[11px] sm:text-xs font-bold leading-tight sm:hover:text-gold ${
                 i.label === active
                   ? "bg-gold text-ink sm:bg-transparent sm:text-gold"
                   : ""

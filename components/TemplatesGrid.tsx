@@ -112,7 +112,7 @@ export function TemplatesGrid({
           type="button"
           aria-pressed={freeOnly}
           onClick={() => setFreeOnly((v) => !v)}
-          className={`min-h-10 px-4 rounded-full border-2 text-sm font-bold ${freeOnly ? "bg-ink text-white border-ink" : "bg-white text-ink border-rule hover:border-ink"}`}
+          className={`min-h-10 px-4 rounded-full border text-sm font-bold ${freeOnly ? "bg-ink text-white border-ink" : "bg-white text-ink border-rule hover:border-ink"}`}
         >
           Free only
         </button>
@@ -120,7 +120,7 @@ export function TemplatesGrid({
           type="button"
           aria-pressed={photoOnly}
           onClick={() => setPhotoOnly((v) => !v)}
-          className={`min-h-10 px-4 rounded-full border-2 text-sm font-bold ${photoOnly ? "bg-ink text-white border-ink" : "bg-white text-ink border-rule hover:border-ink"}`}
+          className={`min-h-10 px-4 rounded-full border text-sm font-bold ${photoOnly ? "bg-ink text-white border-ink" : "bg-white text-ink border-rule hover:border-ink"}`}
         >
           Photo-ready
         </button>
@@ -134,7 +134,7 @@ export function TemplatesGrid({
       <div className="grid grid-cols-1 min-[520px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10">
         {shown.map((t) => (
           <div key={t.id} id={`tpl-${t.id}`} className="flex flex-col scroll-mt-24">
-            <div className="lift relative bg-white rounded-2xl border border-rule p-3 shadow-[0_10px_24px_rgba(4,22,50,0.08)]">
+            <div className="lift relative bg-white rounded-2xl border border-rule p-3">
               <span
                 className={`absolute -top-3 left-3 z-10 text-xs font-extrabold px-2.5 py-1 rounded-full ${
                   t.free ? "bg-gold text-ink" : "bg-ink text-gold"

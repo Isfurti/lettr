@@ -33,7 +33,7 @@ function Group<T extends string>({ legend, options, value, onChange }: { legend:
               type="button"
               aria-pressed={on}
               onClick={() => onChange(o.v)}
-              className={`min-h-11 px-4 rounded-full border-2 text-sm font-bold transition-colors ${on ? "bg-ink text-white border-ink" : "bg-white text-ink border-[#D9DEEA] hover:border-ink"}`}
+              className={`min-h-11 px-4 rounded-full border text-sm font-bold transition-colors ${on ? "bg-ink text-white border-ink" : "bg-white text-ink border-[#D9DEEA] hover:border-ink"}`}
             >
               {o.label}
             </button>
@@ -64,7 +64,7 @@ export function TemplatePicker({ names, free }: { names: Record<string, string>;
         {open ? "Hide the picker" : "Help me pick a template"}
       </button>
       {open && (
-        <div id="template-picker" className="mt-5 bg-white border border-ink rounded-3xl p-5 sm:p-7 flex flex-col gap-6 max-w-3xl">
+        <div id="template-picker" className="mt-5 bg-white border border-rule rounded-2xl p-5 sm:p-7 flex flex-col gap-6 max-w-3xl">
           <Group legend="Where are you in your career?" options={STAGES} value={stage} onChange={setStage} />
           <Group legend="What field?" options={FIELDS} value={field} onChange={setField} />
           <Group legend="What matters most?" options={PRIORITIES} value={priority} onChange={setPriority} />

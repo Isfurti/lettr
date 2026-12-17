@@ -60,15 +60,15 @@ export default async function TemplatesPage({
     <div className="flex-1 flex flex-col bg-cream text-ink">
       <PublicNav />
 
-      <main className="flex-1 max-w-[1280px] mx-auto w-full px-4 sm:px-8 lg:px-14 py-10 sm:py-16">
-        <div className="max-w-2xl mb-12 rise">
+      <main className="flex-1 max-w-[1280px] mx-auto w-full px-4 sm:px-8 lg:px-14 py-8 sm:py-12">
+        <div className="max-w-2xl mb-8 rise">
           <p className="text-sm font-extrabold uppercase tracking-[0.12em] text-brand-blue mb-3">
             {freshers ? "Templates for freshers" : "Templates"}
           </p>
-          <h1 className="font-brand font-extrabold text-[40px] sm:text-[56px] leading-[1.02] tracking-tight">
+          <h1 className="font-brand font-extrabold text-[30px] sm:text-[40px] leading-[1.08] tracking-tight">
             Look the part. Pick a template.
           </h1>
-          <p className="mt-5 text-lg text-slate leading-relaxed">
+          <p className="mt-3 text-base sm:text-lg text-slate leading-relaxed">
             {TEMPLATES.length} layouts, all built on the same structure hiring software can read.{" "}
             <strong className="text-ink">Classic and Modern are free</strong>; the other {TEMPLATES.length - freeCount} come
             with Premium. Try any of them with your own details before you decide.
