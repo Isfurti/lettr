@@ -53,7 +53,7 @@ function loadRazorpay(): Promise<boolean> {
 }
 
 const BUTTON =
-  "btn-press flex items-center justify-center w-full min-h-12 rounded-full font-extrabold bg-gold text-ink shadow-[0_5px_0_var(--gold-deep)] disabled:opacity-60";
+  "flex items-center justify-center w-full min-h-12 rounded-full font-extrabold bg-gold text-ink disabled:opacity-60";
 const MUTED = "flex items-center justify-center w-full min-h-12 rounded-full font-extrabold cursor-not-allowed bg-gold/90 text-ink";
 
 /**

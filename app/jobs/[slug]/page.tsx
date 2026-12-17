@@ -91,7 +91,7 @@ export default async function JobPage({ params }: { params: Params }) {
         <PublicNav />
         <main className="flex-1 max-w-[800px] mx-auto w-full px-4 sm:px-8 py-10 sm:py-14">
           <p className="text-sm font-extrabold uppercase tracking-[0.12em] text-brand-blue">Job closed</p>
-          <h1 className="mt-2 font-brand font-extrabold text-[32px] sm:text-[40px] leading-[1.08] tracking-tight">{job.title}</h1>
+          <h1 className="mt-2 font-brand font-extrabold text-[26px] sm:text-[30px] leading-tight tracking-tight">{job.title}</h1>
           <p className="mt-2 text-lg text-slate">{job.companyName}</p>
           <p className="mt-6 rounded-xl border border-rule bg-white p-5">
             This job is no longer listed by its source, so it is closed here too.
@@ -129,7 +129,7 @@ export default async function JobPage({ params }: { params: Params }) {
         <Link href="/jobs" className="text-sm font-bold text-brand-blue underline">
           All jobs
         </Link>
-        <h1 className="mt-4 font-brand font-extrabold text-[32px] sm:text-[44px] leading-[1.08] tracking-tight">{job.title}</h1>
+        <h1 className="mt-4 font-brand font-extrabold text-[26px] sm:text-[30px] leading-tight tracking-tight">{job.title}</h1>
         <p className="mt-2 text-lg text-slate">
           {job.companyName}
           {job.locationText ? ` · ${job.locationText}` : ""}
@@ -147,7 +147,7 @@ export default async function JobPage({ params }: { params: Params }) {
             href={job.applyUrl}
             target="_blank"
             rel="nofollow noopener noreferrer"
-            className="btn-press rounded-lg bg-gold px-6 py-3 font-extrabold text-ink shadow-[0_3px_0_var(--gold-deep)]"
+            className="rounded-lg bg-gold px-6 py-3 font-extrabold text-ink"
           >
             Apply on {credit.label}
           </a>

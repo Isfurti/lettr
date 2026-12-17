@@ -60,7 +60,7 @@ export default async function LinkedInPage() {
           </p>
           <Link
             href="/pricing"
-            className="btn-press mt-5 inline-flex items-center min-h-12 px-7 rounded-full bg-gold text-ink font-extrabold"
+            className="mt-5 inline-flex items-center min-h-12 px-7 rounded-full bg-gold text-ink font-extrabold"
           >
             See Premium
           </Link>

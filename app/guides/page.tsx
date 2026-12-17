@@ -31,7 +31,7 @@ export default function GuidesPage() {
             <li key={g.slug}>
               <Link
                 href={`/guides/${g.slug}`}
-                className="group h-full flex flex-col bg-white border-2 border-rule hover:border-ink rounded-[24px] overflow-hidden transition-colors"
+                className="group h-full flex flex-col bg-white border border-rule hover:border-ink rounded-2xl overflow-hidden transition-colors"
               >
                 <GuideCover slug={g.slug} className="border-b-2 border-rule" />
                 <span className="flex flex-col flex-1 p-6 sm:p-7">

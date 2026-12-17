@@ -95,7 +95,7 @@ export default function CvBuilderPage() {
       <section className={`${WRAP} py-14`}>
         <h2 className={H2}>CV or resume?</h2>
         <p className="mt-3 text-slate text-lg max-w-2xl">Same idea, different habits. Lettr does both, so you can apply anywhere.</p>
-        <div className="mt-6 bg-white border-2 border-rule rounded-[24px] overflow-x-auto">
+        <div className="mt-6 bg-white border border-rule rounded-2xl overflow-x-auto">
           <table className="w-full min-w-[560px] text-left border-collapse">
             <thead>
               <tr className="border-b border-rule">
@@ -127,7 +127,7 @@ export default function CvBuilderPage() {
                 <li key={e.slug}>
                   <Link
                     href={`/examples/${e.slug}`}
-                    className="flex items-center justify-between gap-3 min-h-14 px-5 rounded-2xl bg-cream border-2 border-rule hover:border-ink font-bold transition-colors"
+                    className="flex items-center justify-between gap-3 min-h-14 px-5 rounded-2xl bg-cream border border-rule hover:border-ink font-bold transition-colors"
                   >
                     {e.title}
                     <span aria-hidden="true" className="text-brand-blue">
@@ -145,7 +145,7 @@ export default function CvBuilderPage() {
       )}
 
       <section className={`${WRAP} py-14`}>
-        <div className="bg-cream rounded-[24px] border-2 border-rule p-6 sm:p-8 max-w-3xl">
+        <div className="bg-cream rounded-2xl border border-rule p-6 sm:p-8 max-w-3xl">
           <p className="text-sm font-extrabold uppercase tracking-wide text-brand-blue">How Lettr helps</p>
           <ul className="mt-4 space-y-3 leading-relaxed">
             <li>

@@ -44,7 +44,7 @@ export function CareerStages() {
         id="stage-panel"
         role="tabpanel"
         aria-labelledby={`tab-${cur.id}`}
-        className="bg-white border-2 border-ink rounded-[32px] shadow-[8px_8px_0_var(--ink)] p-6 sm:p-10 flex flex-col md:flex-row gap-8 md:gap-12 items-center"
+        className="bg-white border border-rule rounded-2xl p-6 sm:p-10 flex flex-col md:flex-row gap-8 md:gap-12 items-center"
       >
         <div key={cur.id} className="rise relative shrink-0">
           <ResumeShot
@@ -96,7 +96,7 @@ export function CareerStages() {
           </ul>
           <Link
             href="/builder/new"
-            className="btn-press self-start mt-2 inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)]"
+            className="self-start mt-2 inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold"
           >
             {cur.cta}
           </Link>

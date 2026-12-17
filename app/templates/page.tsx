@@ -78,7 +78,7 @@ export default async function TemplatesPage({
         <ul className="flex flex-wrap gap-2 mb-8" aria-label="Browse templates by type">
           {publishedCategories().map((c) => (
             <li key={c.slug}>
-              <Link href={`/templates/${c.slug}`} className="inline-flex items-center min-h-10 px-4 rounded-full bg-white border-2 border-rule hover:border-ink font-bold text-sm">
+              <Link href={`/templates/${c.slug}`} className="inline-flex items-center min-h-10 px-4 rounded-full bg-white border border-rule hover:border-ink font-bold text-sm">
                 {c.label}
               </Link>
             </li>

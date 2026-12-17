@@ -67,7 +67,7 @@ export function UseExampleButton({ data, template, label = "Use this example" }:
       <button
         onClick={use}
         disabled={busy}
-        className="btn-press inline-flex items-center justify-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)] disabled:opacity-60"
+        className="inline-flex items-center justify-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
       >
         {busy ? "Opening…" : confirmReplace ? "Yes, replace my draft" : label}
       </button>

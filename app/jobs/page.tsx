@@ -50,7 +50,7 @@ export default async function JobsPage({ searchParams }: { searchParams: SP }) {
     <div className="flex-1 flex flex-col bg-cream text-ink">
       <PublicNav />
       <main className="flex-1 max-w-[1000px] mx-auto w-full px-4 sm:px-8 py-10 sm:py-14">
-        <h1 className="font-brand font-extrabold text-[36px] sm:text-[48px] leading-[1.05] tracking-tight">Jobs</h1>
+        <h1 className="font-brand font-extrabold text-[28px] sm:text-[34px] leading-tight tracking-tight">Jobs</h1>
         <p className="mt-3 text-lg text-slate">
           {total.toLocaleString("en-US")} open {total === 1 ? "job" : "jobs"}
           {filtered ? " match your search" : ""}. Apply on the source site.
@@ -76,7 +76,7 @@ export default async function JobsPage({ searchParams }: { searchParams: SP }) {
               ))}
             </select>
           </label>
-          <button type="submit" className="btn-press rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink shadow-[0_3px_0_var(--gold-deep)]">
+          <button type="submit" className="rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink">
             Search
           </button>
           <label className="flex items-center gap-2 text-sm font-bold sm:col-span-4">

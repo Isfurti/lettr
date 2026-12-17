@@ -58,7 +58,7 @@ export function TryItDemo() {
     "underline decoration-wavy decoration-brand-blue underline-offset-4";
 
   return (
-    <div className="bg-white border-2 border-ink rounded-[28px] shadow-[8px_8px_0_var(--ink)] flex flex-col md:flex-row overflow-hidden">
+    <div className="bg-white border border-rule rounded-2xl flex flex-col md:flex-row overflow-hidden">
       <div
         className="flex-1 min-w-0 relative p-6 sm:p-10 font-serif text-ink"
         style={{ fontFamily: "'Source Serif 4', Georgia, serif" }}
@@ -70,7 +70,7 @@ export function TryItDemo() {
           {stamped ? (
             <div
               key="stamp"
-              className="stamp-thud w-24 h-24 sm:w-[118px] sm:h-[118px] rounded-full bg-gold text-ink flex flex-col items-center justify-center shadow-[0_8px_0_var(--gold-deep)] font-brand rotate-[8deg]"
+              className="stamp-thud w-24 h-24 sm:w-[118px] sm:h-[118px] rounded-full bg-gold text-ink flex flex-col items-center justify-center font-brand rotate-[8deg]"
             >
               <span className="font-extrabold text-3xl sm:text-[40px] leading-none">
                 {score}
@@ -176,7 +176,7 @@ export function TryItDemo() {
                 <button
                   type="button"
                   onClick={() => toggle(n.id)}
-                  className="btn-press self-start inline-flex items-center gap-2 min-h-11 px-4 rounded-full bg-brand-blue text-white text-sm font-bold"
+                  className="self-start inline-flex items-center gap-2 min-h-11 px-4 rounded-full bg-brand-blue text-white text-sm font-bold"
                 >
                   {n.action}
                   <span className="bg-gold text-ink rounded-full px-2 py-0.5 text-xs font-extrabold">

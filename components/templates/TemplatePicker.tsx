@@ -59,12 +59,12 @@ export function TemplatePicker({ names, free }: { names: Record<string, string>;
         aria-expanded={open}
         aria-controls="template-picker"
         onClick={() => setOpen((o) => !o)}
-        className="btn-press inline-flex items-center justify-center min-h-12 px-6 rounded-full bg-white text-ink font-bold border-2 border-ink"
+        className="inline-flex items-center justify-center min-h-12 px-6 rounded-full bg-white text-ink font-bold border border-ink"
       >
         {open ? "Hide the picker" : "Help me pick a template"}
       </button>
       {open && (
-        <div id="template-picker" className="mt-5 bg-white border-2 border-ink rounded-3xl p-5 sm:p-7 shadow-[5px_5px_0_var(--ink)] flex flex-col gap-6 max-w-3xl">
+        <div id="template-picker" className="mt-5 bg-white border border-ink rounded-3xl p-5 sm:p-7 flex flex-col gap-6 max-w-3xl">
           <Group legend="Where are you in your career?" options={STAGES} value={stage} onChange={setStage} />
           <Group legend="What field?" options={FIELDS} value={field} onChange={setField} />
           <Group legend="What matters most?" options={PRIORITIES} value={priority} onChange={setPriority} />

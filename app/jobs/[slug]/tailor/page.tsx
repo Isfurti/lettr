@@ -10,8 +10,9 @@ import { jobContinue } from "@/lib/after-sign-in";
 import { clip } from "@/lib/jobs/normalize";
 import { displayTitle } from "@/lib/resume-title";
 import { parseStoredResume } from "@/lib/resume-version";
-import { PublicNav } from "@/components/PublicNav";
-import { Footer } from "@/components/Footer";
+import { isAdminEmail } from "@/lib/admin-auth";
+import { getOwnCard } from "@/lib/own-card";
+import { MemberShell } from "@/components/profile/MemberShell";
 import { JobTailor } from "@/components/jobs/JobTailor";
 
 export const metadata: Metadata = { title: "Tailor your resume | Lettr", robots: { index: false, follow: false } };
@@ -41,12 +42,11 @@ export default async function TailorJobPage({ params }: { params: Params }) {
   if (!job || job.status === "hidden") notFound();
   const closed = isClosed(job);
 
+  const me = await getOwnCard(userId);
   const shell = (body: React.ReactNode) => (
-    <div className="flex-1 flex flex-col bg-cream text-ink">
-      <PublicNav />
-      <main className="flex-1 max-w-[800px] mx-auto w-full px-4 sm:px-8 py-10 sm:py-14">{body}</main>
-      <Footer />
-    </div>
+    <MemberShell me={me} isAdmin={isAdminEmail(session?.user?.email)} active="Jobs">
+      <div className="max-w-[800px]">{body}</div>
+    </MemberShell>
   );
 
   if (closed) {

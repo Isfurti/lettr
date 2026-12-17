@@ -50,7 +50,7 @@ export function BulletWriterTool() {
   }
 
   return (
-    <div className="bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-5 sm:p-7">
+    <div className="bg-white border border-rule rounded-2xl p-5 sm:p-7">
       <div className="grid gap-3">
         <label className="block">
           <span className="text-sm font-bold text-slate">Your job title</span>
@@ -77,7 +77,7 @@ export function BulletWriterTool() {
           />
         </label>
       </div>
-      <button type="button" onClick={rewrite} disabled={busy} className="btn-press mt-4 inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_4px_0_var(--brand-blue-deep)] disabled:opacity-60">
+      <button type="button" onClick={rewrite} disabled={busy} className="mt-4 inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60">
         {busy ? "Writing…" : "✦ Write my bullet"}
       </button>
       {!signedIn && <p className="text-xs text-slate mt-2">One free rewrite a day without an account. A free account gets {FREE_AI_REWRITES} more.</p>}

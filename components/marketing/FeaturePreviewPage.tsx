@@ -53,7 +53,7 @@ export async function FeaturePreviewPage({ page }: { page: FeaturePage }) {
           width={1400}
           height={1000}
           priority
-          className="w-full h-auto rounded-[24px] border-2 border-rule shadow-sm bg-white"
+          className="w-full h-auto rounded-2xl border border-rule shadow-sm bg-white"
         />
       </section>
 

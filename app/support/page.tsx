@@ -88,10 +88,10 @@ export default function SupportPage() {
             </div>
           </div>
 
-          <div className="bg-white border-2 border-ink rounded-[32px] shadow-[8px_8px_0_var(--ink)] p-7 sm:p-10 lg:sticky lg:top-8">
+          <div className="bg-white border border-rule rounded-2xl p-7 sm:p-10 lg:sticky lg:top-8">
             {status === "sent" ? (
               <div className="text-center py-6">
-                <p className="mx-auto mb-4 w-14 h-14 rounded-full bg-gold text-ink text-2xl font-extrabold flex items-center justify-center shadow-[0_4px_0_var(--gold-deep)]">✓</p>
+                <p className="mx-auto mb-4 w-14 h-14 rounded-full bg-gold text-ink text-2xl font-extrabold flex items-center justify-center">✓</p>
                 <h2 className="font-brand font-extrabold text-3xl tracking-tight">Message sent</h2>
                 <p className="mt-2 text-slate">We&apos;ll get back to you at {email}.</p>
                 <button
@@ -139,7 +139,7 @@ export default function SupportPage() {
                 <button
                   type="submit"
                   disabled={status === "sending"}
-                  className="btn-press w-full min-h-12 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)] disabled:opacity-60"
+                  className="w-full min-h-12 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
                 >
                   {status === "sending" ? "Sending…" : "Send message"}
                 </button>

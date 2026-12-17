@@ -152,7 +152,7 @@ export function Analytics() {
             <button
               type="button"
               onClick={() => choose("granted")}
-              className="btn-press flex-1 min-h-11 rounded-full font-extrabold bg-gold text-ink shadow-[0_4px_0_var(--gold-deep)]"
+              className="flex-1 min-h-11 rounded-full font-extrabold bg-gold text-ink"
             >
               Allow
             </button>

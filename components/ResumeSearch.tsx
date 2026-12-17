@@ -70,7 +70,7 @@ export function ResumeSearch({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search resumes…"
             aria-label="Search resumes"
-            className="border-2 border-rule rounded-full px-4 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue w-full sm:w-64"
+            className="border border-rule rounded-full px-4 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue w-full sm:w-64"
           />
         )}
       </div>
@@ -109,7 +109,7 @@ export function ResumeSearch({
                   title="Resume score"
                   className={`absolute -right-2 -bottom-3 w-[60px] h-[60px] rounded-full flex flex-col items-center justify-center font-brand font-extrabold leading-none ${
                     r.score >= 80
-                      ? "bg-gold text-ink rotate-[8deg] shadow-[0_5px_0_var(--gold-deep)]"
+                      ? "bg-gold text-ink rotate-[8deg]"
                       : "bg-white text-slate border-[3px] border-dashed border-[#A3AEC6]"
                   }`}
                 >
@@ -138,7 +138,7 @@ export function ResumeSearch({
           ))}
           {!atResumeLimit && !query && (
             <div className="border-2 border-dashed border-[#C9D1E3] rounded-2xl aspect-[1/1.2] flex flex-col items-center justify-center gap-3 p-6 text-center bg-white/50">
-              <span aria-hidden="true" className="w-12 h-12 rounded-full bg-gold text-ink text-3xl font-extrabold flex items-center justify-center shadow-[0_4px_0_var(--gold-deep)]">+</span>
+              <span aria-hidden="true" className="w-12 h-12 rounded-full bg-gold text-ink text-3xl font-extrabold flex items-center justify-center">+</span>
               <NewResumeButton label="New resume" />
             </div>
           )}

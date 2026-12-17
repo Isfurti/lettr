@@ -70,7 +70,7 @@ export function ImportResumeButton() {
         onClick={() => inputRef.current?.click()}
         disabled={loading}
         aria-busy={loading}
-        className="btn-press inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-full bg-white border-2 border-ink text-ink text-[15px] font-bold disabled:opacity-60"
+        className="inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-full bg-white border border-ink text-ink text-[15px] font-bold disabled:opacity-60"
       >
         {loading ? "Reading your resume…" : "Import existing resume"}
       </button>

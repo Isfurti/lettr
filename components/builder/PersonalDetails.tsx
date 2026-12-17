@@ -42,7 +42,7 @@ export function PersonalDetails({
               value={data.contact[f.key] ?? ""}
               onChange={(e) => update(f.key, e.target.value)}
               placeholder={f.placeholder}
-              className="w-full border-2 border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
+              className="w-full border border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
             />
           </label>
         ))}

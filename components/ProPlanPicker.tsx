@@ -65,7 +65,7 @@ export function ProPlanPicker({
         <div
           role="radiogroup"
           aria-label="Billing period"
-          className="inline-flex gap-1 p-1.5 bg-white border-2 border-rule rounded-full max-w-full"
+          className="inline-flex gap-1 p-1.5 bg-white border border-rule rounded-full max-w-full"
         >
           {plans.map((p) => {
             const active = p.id === selected;
@@ -95,7 +95,7 @@ export function ProPlanPicker({
 
       <div className="grid md:grid-cols-2 gap-6 items-stretch">
         <div className="md:order-none order-last">{children}</div>
-        <div className="relative rounded-[32px] p-7 flex flex-col bg-ink text-white shadow-[8px_8px_0_var(--gold)]">
+        <div className="relative rounded-2xl p-7 flex flex-col bg-ink text-white">
           {plan.id === "quarter" && (
             <span className="absolute -top-3.5 right-6 bg-gold text-ink text-xs font-extrabold px-3 py-1.5 rounded-full rotate-[4deg]">
               Most popular

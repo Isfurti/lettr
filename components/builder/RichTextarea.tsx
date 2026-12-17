@@ -91,7 +91,7 @@ export function RichTextarea({
             // Keep the cursor and selection in the text box when clicking.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => apply(m.mark)}
-            className={`w-9 h-8 rounded-lg border-2 border-rule bg-white text-sm text-ink hover:border-ink ${m.className}`}
+            className={`w-9 h-8 rounded-lg border border-rule bg-white text-sm text-ink hover:border-ink ${m.className}`}
           >
             {m.label}
           </button>

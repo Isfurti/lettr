@@ -117,7 +117,7 @@ export function StartInterview({
           type="button"
           onClick={start}
           disabled={busy || role.trim().length < 2}
-          className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
+          className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
         >
           {busy ? "Writing your questions…" : "Start practising"}
         </button>
@@ -241,7 +241,7 @@ export function InterviewSession({ initial }: { initial: InterviewSessionRow }) 
             type="button"
             onClick={submit}
             disabled={busy || answer.trim().length < 20}
-            className="btn-press inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
+            className="inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
           >
             {busy ? "Reviewing…" : q.feedback ? "Review again" : "Get feedback"}
           </button>
@@ -313,18 +313,18 @@ export function InterviewSession({ initial }: { initial: InterviewSessionRow }) 
             ← Previous
           </button>
           {index < questions.length - 1 ? (
-            <button type="button" onClick={() => go(index + 1)} className="min-h-11 px-5 rounded-full border-2 border-ink font-bold bg-white">
+            <button type="button" onClick={() => go(index + 1)} className="min-h-11 px-5 rounded-full border border-ink font-bold bg-white">
               Next question →
             </button>
           ) : (
-            <Link href="/dashboard/interview" className="min-h-11 px-5 rounded-full border-2 border-ink font-bold bg-white inline-flex items-center">
+            <Link href="/dashboard/interview" className="min-h-11 px-5 rounded-full border border-ink font-bold bg-white inline-flex items-center">
               Finish
             </Link>
           )}
         </div>
       </section>
 
-      <aside aria-label="Questions" className="bg-white border border-rule rounded-[24px] p-5">
+      <aside aria-label="Questions" className="bg-white border border-rule rounded-2xl p-5">
         <p className="font-extrabold">{initial.role}</p>
         {initial.company && <p className="text-sm text-slate">{initial.company}</p>}
         {avg !== null && (

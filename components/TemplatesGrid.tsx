@@ -20,7 +20,7 @@ const STYLES: { id: StyleFilter; label: string }[] = [
 
 function Chips<T extends string>({ label, value, onChange, items }: { label: string; value: T; onChange: (v: T) => void; items: { id: T; label: string }[] }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 p-1 bg-white border-2 border-rule rounded-full">
+    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 p-1 bg-white border border-rule rounded-full">
       {items.map((i) => {
         const on = i.id === value;
         return (
@@ -84,7 +84,7 @@ export function TemplatesGrid({
     <>
       <div className="flex flex-wrap items-center gap-3 mb-10">
         <span className="text-sm font-bold text-slate">Preview as a resume for:</span>
-        <div role="radiogroup" aria-label="Sample resume country" className="inline-flex gap-1 p-1 bg-white border-2 border-rule rounded-full">
+        <div role="radiogroup" aria-label="Sample resume country" className="inline-flex gap-1 p-1 bg-white border border-rule rounded-full">
           {TEMPLATE_SAMPLES.map((s) => {
             const active = s.id === sampleId;
             return (

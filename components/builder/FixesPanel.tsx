@@ -130,21 +130,21 @@ export function FixesPanel({
   if (shown.length === 0 && !undo) return null;
 
   return (
-    <section aria-label="Fix these" className="bg-white border-2 border-rule rounded-2xl p-4 space-y-3">
+    <section aria-label="Fix these" className="bg-white border border-rule rounded-2xl p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-brand font-extrabold text-lg text-ink">Fix these</h2>
         <span className="text-sm text-ink-soft">Score {score}{undo && undo.scoreBefore !== score ? ` (was ${undo.scoreBefore})` : ""}</span>
       </div>
       <p role="status" className={note ? "text-sm font-bold text-ink" : "sr-only"}>{note}</p>
       {undo && (
-        <button type="button" onClick={undoLast} className={`${BTN} border-2 border-rule bg-white text-brand-blue hover:border-ink`}>
+        <button type="button" onClick={undoLast} className={`${BTN} border border-rule bg-white text-brand-blue hover:border-ink`}>
           Undo: {undo.title}
         </button>
       )}
 
       <ul className="space-y-3">
         {shown.map((f) => (
-          <li key={f.id} className="rounded-xl border-2 border-rule p-3 space-y-2">
+          <li key={f.id} className="rounded-xl border border-rule p-3 space-y-2">
             <p className="font-bold text-ink">{f.title}</p>
 
             {f.kind === "rule" && (
@@ -153,7 +153,7 @@ export function FixesPanel({
                 {f.edits.length > 6 && <p className="text-xs text-ink-soft">and {f.edits.length - 6} more</p>}
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => accept(f.title, f.edits)} className={`${BTN} bg-brand-blue text-white`}>Accept</button>
-                  <button type="button" onClick={() => setSkipped((s) => [...s, f.id])} className={`${BTN} border-2 border-rule bg-white text-ink hover:border-ink`}>Skip</button>
+                  <button type="button" onClick={() => setSkipped((s) => [...s, f.id])} className={`${BTN} border border-rule bg-white text-ink hover:border-ink`}>Skip</button>
                 </div>
               </>
             )}
@@ -172,7 +172,7 @@ export function FixesPanel({
                 {f.choices[pick[f.id] ?? 0].edits.slice(0, 6).map((e, i) => <Diff key={i} edit={e} />)}
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => accept(f.title, f.choices![pick[f.id] ?? 0].edits)} className={`${BTN} bg-brand-blue text-white`}>Accept</button>
-                  <button type="button" onClick={() => setSkipped((s) => [...s, f.id])} className={`${BTN} border-2 border-rule bg-white text-ink hover:border-ink`}>It is true in both. Skip</button>
+                  <button type="button" onClick={() => setSkipped((s) => [...s, f.id])} className={`${BTN} border border-rule bg-white text-ink hover:border-ink`}>It is true in both. Skip</button>
                 </div>
               </>
             )}
@@ -192,7 +192,7 @@ export function FixesPanel({
                     {!guest && allowance && (
                       <span className="text-sm text-ink-soft">{allowance.limit === 0 ? "Premium feature" : left === null ? "Unlimited" : `${left} ${period === "month" ? "left this month" : "free left"}`}</span>
                     )}
-                    <button type="button" onClick={() => setSkipped((s) => [...s, f.id])} className={`${BTN} border-2 border-rule bg-white text-ink hover:border-ink`}>Skip</button>
+                    <button type="button" onClick={() => setSkipped((s) => [...s, f.id])} className={`${BTN} border border-rule bg-white text-ink hover:border-ink`}>Skip</button>
                   </div>
                 )}
                 {error?.id === f.id && (
@@ -206,7 +206,7 @@ export function FixesPanel({
                   return (
                     <div key={`${f.id}-${o}`} className="space-y-2">
                       <Diff edit={edit} />
-                      <button type="button" onClick={() => accept("Rewrote a bullet", [edit], f.id)} className={`${BTN} border-2 border-ink bg-white text-ink hover:bg-ink hover:text-white`}>Use this</button>
+                      <button type="button" onClick={() => accept("Rewrote a bullet", [edit], f.id)} className={`${BTN} border border-ink bg-white text-ink hover:bg-ink hover:text-white`}>Use this</button>
                     </div>
                   );
                 })}

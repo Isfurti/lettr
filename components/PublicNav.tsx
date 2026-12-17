@@ -71,7 +71,7 @@ export function PublicNav() {
               </Link>
               <Link
                 href="/builder/new"
-                className="btn-press inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-[15px] font-bold shadow-[0_4px_0_var(--brand-blue-deep)] whitespace-nowrap"
+                className="inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-[15px] font-bold whitespace-nowrap"
               >
                 Start free
               </Link>

@@ -230,7 +230,7 @@ export function ApplicationsBoard({
   const card = (a: ApplicationRow) => {
     const overdue = a.next_step_on && a.next_step_on < today() && a.status !== "rejected" && a.status !== "offer";
     return (
-      <article key={a.id} className="bg-white border-2 border-rule rounded-2xl p-4 hover:border-ink transition-colors">
+      <article key={a.id} className="bg-white border border-rule rounded-2xl p-4 hover:border-ink transition-colors">
         <button type="button" onClick={() => openEditor(toDraft(a))} className="block w-full text-left">
           <p className="font-extrabold leading-tight break-words">{a.company}</p>
           {a.role && <p className="text-sm text-slate break-words">{a.role}</p>}
@@ -322,7 +322,7 @@ export function ApplicationsBoard({
         <button
           type="button"
           onClick={() => openEditor(emptyDraft(filter === "all" ? "saved" : filter))}
-          className="btn-press inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold shadow-[0_4px_0_var(--brand-blue-deep)]"
+          className="inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold"
         >
           + Add application
         </button>
@@ -349,7 +349,7 @@ export function ApplicationsBoard({
       </div>
 
       {apps.length === 0 ? (
-        <div className="bg-white border-2 border-dashed border-rule rounded-[28px] p-8 text-center">
+        <div className="bg-white border-2 border-dashed border-rule rounded-2xl p-8 text-center">
           <p className="font-brand font-extrabold text-2xl">Track every job you go for</p>
           <p className="text-slate mt-2 max-w-lg mx-auto">
             Save jobs you like, move them along as you apply and interview, and set a reminder for each next step. Link a resume to
@@ -402,7 +402,7 @@ export function ApplicationsBoard({
             if (e.target === e.currentTarget && !saving) openEditor(null);
           }}
         >
-          <div className="bg-cream w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto overscroll-contain rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-7">
+          <div className="bg-cream w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto overscroll-contain rounded-t-[28px] sm:rounded-2xl p-5 sm:p-7">
             <div className="flex items-center justify-between mb-4">
               <h2 id="app-editor-title" className="font-brand font-extrabold text-2xl">
                 {draft.id ? "Edit application" : "Add application"}
@@ -464,7 +464,7 @@ export function ApplicationsBoard({
                 type="button"
                 onClick={save}
                 disabled={saving}
-                className="btn-press inline-flex items-center min-h-11 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_4px_0_var(--brand-blue-deep)] disabled:opacity-60"
+                className="inline-flex items-center min-h-11 px-6 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
               >
                 {saving ? "Saving…" : "Save"}
               </button>

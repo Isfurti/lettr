@@ -31,11 +31,11 @@ export function AuthShell({
         <div
           className={`max-w-[1120px] mx-auto grid gap-12 items-center ${showSide ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}
         >
-          <div className="rise w-full max-w-[460px] mx-auto bg-white border-2 border-ink rounded-[32px] shadow-[8px_8px_0_var(--ink)] p-7 sm:p-10">
+          <div className="rise w-full max-w-[460px] mx-auto bg-white border border-rule rounded-2xl p-7 sm:p-10">
             {eyebrow && (
               <p className="text-sm font-extrabold uppercase tracking-[0.12em] text-brand-blue mb-2">{eyebrow}</p>
             )}
-            <h1 className="font-brand font-extrabold text-[32px] sm:text-[36px] leading-[1.05] tracking-tight">{title}</h1>
+            <h1 className="font-brand font-extrabold text-[26px] sm:text-[30px] leading-tight tracking-tight">{title}</h1>
             {subtitle && <div className="mt-2 text-slate">{subtitle}</div>}
             <div className="mt-8">{children}</div>
           </div>
@@ -43,7 +43,7 @@ export function AuthShell({
           {showSide && (
             <aside
               aria-hidden="true"
-              className="hidden lg:flex relative bg-ink text-white rounded-[36px] p-10 min-h-[560px] flex-col justify-between overflow-hidden"
+              className="hidden lg:flex relative bg-ink text-white rounded-2xl p-10 min-h-[560px] flex-col justify-between overflow-hidden"
             >
               <span className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-brand-blue/40" />
               <span className="absolute -left-10 -bottom-12 w-48 h-48 rounded-full bg-gold/20" />
@@ -67,7 +67,7 @@ export function AuthShell({
               </div>
               <div className="relative self-end mt-8 float-tilted">
                 <ResumeShot template="modern" data={HERO_EXAMPLE} width={280} />
-                <div className="absolute -left-6 -top-5 w-[84px] h-[84px] rounded-full bg-gold text-ink flex flex-col items-center justify-center rotate-[-8deg] shadow-[0_6px_0_var(--gold-deep)]">
+                <div className="absolute -left-6 -top-5 w-[84px] h-[84px] rounded-full bg-gold text-ink flex flex-col items-center justify-center rotate-[-8deg]">
                   <span className="font-brand font-extrabold text-[30px] leading-none">92</span>
                   <span className="text-[10px] font-extrabold mt-0.5">Resume score</span>
                 </div>
@@ -87,7 +87,7 @@ export function CardPage({ children }: { children: React.ReactNode }) {
     <>
       <PublicNav />
       <main className="flex-1 bg-cream text-ink flex items-center justify-center px-4 py-14 sm:py-20">
-        <div className="rise w-full max-w-[440px] bg-white border-2 border-ink rounded-[32px] shadow-[8px_8px_0_var(--ink)] p-7 sm:p-10">
+        <div className="rise w-full max-w-[440px] bg-white border border-rule rounded-2xl p-7 sm:p-10">
           {children}
         </div>
       </main>

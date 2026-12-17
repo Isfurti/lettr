@@ -60,7 +60,7 @@ export function JobTailor({
     <div className="space-y-6">
       <div>
         <p className="text-sm font-extrabold uppercase tracking-[0.12em] text-brand-blue">Tailor my resume</p>
-        <h1 className="mt-2 font-brand font-extrabold text-[28px] sm:text-[34px] leading-[1.1] tracking-tight">{title}</h1>
+        <h1 className="mt-2 font-brand font-extrabold text-[26px] sm:text-[30px] leading-tight tracking-tight">{title}</h1>
         <p className="mt-1 text-lg text-slate">{company}</p>
         <Link href={`/jobs/${slug}`} className="mt-2 inline-block text-sm font-bold text-brand-blue underline">
           Back to the job

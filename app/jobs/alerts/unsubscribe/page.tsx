@@ -22,7 +22,7 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
     <div className="flex-1 flex flex-col bg-cream text-ink">
       <PublicNav />
       <main className="flex-1 max-w-[640px] mx-auto w-full px-4 sm:px-8 py-14">
-        <h1 className="font-brand font-extrabold text-[32px] sm:text-[40px] leading-tight tracking-tight">Unsubscribe from a job alert</h1>
+        <h1 className="font-brand font-extrabold text-[26px] sm:text-[30px] leading-tight tracking-tight">Unsubscribe from a job alert</h1>
         {alert ? (
           <>
             <p className="mt-4 text-lg text-slate">

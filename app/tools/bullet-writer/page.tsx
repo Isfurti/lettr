@@ -50,7 +50,7 @@ export default function BulletWriterPage() {
           <p className="mt-3 text-lg text-slate max-w-2xl">Recruiters skim. A bullet that starts with what you did and ends with a number tells your story in two seconds.</p>
           <div className="mt-8 grid md:grid-cols-2 gap-4">
             {EXAMPLES.map((e) => (
-              <div key={e.role} className="rounded-[24px] border-2 border-rule p-5">
+              <div key={e.role} className="rounded-2xl border border-rule p-5">
                 <p className="text-sm font-extrabold uppercase tracking-wide text-brand-blue">{e.role}</p>
                 <p className="mt-2 text-slate line-through decoration-red-400">{e.before}</p>
                 <p className="mt-2 font-bold">{e.after}</p>

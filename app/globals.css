@@ -178,15 +178,6 @@ textarea.field-input {
 }
 
 /* ---------- Lettr v2 motion ---------- */
-.btn-press {
-  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.btn-press:hover {
-  transform: translateY(-2px);
-}
-.btn-press:active {
-  transform: scale(0.97);
-}
 .lift {
   transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -225,7 +216,7 @@ textarea.field-input {
 }
 @media (prefers-reduced-motion: reduce) {
   .rise, .stamp-thud, .float-tilted, .pop-in { animation: none; }
-  .btn-press, .lift, .reveal-init { transition: none; }
-  .btn-press:hover, .lift:hover { transform: none; }
+  .lift, .reveal-init { transition: none; }
+  .lift:hover { transform: none; }
   .reveal-init { opacity: 1; transform: none; }
 }

@@ -45,7 +45,7 @@ export function CancelAutoRenewButton({ proUntil }: { proUntil: string | null })
           type="button"
           onClick={cancel}
           disabled={busy}
-          className="inline-flex items-center min-h-11 px-4 rounded-full border-2 border-ink font-bold disabled:opacity-60"
+          className="inline-flex items-center min-h-11 px-4 rounded-full border border-ink font-bold disabled:opacity-60"
         >
           {busy ? "Cancelling…" : "Yes, cancel"}
         </button>

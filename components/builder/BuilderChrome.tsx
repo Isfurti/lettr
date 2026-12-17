@@ -99,7 +99,7 @@ export function ScoreStamp({ score }: { score: number }) {
       <div
         key="stamp"
         aria-label={`Resume score ${score} out of 100`}
-        className="stamp-thud w-[96px] h-[96px] rounded-full bg-gold text-ink flex flex-col items-center justify-center rotate-[8deg] shadow-[0_6px_0_var(--gold-deep)]"
+        className="stamp-thud w-[96px] h-[96px] rounded-full bg-gold text-ink flex flex-col items-center justify-center rotate-[8deg]"
       >
         <span className="font-brand font-extrabold text-[34px] leading-none">{score}</span>
         <span className="text-[10px] font-extrabold mt-1">Looking strong</span>
@@ -162,7 +162,7 @@ export function LettrNotes({
           </p>
           <button
             onClick={() => onGo(blanks[0].section)}
-            className="btn-press self-start inline-flex items-center min-h-10 px-4 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_3px_0_var(--brand-blue-deep)]"
+            className="self-start inline-flex items-center min-h-10 px-4 rounded-full bg-brand-blue text-white text-sm font-bold"
           >
             Show me
           </button>
@@ -178,7 +178,7 @@ export function LettrNotes({
             </p>
             <button
               onClick={() => onGo(n.key)}
-              className="btn-press self-start inline-flex items-center min-h-10 px-4 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_3px_0_var(--brand-blue-deep)]"
+              className="self-start inline-flex items-center min-h-10 px-4 rounded-full bg-brand-blue text-white text-sm font-bold"
             >
               Fix {n.label.toLowerCase()}
             </button>

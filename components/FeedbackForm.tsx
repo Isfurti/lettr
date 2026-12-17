@@ -106,7 +106,7 @@ export function FeedbackForm() {
       <button
         type="submit"
         disabled={status === "sending"}
-        className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
+        className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
       >
         {status === "sending" ? "Sending…" : "Submit feedback"}
       </button>

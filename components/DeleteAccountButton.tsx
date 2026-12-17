@@ -81,7 +81,7 @@ export function DeleteAccountButton() {
           <button
             onClick={() => remove(false)}
             disabled={loading}
-            className="inline-flex items-center min-h-11 px-5 rounded-full border-2 border-ink text-sm font-bold disabled:opacity-40"
+            className="inline-flex items-center min-h-11 px-5 rounded-full border border-ink text-sm font-bold disabled:opacity-40"
           >
             {loading && choice === false ? "Deleting…" : "No, only delete my account"}
           </button>

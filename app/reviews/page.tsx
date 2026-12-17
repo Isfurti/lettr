@@ -21,7 +21,7 @@ export default async function ReviewsPage() {
     >
       <section className={`${WRAP} pb-16`}>
         {reviews.length === 0 ? (
-          <div className="bg-white border-2 border-dashed border-rule rounded-[28px] p-8 text-center">
+          <div className="bg-white border-2 border-dashed border-rule rounded-2xl p-8 text-center">
             <p className="font-brand font-extrabold text-2xl">Reviews are on their way</p>
             <p className="text-slate mt-2">
               Lettr is new, and we only show genuine reviews. Used Lettr?{" "}
@@ -34,7 +34,7 @@ export default async function ReviewsPage() {
         ) : (
           <div className="columns-1 md:columns-2 lg:columns-3 gap-4 [&>*]:mb-4">
             {reviews.map((r) => (
-              <figure key={r.id} className="break-inside-avoid bg-white border-2 border-rule rounded-[24px] p-5">
+              <figure key={r.id} className="break-inside-avoid bg-white border border-rule rounded-2xl p-5">
                 <p className="text-gold-deep" aria-label={`${r.rating} out of 5`}>
                   {"★".repeat(r.rating)}
                   <span className="text-rule">{"★".repeat(5 - r.rating)}</span>

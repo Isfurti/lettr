@@ -51,7 +51,7 @@ export default function ForgotPasswordPage() {
           </p>
           <Link
             href="/support"
-            className="btn-press mt-6 inline-flex items-center justify-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)]"
+            className="mt-6 inline-flex items-center justify-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold"
           >
             Contact support
           </Link>
@@ -85,7 +85,7 @@ export default function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={status === "sending"}
-              className="btn-press inline-flex items-center justify-center w-full min-h-12 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)] disabled:opacity-60"
+              className="inline-flex items-center justify-center w-full min-h-12 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
             >
               {status === "sending" ? "Sending…" : "Send reset link"}
             </button>

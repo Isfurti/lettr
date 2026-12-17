@@ -140,7 +140,7 @@ export function LetterDesigns({
             type="button"
             onClick={() => void request("preview")}
             disabled={busy !== null}
-            className="inline-flex items-center min-h-11 px-4 rounded-full border-2 border-ink text-sm font-bold disabled:opacity-60"
+            className="inline-flex items-center min-h-11 px-4 rounded-full border border-ink text-sm font-bold disabled:opacity-60"
           >
             {busy === "preview" ? "Making preview…" : "Preview with my letter"}
           </button>
@@ -148,7 +148,7 @@ export function LetterDesigns({
             type="button"
             onClick={() => void request("pdf")}
             disabled={busy !== null || locked}
-            className="btn-press inline-flex items-center min-h-11 px-4 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_4px_0_var(--brand-blue-deep)] disabled:opacity-60"
+            className="inline-flex items-center min-h-11 px-4 rounded-full bg-brand-blue text-white text-sm font-bold disabled:opacity-60"
           >
             {busy === "pdf" ? "Preparing…" : "Download PDF"}
           </button>
@@ -156,7 +156,7 @@ export function LetterDesigns({
             type="button"
             onClick={() => void request("docx")}
             disabled={busy !== null || locked}
-            className="inline-flex items-center min-h-11 px-4 rounded-full border-2 border-rule text-sm font-bold hover:border-ink disabled:opacity-60"
+            className="inline-flex items-center min-h-11 px-4 rounded-full border border-rule text-sm font-bold hover:border-ink disabled:opacity-60"
           >
             {busy === "docx" ? "Preparing…" : `Word${plan !== "pro" ? " (Premium)" : ""}`}
           </button>

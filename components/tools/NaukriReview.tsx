@@ -15,7 +15,7 @@ export function NaukriReview() {
 
   return (
     <section className="max-w-[1100px] mx-auto w-full px-4 sm:px-8 pb-16 grid lg:grid-cols-[1.1fr_1fr] gap-8 items-start">
-      <div className="bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-5 sm:p-8 flex flex-col gap-4">
+      <div className="bg-white border border-rule rounded-2xl p-5 sm:p-8 flex flex-col gap-4">
         <p className="text-sm text-slate">Copy each part from your Naukri profile. Everything stays in your browser.</p>
         <label className="block"><span className="text-sm font-bold">The role you want</span>
           <input value={s.targetRole} onChange={set("targetRole")} maxLength={NAUKRI_CAPS.targetRole} placeholder="Accounts Executive" className={FIELD} />
@@ -32,7 +32,7 @@ export function NaukriReview() {
       </div>
 
       <div className="flex flex-col gap-5">
-        <div className="bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-5 sm:p-8">
+        <div className="bg-white border border-rule rounded-2xl p-5 sm:p-8">
           <div className="flex items-center gap-4">
             <span role="status" aria-label="Naukri profile score" className="w-20 h-20 shrink-0 rounded-full bg-gold text-ink flex items-center justify-center font-brand font-extrabold text-3xl">
               {started ? result.score : "–"}
@@ -63,7 +63,7 @@ export function NaukriReview() {
         <div className="bg-white border border-rule rounded-2xl p-5">
           <p className="font-bold">Your resume matters as much as your profile.</p>
           <p className="mt-1 text-sm text-slate">Naukri recruiters open the resume you attach. Check it for free.</p>
-          <Link href="/resume-checker" className="btn-press mt-3 inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-[15px] font-bold shadow-[0_4px_0_var(--brand-blue-deep)]">
+          <Link href="/resume-checker" className="mt-3 inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-[15px] font-bold">
             Check my resume
           </Link>
         </div>

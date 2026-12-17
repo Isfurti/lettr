@@ -450,7 +450,7 @@ export function ResumeEditor({
   }
 
   const pillOutline =
-    "btn-press inline-flex items-center justify-center min-h-11 px-4 rounded-full bg-white border-2 border-ink text-ink text-sm font-bold";
+    "inline-flex items-center justify-center min-h-11 px-4 rounded-full bg-white border border-ink text-ink text-sm font-bold";
 
   return (
     <main className="flex-1 flex flex-col bg-cream text-ink">
@@ -503,7 +503,7 @@ export function ResumeEditor({
             onChange={(e) => setTemplate(e.target.value)}
             aria-label="Template"
             title="Template (also in Design)"
-            className="hidden md:block min-h-11 max-w-[8rem] sm:max-w-none text-sm font-bold border-2 border-rule rounded-full px-3 bg-white focus:outline-none focus:border-brand-blue"
+            className="hidden md:block min-h-11 max-w-[8rem] sm:max-w-none text-sm font-bold border border-rule rounded-full px-3 bg-white focus:outline-none focus:border-brand-blue"
           >
             {TEMPLATES.map((t) => (
               <option key={t} value={t}>
@@ -527,7 +527,7 @@ export function ResumeEditor({
             onClick={() => void exportPdf()}
             disabled={downloading}
             aria-busy={downloading}
-            className="btn-press inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_4px_0_var(--brand-blue-deep)] disabled:opacity-70"
+            className="inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold disabled:opacity-70"
           >
             {downloading ? (
               "Preparing…"
@@ -551,7 +551,7 @@ export function ResumeEditor({
             {menuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 mt-2 z-30 bg-white border-2 border-ink rounded-2xl py-2 w-60 max-w-[calc(100vw-1.5rem)] text-[15px] shadow-[5px_5px_0_var(--ink)]"
+                className="absolute right-0 mt-2 z-30 bg-white border border-ink rounded-2xl py-2 w-60 max-w-[calc(100vw-1.5rem)] text-[15px]"
               >
                 <button
                   role="menuitem"
@@ -609,7 +609,7 @@ export function ResumeEditor({
                 setBlankWarning(null);
                 goFix(blankSection());
               }}
-              className="btn-press inline-flex items-center min-h-10 px-4 rounded-full bg-ink text-white text-sm font-bold"
+              className="inline-flex items-center min-h-10 px-4 rounded-full bg-ink text-white text-sm font-bold"
             >
               Show me
             </button>
@@ -838,12 +838,12 @@ function UpgradeGate({
 }) {
   if (!locked) return <>{children}</>;
   return (
-    <div className="max-w-xl bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-8 text-center">
+    <div className="max-w-xl bg-white border border-rule rounded-2xl p-8 text-center">
       <span className="inline-block bg-ink text-gold text-xs font-extrabold px-3 py-1 rounded-full mb-3">Premium feature</span>
       <p className="text-lg text-slate mb-6">{feature} is available on the Premium plan.</p>
       <Link
         href="/pricing"
-        className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-gold text-ink font-extrabold shadow-[0_4px_0_var(--gold-deep)]"
+        className="inline-flex items-center min-h-12 px-6 rounded-full bg-gold text-ink font-extrabold"
       >
         See Premium
       </Link>
@@ -1016,7 +1016,7 @@ export function EditForm({
             <p className="text-sm font-bold">Why was it? Pick one, then add the dates and what you did.</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {BREAK_REASONS.map((r) => (
-                <button key={r} type="button" onClick={() => addBreak(r)} className="min-h-10 px-3.5 rounded-full bg-white border-2 border-rule hover:border-ink text-sm font-bold">
+                <button key={r} type="button" onClick={() => addBreak(r)} className="min-h-10 px-3.5 rounded-full bg-white border border-rule hover:border-ink text-sm font-bold">
                   {r}
                 </button>
               ))}
@@ -1134,7 +1134,7 @@ export function EditForm({
                       value={p.description}
                       onChange={(v) => updateProject(p.id, { description: v })}
                       rows={2}
-                      className="mt-1 w-full border-2 border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+                      className="mt-1 w-full border border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
                     />
                   </label>
                   <LineListInput
@@ -1580,13 +1580,13 @@ function SummaryField({
           aria-label="Summary"
           rows={3}
           placeholder="2-3 sentence pitch: your role, years of experience, and what you're great at."
-          className="w-full border-2 border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+          className="w-full border border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
         />
         <button
           onClick={generate}
           disabled={loading}
           title="Generate with AI"
-          className="mt-9 btn-press inline-flex items-center min-h-10 px-3.5 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_3px_0_var(--brand-blue-deep)] disabled:opacity-50 shrink-0"
+          className="mt-9 inline-flex items-center min-h-10 px-3.5 rounded-full bg-brand-blue text-white text-sm font-bold disabled:opacity-50 shrink-0"
         >
           {loading ? "…" : "✦ AI"}
         </button>
@@ -1713,7 +1713,7 @@ function ExperienceCard({
   }
 
   return (
-    <div className="bg-white border-2 border-rule rounded-2xl p-4 sm:p-5 space-y-3">
+    <div className="bg-white border border-rule rounded-2xl p-4 sm:p-5 space-y-3">
       <div className="grid sm:grid-cols-2 gap-2">
         <Input label="Job title" placeholder="Marketing Manager" value={exp.role} onChange={(v) => onChange({ role: v })} />
         <Input label={isCareerBreak(exp) ? "Reason" : "Company"} value={exp.company} onChange={(v) => onChange({ company: v })} />
@@ -1733,7 +1733,7 @@ function ExperienceCard({
           maxLength={MAX_GROUP_LENGTH}
           placeholder="e.g. Overseas experience"
           onChange={(e) => onChange({ group: e.target.value || undefined })}
-          className="mt-1 w-full border-2 border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
+          className="mt-1 w-full border border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
         />
         <datalist id="exp-group-options">
           <option value="Overseas experience" />
@@ -1769,14 +1769,14 @@ function ExperienceCard({
                 rows={2}
                 aria-label={`Bullet ${i + 1}`}
                 placeholder={i === 0 ? "e.g. Launched referral program that brought in 1,200 new users in 3 months" : ""}
-                className="w-full border-2 border-rule rounded-xl px-3 py-2 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+                className="w-full border border-rule rounded-xl px-3 py-2 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
               />
               <div className="flex flex-col gap-1 pt-9">
                 <button
                   onClick={() => polish(i)}
                   disabled={loadingBullet === i}
                   title="Rewrite with AI"
-                  className="btn-press inline-flex items-center min-h-10 px-3.5 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_3px_0_var(--brand-blue-deep)] disabled:opacity-50"
+                  className="inline-flex items-center min-h-10 px-3.5 rounded-full bg-brand-blue text-white text-sm font-bold disabled:opacity-50"
                 >
                   {loadingBullet === i ? "…" : "✦ AI"}
                 </button>
@@ -1793,7 +1793,7 @@ function ExperienceCard({
                   maxLength={300}
                   onChange={(e) => setDetails((d) => ({ ...d, [i]: e.target.value }))}
                   placeholder="A number, a time saved, a person who noticed"
-                  className="mt-1 w-full border-2 border-rule rounded-xl px-3 min-h-10 text-sm bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
+                  className="mt-1 w-full border border-rule rounded-xl px-3 min-h-10 text-sm bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
                 />
               </label>
             ) : (
@@ -1964,12 +1964,12 @@ function AgentPanel({
           onChange={(e) => setInput(e.target.value)}
           aria-label="Message to the AI Resume Agent"
           placeholder="e.g. Add a bullet about leading the migration"
-          className="flex-1 min-w-0 border-2 border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+          className="flex-1 min-w-0 border border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          className="btn-press inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_3px_0_var(--brand-blue-deep)] disabled:opacity-60"
+          className="inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold disabled:opacity-60"
         >
           {loading ? "…" : "Send"}
         </button>
@@ -2203,14 +2203,14 @@ function CoverLetterPanel({
             onChange={(e) => setJd(e.target.value)}
             rows={8}
             placeholder="Paste the job description…"
-            className="mt-1 w-full border-2 border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+            className="mt-1 w-full border border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
           />
         </label>
         <p className="text-xs text-slate mt-1">The same job post is used on the ATS score tab, so you only paste it once.</p>
         <button
           onClick={() => generate(false)}
           disabled={loading}
-          className="btn-press mt-3 inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_4px_0_var(--brand-blue-deep)] disabled:opacity-60"
+          className="mt-3 inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold disabled:opacity-60"
         >
           {loading ? "Writing…" : "✦ Generate cover letter"}
         </button>
@@ -2254,7 +2254,7 @@ function CoverLetterPanel({
             <AutoGrowTextarea
               value={letter}
               onChange={setLetter}
-              className="mt-1 w-full border-2 border-rule rounded-xl px-3 py-2.5 text-sm leading-relaxed bg-white focus:outline-none focus:border-brand-blue resize-none overflow-hidden"
+              className="mt-1 w-full border border-rule rounded-xl px-3 py-2.5 text-sm leading-relaxed bg-white focus:outline-none focus:border-brand-blue resize-none overflow-hidden"
             />
           </label>
         </div>
@@ -2344,7 +2344,7 @@ function ResignationLetterPanel({ data, plan }: { data: ResumeData; plan: Plan }
               type="date"
               value={lastDay}
               onChange={(e) => setLastDay(e.target.value)}
-              className="mt-1 w-full border-2 border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+              className="mt-1 w-full border border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
             />
           </label>
           <label className="block">
@@ -2352,7 +2352,7 @@ function ResignationLetterPanel({ data, plan }: { data: ResumeData; plan: Plan }
             <select
               value={tone}
               onChange={(e) => setTone(e.target.value as typeof tone)}
-              className="mt-1 w-full border-2 border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+              className="mt-1 w-full border border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
             >
               <option value="neutral">Neutral</option>
               <option value="warm">Warm &amp; appreciative</option>
@@ -2363,7 +2363,7 @@ function ResignationLetterPanel({ data, plan }: { data: ResumeData; plan: Plan }
         <button
           onClick={() => void generate()}
           disabled={loading}
-          className="btn-press mt-4 inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_4px_0_var(--brand-blue-deep)] disabled:opacity-60"
+          className="mt-4 inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold disabled:opacity-60"
         >
           {loading ? "Writing…" : "✦ Generate resignation letter"}
         </button>
@@ -3376,7 +3376,7 @@ function Input({
         placeholder={placeholder}
         autoComplete={autoComplete}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full border-2 border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue invalid:border-red-400"
+        className="mt-1 w-full border border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue invalid:border-red-400"
       />
     </label>
   );
@@ -3452,7 +3452,7 @@ function MonthYearInput({
   // Keep showing a saved year that's now out of range, so it's never silently dropped.
   if (parsed?.year && !years.includes(parsed.year)) years.push(parsed.year);
   const selectCls =
-    "border-2 border-rule rounded-xl px-2 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue disabled:opacity-50";
+    "border border-rule rounded-xl px-2 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue disabled:opacity-50";
 
   if (freeText) {
     return (
@@ -3461,7 +3461,7 @@ function MonthYearInput({
         <input
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="mt-1 w-full border-2 border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+          className="mt-1 w-full border border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
         />
         <button type="button" onClick={() => { setFreeText(false); onChange(""); }} className="text-[11px] text-brand-blue hover:underline mt-0.5">
           Use month/year picker
@@ -3563,7 +3563,7 @@ function CommaListInput({
       onBlur={() => setFocused(false)}
       placeholder={placeholder}
       aria-label={label}
-      className="w-full border-2 border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
+      className="w-full border border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
     />
   );
 }
@@ -3597,7 +3597,7 @@ function LineListInput({
       }}
       placeholder={placeholder}
       aria-label={label}
-      className="w-full border-2 border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
+      className="w-full border border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
     />
   );
 }

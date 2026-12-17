@@ -85,7 +85,7 @@ export default async function TemplateCategoryPage({ params }: { params: Promise
           <ul className="flex flex-wrap gap-2">
             {others.map((o) => (
               <li key={o.slug}>
-                <Link href={`/templates/${o.slug}`} className="inline-flex items-center min-h-10 px-4 rounded-full bg-white border-2 border-rule hover:border-ink font-bold text-sm">
+                <Link href={`/templates/${o.slug}`} className="inline-flex items-center min-h-10 px-4 rounded-full bg-white border border-rule hover:border-ink font-bold text-sm">
                   {o.label}
                 </Link>
               </li>

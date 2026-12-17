@@ -8,7 +8,7 @@ export function TaglineStamp({ tone = "navy", className = "" }: { tone?: "navy" 
   const colours = tone === "navy" ? "bg-ink text-gold" : "bg-gold text-ink";
   return (
     <p
-      className={`inline-block -rotate-[1.5deg] ${colours} font-brand font-extrabold text-xl sm:text-2xl px-5 py-2.5 rounded-xl shadow-[0_4px_0_var(--gold-deep)] ${className}`}
+      className={`inline-block -rotate-[1.5deg] ${colours} font-brand font-extrabold text-xl sm:text-2xl px-5 py-2.5 rounded-xl ${className}`}
     >
       {TAGLINE}
     </p>

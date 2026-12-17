@@ -120,7 +120,7 @@ export function PhotoUpload({
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={loading}
-            className="inline-flex items-center min-h-10 text-sm font-bold border-2 border-rule rounded-full px-4 hover:border-ink disabled:opacity-60"
+            className="inline-flex items-center min-h-10 text-sm font-bold border border-rule rounded-full px-4 hover:border-ink disabled:opacity-60"
           >
             {loading ? "Processing…" : state.photoDataUrl ? "Replace photo" : "Upload photo"}
           </button>
@@ -128,7 +128,7 @@ export function PhotoUpload({
             <button
               type="button"
               onClick={() => setAdjusting(true)}
-              className="inline-flex items-center min-h-10 text-sm font-bold border-2 border-rule rounded-full px-4 hover:border-ink"
+              className="inline-flex items-center min-h-10 text-sm font-bold border border-rule rounded-full px-4 hover:border-ink"
             >
               Adjust
             </button>

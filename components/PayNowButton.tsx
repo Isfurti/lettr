@@ -44,7 +44,7 @@ export function PayNowButton() {
         type="button"
         onClick={pay}
         disabled={busy}
-        className="btn-press inline-flex items-center justify-center min-h-11 px-5 rounded-full font-extrabold bg-gold text-ink shadow-[0_4px_0_var(--gold-deep)] disabled:opacity-60"
+        className="inline-flex items-center justify-center min-h-11 px-5 rounded-full font-extrabold bg-gold text-ink disabled:opacity-60"
       >
         {busy ? "Opening…" : "Pay now"}
       </button>

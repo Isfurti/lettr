@@ -118,7 +118,7 @@ export function DesignPanel({
   return (
     <details
       id="section-design"
-      className="group bg-white border-2 border-rule rounded-2xl px-5 py-2 open:pb-5"
+      className="group bg-white border border-rule rounded-2xl px-5 py-2 open:pb-5"
       onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}
     >
       <summary className="cursor-pointer list-none flex items-center justify-between gap-3 min-h-11 font-extrabold [&::-webkit-details-marker]:hidden">
@@ -249,7 +249,7 @@ export function DesignPanel({
               type="button"
               onClick={fitToOnePage}
               disabled={fit.busy}
-              className="btn-press inline-flex items-center min-h-10 px-4 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_3px_0_var(--brand-blue-deep)] disabled:opacity-60"
+              className="inline-flex items-center min-h-10 px-4 rounded-full bg-brand-blue text-white text-sm font-bold disabled:opacity-60"
             >
               {fit.busy ? "Measuring…" : "Fit to one page"}
             </button>
@@ -267,7 +267,7 @@ export function DesignPanel({
         <section>
           <p className={label}>Sections</p>
           <p className="text-xs text-slate mb-2">Move sections up or down, or untick one to leave it off your resume.</p>
-          <ol className="border-2 border-rule rounded-xl divide-y divide-rule">
+          <ol className="border border-rule rounded-xl divide-y divide-rule">
             {order.map((key, i) => {
               const shown = !hidden.includes(key);
               return (

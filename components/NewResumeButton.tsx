@@ -49,7 +49,7 @@ export function NewResumeButton({ label = "New resume" }: { label?: string }) {
       <button
         onClick={createResume}
         disabled={loading}
-        className="btn-press inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-[15px] font-bold shadow-[0_4px_0_var(--brand-blue-deep)] disabled:opacity-60"
+        className="inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-[15px] font-bold disabled:opacity-60"
       >
         {loading ? "Creating…" : label}
       </button>

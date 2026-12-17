@@ -8,7 +8,7 @@ import { currencyAllowed } from "@/lib/razorpay";
 export function RegionPriceTable({ highlight }: { highlight?: string }) {
   const rows = allRegionPriceRows();
   return (
-    <div className="bg-white rounded-[24px] border border-rule overflow-x-auto">
+    <div className="bg-white rounded-2xl border border-rule overflow-x-auto">
       <table className="w-full min-w-[560px] text-left border-collapse text-sm">
         <thead>
           <tr className="border-b border-rule">

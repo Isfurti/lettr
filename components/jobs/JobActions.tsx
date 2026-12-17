@@ -25,7 +25,7 @@ export function GatePrompt({ slug, action }: { slug: string; action: JobAction }
       <p className="font-brand text-lg font-extrabold">{PROMPT[action]}</p>
       <p className="mt-1 text-slate">It is free, and you come straight back to this job.</p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Link href={`/signup?continue=${q}`} className="btn-press rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink shadow-[0_3px_0_var(--gold-deep)]">
+        <Link href={`/signup?continue=${q}`} className="rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink">
           Sign up with email
         </Link>
         <Link href={`/login?continue=${q}`} className="font-bold text-brand-blue underline">
@@ -120,7 +120,7 @@ function MemberActions({ slug, title, country }: { slug: string; title: string; 
         <div role="dialog" aria-label="Save this job" className="mb-3 rounded-xl border border-rule bg-white p-4">
           <p className="font-bold">Save this job to your tracker?</p>
           <div className="mt-3 flex gap-3">
-            <button type="button" onClick={save} disabled={busy} className="btn-press rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink shadow-[0_3px_0_var(--gold-deep)] disabled:opacity-60">
+            <button type="button" onClick={save} disabled={busy} className="rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink disabled:opacity-60">
               Save job
             </button>
             <button type="button" onClick={dismissConfirm} className="font-bold text-brand-blue underline">
@@ -133,7 +133,7 @@ function MemberActions({ slug, title, country }: { slug: string; title: string; 
         <div role="dialog" aria-label="Tailor my resume" className="mb-3 rounded-xl border border-rule bg-white p-4">
           <p className="font-bold">Tailor your resume to this job?</p>
           <div className="mt-3 flex items-center gap-3">
-            <Link href={`/jobs/${encodeURIComponent(slug)}/tailor`} className="btn-press rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink shadow-[0_3px_0_var(--gold-deep)]">
+            <Link href={`/jobs/${encodeURIComponent(slug)}/tailor`} className="rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink">
               Tailor my resume
             </Link>
             <button type="button" onClick={dismissConfirm} className="font-bold text-brand-blue underline">
@@ -146,7 +146,7 @@ function MemberActions({ slug, title, country }: { slug: string; title: string; 
         <div role="dialog" aria-label="Create a job alert" className="mb-3 rounded-xl border border-rule bg-white p-4">
           <p className="font-bold">Email you new jobs like this one?</p>
           <div className="mt-3 flex items-center gap-3">
-            <Link href={alertHref(title, country)} className="btn-press rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink shadow-[0_3px_0_var(--gold-deep)]">
+            <Link href={alertHref(title, country)} className="rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink">
               Set up the alert
             </Link>
             <button type="button" onClick={dismissConfirm} className="font-bold text-brand-blue underline">

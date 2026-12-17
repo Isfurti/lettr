@@ -22,11 +22,11 @@ export default function NotFound() {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/"
-              className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)]"
+              className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold"
             >
               Go to homepage
             </Link>
-            <Link href="/builder/new" className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-white border-2 border-ink font-bold">
+            <Link href="/builder/new" className="inline-flex items-center min-h-12 px-6 rounded-full bg-white border border-ink font-bold">
               Build a resume
             </Link>
           </div>

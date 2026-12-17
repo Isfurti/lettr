@@ -80,7 +80,7 @@ export function BirthDateGate() {
             <button
               type="button"
               onClick={() => signOut({ callbackUrl: "/" })}
-              className="btn-press mt-5 rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink shadow-[0_3px_0_var(--gold-deep)]"
+              className="mt-5 rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink"
             >
               OK
             </button>
@@ -109,7 +109,7 @@ export function BirthDateGate() {
               <button
                 type="submit"
                 disabled={busy || !value}
-                className="btn-press rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink shadow-[0_3px_0_var(--gold-deep)] disabled:opacity-60"
+                className="rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink disabled:opacity-60"
               >
                 Continue
               </button>

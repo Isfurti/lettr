@@ -35,10 +35,10 @@ export function UseTemplateButton({
     <button
       onClick={use}
       disabled={loading}
-      className={`btn-press w-full min-h-11 rounded-full text-[15px] font-bold disabled:opacity-60 ${
+      className={`w-full min-h-11 rounded-full text-[15px] font-bold disabled:opacity-60 ${
         locked
-          ? "bg-gold text-ink shadow-[0_4px_0_var(--gold-deep)]"
-          : "bg-brand-blue text-white shadow-[0_4px_0_var(--brand-blue-deep)]"
+          ? "bg-gold text-ink"
+          : "bg-brand-blue text-white"
       }`}
     >
       {loading ? "Opening…" : locked ? "Upgrade to use" : label}

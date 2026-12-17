@@ -136,7 +136,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
   return (
     <div className="flex flex-col gap-10">
       {/* Upload card */}
-      <div className="bg-white border-2 border-ink rounded-[32px] shadow-[8px_8px_0_var(--ink)] p-6 sm:p-10">
+      <div className="bg-white border border-rule rounded-2xl p-6 sm:p-10">
         <div role="tablist" aria-label="What to upload" className="inline-flex p-1 rounded-full bg-sand mb-6">
           {(
             [
@@ -233,7 +233,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
       {result && (
         <div id="checker-results" className="scroll-mt-6 flex flex-col gap-6">
           <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-6">
-            <div className="bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-6 sm:p-8 flex flex-col gap-5">
+            <div className="bg-white border border-rule rounded-2xl p-6 sm:p-8 flex flex-col gap-5">
               <div className="flex items-center gap-5">
                 {result.score ? (
                   <ScoreStamp score={result.score.overall} />
@@ -294,7 +294,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
                   <div className="flex flex-wrap items-center gap-3">
                     <button
                       onClick={() => signUpToSave("/signup")}
-                      className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)]"
+                      className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold"
                     >
                       Sign up free
                     </button>
@@ -310,7 +310,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
                   <button
                     onClick={openInBuilder}
                     disabled={opening}
-                    className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)] disabled:opacity-60"
+                    className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
                   >
                     {opening ? "Opening…" : "Fix it in Lettr"}
                   </button>
@@ -318,14 +318,14 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
                 {result.data && guest && (
                   <button
                     onClick={openInBuilder}
-                    className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-white border-2 border-ink font-bold"
+                    className="inline-flex items-center min-h-12 px-6 rounded-full bg-white border border-ink font-bold"
                   >
                     Try it without an account
                   </button>
                 )}
                 <button
                   onClick={() => inputRef.current?.click()}
-                  className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-white border-2 border-ink font-bold"
+                  className="inline-flex items-center min-h-12 px-6 rounded-full bg-white border border-ink font-bold"
                 >
                   Check another file
                 </button>
@@ -343,7 +343,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
               )}
             </div>
 
-            <div className="bg-white border border-rule rounded-[28px] p-6 sm:p-8">
+            <div className="bg-white border border-rule rounded-2xl p-6 sm:p-8">
               <h2 className="font-brand font-extrabold text-2xl tracking-tight">Reading checks</h2>
               <p className="mt-1 text-slate">How easily hiring software can read your file.</p>
               <ul className="mt-5 flex flex-col gap-4">
@@ -360,7 +360,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
             </div>
           </div>
 
-          <div className="bg-ink text-white rounded-[28px] p-6 sm:p-8">
+          <div className="bg-ink text-white rounded-2xl p-6 sm:p-8">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 className="font-brand font-extrabold text-2xl tracking-tight">What job sites see</h2>

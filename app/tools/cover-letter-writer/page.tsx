@@ -117,7 +117,7 @@ export default async function CoverLetterWriterPage() {
               ))}
             </ol>
           </div>
-          <figure className="bg-cream rounded-[24px] border-2 border-rule p-6 text-[15px] leading-relaxed">
+          <figure className="bg-cream rounded-2xl border border-rule p-6 text-[15px] leading-relaxed">
             <figcaption className="text-sm font-extrabold uppercase tracking-wide text-brand-blue mb-3">Example (fictional)</figcaption>
             <p>Dear Hiring Team,</p>
             <p className="mt-3">

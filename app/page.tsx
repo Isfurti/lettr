@@ -70,9 +70,9 @@ export const metadata: Metadata = {
 
 const WRAP = "max-w-[1280px] mx-auto w-full px-4 sm:px-8 lg:px-14";
 const BTN_BLUE =
-  "btn-press inline-flex items-center justify-center min-h-12 px-7 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)]";
+  "inline-flex items-center justify-center min-h-12 px-7 rounded-full bg-brand-blue text-white font-bold";
 const BTN_OUTLINE =
-  "btn-press inline-flex items-center justify-center min-h-12 px-6 rounded-full bg-white text-ink font-bold border-2 border-ink";
+  "inline-flex items-center justify-center min-h-12 px-6 rounded-full bg-white text-ink font-bold border border-ink";
 const H2 = "font-brand font-extrabold text-[34px] sm:text-[48px] leading-[1.05] tracking-tight";
 
 function Eyebrow({ children, dark = false }: { children: React.ReactNode; dark?: boolean }) {
@@ -256,14 +256,14 @@ export default async function Home() {
           <div className="float-tilted">
             <ResumeShot template="modern" data={HERO_EXAMPLE} width="100%" />
           </div>
-          <div className="pop-in absolute -right-3 sm:-right-9 -top-8 w-[96px] h-[96px] sm:w-[112px] sm:h-[112px] rounded-full bg-gold text-ink flex flex-col items-center justify-center rotate-[8deg] shadow-[0_8px_0_var(--gold-deep)]">
+          <div className="pop-in absolute -right-3 sm:-right-9 -top-8 w-[96px] h-[96px] sm:w-[112px] sm:h-[112px] rounded-full bg-gold text-ink flex flex-col items-center justify-center rotate-[8deg]">
             <span className="font-brand font-extrabold text-[34px] sm:text-[40px] leading-none">92</span>
             <span className="text-[11px] font-extrabold mt-1">Resume score</span>
           </div>
-          <div className="absolute -left-3 sm:-left-8 -bottom-5 bg-white border-2 border-ink rounded-full px-3.5 py-2 text-sm font-bold shadow-[4px_4px_0_var(--ink)] flex items-center gap-1.5">
+          <div className="absolute -left-3 sm:-left-8 -bottom-5 bg-white border border-ink rounded-full px-3.5 py-2 text-sm font-bold flex items-center gap-1.5">
             <Tick /> Numbers that prove it
           </div>
-          <div className="absolute -right-2 sm:-right-6 -bottom-5 bg-white border-2 border-ink rounded-full px-3.5 py-2 text-sm font-bold shadow-[4px_4px_0_var(--ink)] hidden sm:flex items-center gap-1.5">
+          <div className="absolute -right-2 sm:-right-6 -bottom-5 bg-white border border-ink rounded-full px-3.5 py-2 text-sm font-bold hidden sm:flex items-center gap-1.5">
             <Tick /> Matches the job post
           </div>
           </div>
@@ -316,7 +316,7 @@ export default async function Home() {
             <span className="bg-white border-2 border-[#C9D1E3] text-slate font-bold text-sm px-3.5 py-1.5 rounded-full">Before</span>
             <BeforeResume width="min(340px, 82vw)" />
           </Reveal>
-          <div aria-hidden="true" className="w-14 h-14 rounded-full bg-gold flex items-center justify-center rotate-90 lg:rotate-0 shadow-[0_5px_0_var(--gold-deep)]">
+          <div aria-hidden="true" className="w-14 h-14 rounded-full bg-gold flex items-center justify-center rotate-90 lg:rotate-0">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </div>
           <Reveal delay={120} className="flex flex-col items-center gap-4">
@@ -326,7 +326,7 @@ export default async function Home() {
         </div>
         <ol className="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {BEFORE_AFTER_POINTS.map((p, i) => (
-            <Reveal as="li" key={p.t} delay={i * 60} className="bg-white border-2 border-ink rounded-3xl p-6 shadow-[5px_5px_0_var(--ink)]">
+            <Reveal as="li" key={p.t} delay={i * 60} className="bg-white border border-ink rounded-3xl p-6">
               <div>
                 <span className="font-brand font-extrabold text-gold-text text-2xl">{i + 1}</span>
                 <p className="mt-2 font-extrabold text-lg leading-snug">{p.t}</p>
@@ -355,7 +355,7 @@ export default async function Home() {
               <li className="flex gap-3"><Tick /> AI analyst rewrites your own bullets, never invents facts</li>
             </ul>
           </Reveal>
-          <Reveal delay={120} className="bg-white border-2 border-ink rounded-[28px] shadow-[8px_8px_0_var(--ink)] p-6 sm:p-8">
+          <Reveal delay={120} className="bg-white border border-rule rounded-2xl p-6 sm:p-8">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-bold text-slate">Product Marketing Manager · Brightline</p>
@@ -401,7 +401,7 @@ export default async function Home() {
             ))}
           </ol>
           <div className="mt-12">
-            <Link href="/builder/new" className="btn-press inline-flex items-center min-h-12 px-7 rounded-full bg-gold text-ink font-extrabold shadow-[0_5px_0_var(--gold-deep)]">
+            <Link href="/builder/new" className="inline-flex items-center min-h-12 px-7 rounded-full bg-gold text-ink font-extrabold">
               Start building, free
             </Link>
           </div>
@@ -517,7 +517,7 @@ export default async function Home() {
           <h2 className={H2}>Start free. Upgrade when it&apos;s worth it.</h2>
         </Reveal>
         <div className="grid md:grid-cols-2 gap-6 max-w-4xl">
-          <Reveal className="bg-white rounded-[28px] border-2 border-rule p-7 flex flex-col">
+          <Reveal className="bg-white rounded-2xl border border-rule p-7 flex flex-col">
             <p className="font-brand font-extrabold text-3xl">Free</p>
             <p className="mt-1 text-slate">Everything you need for one strong resume.</p>
             <ul className="mt-6 flex flex-col gap-3 flex-1">
@@ -527,7 +527,7 @@ export default async function Home() {
             </ul>
             <Link href="/builder/new" className={`${BTN_OUTLINE} mt-8 self-start`}>Start free</Link>
           </Reveal>
-          <Reveal delay={100} className="bg-ink text-white rounded-[28px] p-7 flex flex-col shadow-[8px_8px_0_var(--gold)]">
+          <Reveal delay={100} className="bg-ink text-white rounded-2xl p-7 flex flex-col">
             <div className="flex items-center gap-3">
               <p className="font-brand font-extrabold text-3xl">Premium</p>
               <span className="bg-gold text-ink text-xs font-extrabold px-2.5 py-1 rounded-full">Priced for your country</span>
@@ -544,7 +544,7 @@ export default async function Home() {
                 See limits
               </Link>
             </p>
-            <Link href="/pricing" className="btn-press mt-8 self-start inline-flex items-center min-h-12 px-7 rounded-full bg-gold text-ink font-extrabold shadow-[0_5px_0_var(--gold-deep)]">
+            <Link href="/pricing" className="mt-8 self-start inline-flex items-center min-h-12 px-7 rounded-full bg-gold text-ink font-extrabold">
               See price in your currency
             </Link>
           </Reveal>
@@ -579,7 +579,7 @@ export default async function Home() {
 
       {/* CTA band */}
       <section className={`${WRAP} py-16 sm:py-24`}>
-        <div className="relative overflow-hidden bg-brand-blue text-white rounded-[36px] px-6 sm:px-14 py-14 sm:py-20 text-center">
+        <div className="relative overflow-hidden bg-brand-blue text-white rounded-2xl px-6 sm:px-14 py-14 sm:py-20 text-center">
           <span aria-hidden="true" className="absolute -left-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
           <span aria-hidden="true" className="absolute -right-12 -bottom-16 w-56 h-56 rounded-full bg-gold/25" />
           <h2 className="relative font-brand font-extrabold text-[36px] sm:text-[56px] leading-[1.02] tracking-tight">
@@ -587,10 +587,10 @@ export default async function Home() {
           </h2>
           <p className="relative mt-4 text-lg text-white/95">Free to start. No card needed.</p>
           <div className="relative mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/builder/new" className="btn-press inline-flex items-center min-h-12 px-8 rounded-full bg-gold text-ink font-extrabold shadow-[0_5px_0_var(--gold-deep)]">
+            <Link href="/builder/new" className="inline-flex items-center min-h-12 px-8 rounded-full bg-gold text-ink font-extrabold">
               Build my resume
             </Link>
-            <Link href="/templates" className="btn-press inline-flex items-center min-h-12 px-7 rounded-full border-2 border-white text-white font-bold">
+            <Link href="/templates" className="inline-flex items-center min-h-12 px-7 rounded-full border-2 border-white text-white font-bold">
               Browse templates
             </Link>
           </div>

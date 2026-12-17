@@ -219,7 +219,7 @@ export default async function PricingPage() {
           renewing={renewing}
           india={prices.currency === "INR"}
         >
-          <Reveal className="bg-white border-2 border-rule rounded-[32px] p-7 flex flex-col h-full">
+          <Reveal className="bg-white border border-rule rounded-2xl p-7 flex flex-col h-full">
             <h2 className="font-brand font-extrabold text-2xl">Free</h2>
             <p className="mt-1 text-slate">For one strong resume.</p>
             <div className="mt-4 mb-8">
@@ -234,7 +234,7 @@ export default async function PricingPage() {
             </ul>
             <Link
               href="/signup"
-              className="btn-press flex items-center justify-center w-full min-h-12 rounded-full border-2 border-ink font-bold"
+              className="flex items-center justify-center w-full min-h-12 rounded-full border border-ink font-bold"
             >
               Start free
             </Link>
@@ -267,7 +267,7 @@ export default async function PricingPage() {
             <h2 className={H2}>Compare plans</h2>
             <p className="mt-3 text-slate text-lg">Every feature, side by side.</p>
           </Reveal>
-          <Reveal className="bg-white rounded-[28px] border border-rule overflow-hidden">
+          <Reveal className="bg-white rounded-2xl border border-rule overflow-hidden">
             <table className="w-full text-left border-collapse text-[15px]">
               <thead>
                 <tr className="border-b border-rule">
@@ -324,7 +324,7 @@ export default async function PricingPage() {
       </section>
 
       <section className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 lg:px-14 pb-16 sm:pb-24">
-        <div className="relative overflow-hidden bg-brand-blue text-white rounded-[36px] px-6 sm:px-14 py-14 sm:py-20 text-center">
+        <div className="relative overflow-hidden bg-brand-blue text-white rounded-2xl px-6 sm:px-14 py-14 sm:py-20 text-center">
           <span aria-hidden="true" className="absolute -left-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
           <span aria-hidden="true" className="absolute -right-12 -bottom-16 w-56 h-56 rounded-full bg-gold/25" />
           <h2 className="relative font-brand font-extrabold text-[34px] sm:text-[52px] leading-[1.02] tracking-tight">
@@ -332,7 +332,7 @@ export default async function PricingPage() {
           </h2>
           <Link
             href="/signup"
-            className="relative btn-press mt-8 inline-flex items-center min-h-12 px-8 rounded-full bg-gold text-ink font-extrabold shadow-[0_5px_0_var(--gold-deep)]"
+            className="relative mt-8 inline-flex items-center min-h-12 px-8 rounded-full bg-gold text-ink font-extrabold"
           >
             Create your free resume
           </Link>

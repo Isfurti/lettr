@@ -17,7 +17,7 @@ export function UnsubscribeButton({ token }: { token: string }) {
   if (state === "done") return <p className="font-bold">You&apos;re unsubscribed. We won&apos;t email this alert again.</p>;
   return (
     <div>
-      <button type="button" onClick={go} disabled={state === "busy"} className="btn-press rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink shadow-[0_3px_0_var(--gold-deep)] disabled:opacity-60">
+      <button type="button" onClick={go} disabled={state === "busy"} className="rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink disabled:opacity-60">
         {state === "busy" ? "Unsubscribing…" : "Unsubscribe"}
       </button>
       {state === "error" && (

@@ -41,7 +41,7 @@ export default function AboutPage() {
               ["Learn", "39 example resumes for Indian and global roles, from campus placements to senior leaders."],
               ["Grow", "Fair prices for each country, and a free plan that's genuinely useful."],
             ].map(([t, b]) => (
-              <div key={t} className="rounded-[24px] border-2 border-rule p-5">
+              <div key={t} className="rounded-2xl border border-rule p-5">
                 <p className="font-brand font-extrabold text-xl">{t}</p>
                 <p className="text-slate mt-1">{b}</p>
               </div>
@@ -68,7 +68,7 @@ export default function AboutPage() {
       </section>
 
       <section className={`${WRAP} pb-14`}>
-        <div className="max-w-3xl bg-gold-soft rounded-[28px] p-7 sm:p-9">
+        <div className="max-w-3xl bg-gold-soft rounded-2xl p-7 sm:p-9">
           <h2 className="font-brand font-extrabold text-2xl sm:text-3xl tracking-tight">A note from the founder</h2>
           <div className="mt-4 space-y-3 text-lg leading-relaxed">
             <p>

@@ -141,7 +141,7 @@ export default async function DashboardPage({
             ) : (
               <Link
                 href="/pricing"
-                className="btn-press inline-flex items-center min-h-11 px-5 rounded-full bg-gold text-ink font-extrabold"
+                className="inline-flex items-center min-h-11 px-5 rounded-full bg-gold text-ink font-extrabold"
               >
                 Upgrade for more resumes
               </Link>
@@ -170,13 +170,13 @@ export default async function DashboardPage({
               <ImportResumeButton />
               <Link
                 href="/resume-checker?from=linkedin"
-                className="btn-press inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-white border border-ink text-[15px] font-bold"
+                className="inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-white border border-ink text-[15px] font-bold"
               >
                 From LinkedIn
               </Link>
               <Link
                 href="/examples"
-                className="btn-press inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-white border border-ink text-[15px] font-bold"
+                className="inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-white border border-ink text-[15px] font-bold"
               >
                 Start from an example
               </Link>
@@ -205,7 +205,7 @@ export default async function DashboardPage({
                   </p>
                   <Link
                     href={`/builder/${mostRecent.id}?tab=score`}
-                    className="btn-press mt-3 inline-flex items-center whitespace-nowrap min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold"
+                    className="mt-3 inline-flex items-center whitespace-nowrap min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold"
                   >
                     {plan === "pro" ? "Full breakdown" : "Fix next tip"}
                   </Link>
@@ -220,7 +220,7 @@ export default async function DashboardPage({
               </p>
               <Link
                 href={`/builder/${mostRecent.id}?tab=match`}
-                className="btn-press mt-4 self-start inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold"
+                className="mt-4 self-start inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold"
               >
                 Check my ATS score
               </Link>
@@ -244,7 +244,7 @@ export default async function DashboardPage({
               </p>
               <Link
                 href={`/builder/${mostRecent.id}?tab=cover-letter`}
-                className="btn-press mt-4 self-start inline-flex items-center min-h-11 px-5 rounded-full bg-gold text-ink font-extrabold"
+                className="mt-4 self-start inline-flex items-center min-h-11 px-5 rounded-full bg-gold text-ink font-extrabold"
               >
                 Write a cover letter
               </Link>

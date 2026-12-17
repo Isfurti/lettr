@@ -11,14 +11,14 @@ export function HeroCtas() {
       <a
         href="#checker"
         onClick={() => trackLandingCta("hero_check")}
-        className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)]"
+        className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold"
       >
         Check my resume free
       </a>
       <Link
         href="/signup"
         onClick={() => trackLandingCta("hero_build")}
-        className="inline-flex items-center min-h-12 px-5 rounded-full border-2 border-ink font-bold hover:bg-ink hover:text-white transition-colors"
+        className="inline-flex items-center min-h-12 px-5 rounded-full border border-ink font-bold hover:bg-ink hover:text-white transition-colors"
       >
         No file? Build one with AI
       </Link>
@@ -41,7 +41,7 @@ export function NoFileStrip() {
       <Link
         href="/signup"
         onClick={() => trackLandingCta("nofile_build")}
-        className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)]"
+        className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold"
       >
         Sign up free
       </Link>

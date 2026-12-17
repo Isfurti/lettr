@@ -33,7 +33,7 @@ export function GuideShot({ slug }: { slug: string }) {
   const wide = s.w >= 1000;
   return (
     <figure className={`mt-8 ${wide ? "" : "max-w-md"}`}>
-      <Image src={s.src} width={s.w} height={s.h} alt={s.alt} sizes="(min-width: 768px) 672px, 100vw" className="w-full h-auto rounded-2xl border-2 border-rule bg-white" />
+      <Image src={s.src} width={s.w} height={s.h} alt={s.alt} sizes="(min-width: 768px) 672px, 100vw" className="w-full h-auto rounded-2xl border border-rule bg-white" />
       <figcaption className="mt-2 text-sm text-slate">{s.caption}</figcaption>
     </figure>
   );

@@ -97,7 +97,7 @@ export default function ResumeBuilderForFreshersPage() {
               <li key={e.slug}>
                 <Link
                   href={`/examples/${e.slug}`}
-                  className="flex items-center justify-between gap-3 min-h-14 px-5 rounded-2xl bg-white border-2 border-rule hover:border-ink font-bold transition-colors"
+                  className="flex items-center justify-between gap-3 min-h-14 px-5 rounded-2xl bg-white border border-rule hover:border-ink font-bold transition-colors"
                 >
                   {e.title}
                   <span aria-hidden="true" className="text-brand-blue">
@@ -128,7 +128,7 @@ export default function ResumeBuilderForFreshersPage() {
               ))}
             </ul>
           </div>
-          <div className="bg-cream rounded-[24px] border-2 border-rule p-6 sm:p-7">
+          <div className="bg-cream rounded-2xl border border-rule p-6 sm:p-7">
             <p className="text-sm font-extrabold uppercase tracking-wide text-brand-blue">How Lettr helps</p>
             <ul className="mt-4 space-y-3 leading-relaxed">
               <li>

@@ -32,7 +32,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
         <h1 className="font-brand font-extrabold text-[28px] sm:text-[36px] leading-tight tracking-tight">Edit profile</h1>
         {p?.slug && (
-          <Link href={`/p/${p.slug}`} className="inline-flex items-center rounded-full border-2 border-ink px-4 min-h-10 text-sm font-bold">
+          <Link href={`/p/${p.slug}`} className="inline-flex items-center rounded-full border border-ink px-4 min-h-10 text-sm font-bold">
             View profile
           </Link>
         )}

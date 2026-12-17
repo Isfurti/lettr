@@ -51,7 +51,7 @@ export function SuggestedJobs({ initial, hasProfile, suggestedOff = false, onSav
       ) : (
         <ul className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
           {jobs.map((j) => (
-            <li key={j.slug} className="rounded-2xl border-2 border-rule bg-white p-4">
+            <li key={j.slug} className="rounded-2xl border border-rule bg-white p-4">
               <Link href={`/jobs/${j.slug}`} className="font-extrabold leading-tight hover:text-brand-blue break-words">
                 {j.title}
               </Link>
