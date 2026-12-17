@@ -9,11 +9,14 @@ const initials = (n: string) =>
     .map((w) => w[0]!.toUpperCase())
     .join("") || "L";
 
-/** The left card of the member design: who you are and where your job search stands. Initials only, never a photo. */
+/**
+ * The left card of the member design: who you are and where your job search stands. Initials only, never a photo.
+ * The whole card is one link to your profile (the "Profile settings" link stretches over it), so there is a single link, not nested ones.
+ */
 export function OwnCardPanel({ me }: { me: OwnCard }) {
   return (
     <aside
-      className="bg-white border border-rule rounded-2xl overflow-hidden"
+      className="relative bg-white border border-rule rounded-2xl overflow-hidden hover:border-ink focus-within:ring-2 focus-within:ring-gold"
       aria-label="Your job search"
     >
       <div className="h-11 bg-ink" />
@@ -30,7 +33,7 @@ export function OwnCardPanel({ me }: { me: OwnCard }) {
         )}
         <Link
           href="/dashboard/profile"
-          className="mt-3 inline-block text-xs font-bold underline"
+          className="mt-3 inline-block text-xs font-bold underline outline-none after:absolute after:inset-0 after:content-['']"
         >
           Profile settings
         </Link>

@@ -45,7 +45,7 @@ function Group<T extends string>({ legend, options, value, onChange }: { legend:
 }
 
 /** Three quick questions, then two suggested templates. Links jump to the card in the grid below. */
-export function TemplatePicker({ names, free }: { names: Record<string, string>; free: Record<string, boolean> }) {
+export function TemplatePicker({ names, free, onPick }: { names: Record<string, string>; free: Record<string, boolean>; /** Called when "See it" is clicked, so the gallery can clear filters that hide the card. The link still works without it. */ onPick?: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const [stage, setStage] = useState<Stage | null>(null);
   const [field, setField] = useState<Field | null>(null);
@@ -53,22 +53,22 @@ export function TemplatePicker({ names, free }: { names: Record<string, string>;
   const picks = stage && field && priority ? pickTemplates(stage, field, priority) : null;
 
   return (
-    <div className="mb-10">
+    <div>
       <button
         type="button"
         aria-expanded={open}
         aria-controls="template-picker"
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center justify-center min-h-12 px-6 rounded-full bg-white text-ink font-bold border border-ink"
+        className="w-full inline-flex items-center justify-center min-h-11 px-4 rounded-full bg-white text-ink text-sm font-bold border border-ink"
       >
         {open ? "Hide the picker" : "Help me pick a template"}
       </button>
       {open && (
-        <div id="template-picker" className="mt-5 bg-white border border-rule rounded-2xl p-5 sm:p-7 flex flex-col gap-6 max-w-3xl">
+        <div id="template-picker" className="mt-3 bg-cream border border-rule rounded-2xl p-3 flex flex-col gap-5">
           <Group legend="Where are you in your career?" options={STAGES} value={stage} onChange={setStage} />
           <Group legend="What field?" options={FIELDS} value={field} onChange={setField} />
           <Group legend="What matters most?" options={PRIORITIES} value={priority} onChange={setPriority} />
-          <div aria-live="polite" className={picks ? "grid sm:grid-cols-2 gap-4" : ""}>
+          <div aria-live="polite" className={picks ? "grid gap-3" : ""}>
             {picks ? (
               picks.map((p) => (
                 <div key={p.id} className="bg-sand rounded-2xl p-4 min-w-0">
@@ -77,8 +77,11 @@ export function TemplatePicker({ names, free }: { names: Record<string, string>;
                     <span className={`text-xs font-extrabold align-middle px-2 py-0.5 rounded-full ${free[p.id] ? "bg-gold text-ink" : "bg-ink text-gold"}`}>{free[p.id] ? "Free" : "Premium"}</span>
                   </p>
                   <p className="mt-1 text-slate leading-relaxed">{p.reason}</p>
-                  <a href={`#tpl-${p.id}`} className="mt-3 inline-flex items-center min-h-11 font-bold text-brand-blue hover:underline">
-                    See it below
+                  <a
+                    href={`#tpl-${p.id}`}
+                    onClick={onPick ? (e) => { e.preventDefault(); onPick(p.id); } : undefined}
+                    className="mt-3 inline-flex items-center min-h-11 font-bold text-brand-blue hover:underline">
+                    See it
                   </a>
                 </div>
               ))
