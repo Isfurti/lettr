@@ -10,9 +10,10 @@ const btn =
 
 /**
  * One job as the Search page shows it: the same row as the Home feed (title, "Company · place · mode · salary", hours ago
- * and where it came from, "N of 5 skills", Apply or View, Tailor my resume) without Save and Hide for members (a visitor gets the two icons, which open the sign-in prompt). It is a server component, so the whole list is real links for search engines.
+ * and where it came from, "N of 5 skills", Apply or View, Tailor my resume). Members get no Save and Hide here; a visitor gets
+ * the two icons, which open the sign-in prompt. It is a server component, so the whole list is real links for search engines.
  */
-export function JobRow({ job: j }: { job: FeedJob }) {
+export function JobRow({ job: j, signedIn }: { job: FeedJob; signedIn: boolean }) {
   return (
     <li className="flex gap-3 py-3.5 border-t border-[#f0ebdd] first:border-t-0">
       <LetterTile name={j.companyName} />
@@ -51,11 +52,12 @@ export function JobRow({ job: j }: { job: FeedJob }) {
             slug={j.slug}
             title={j.title}
             company={j.companyName}
+            serverSignedIn={signedIn}
           />
           <Link href={`/jobs/${j.slug}/tailor`} className={`${btn} border-ink`}>
             Tailor my resume
           </Link>
-          <VisitorRowIcons slug={j.slug} title={j.title} company={j.companyName} />
+          <VisitorRowIcons slug={j.slug} title={j.title} company={j.companyName} serverSignedIn={signedIn} />
         </div>
       </div>
     </li>

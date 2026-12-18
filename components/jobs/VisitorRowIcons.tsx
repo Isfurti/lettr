@@ -11,28 +11,35 @@ const icon =
 
 /**
  * Save and Hide on a job row for someone who is not signed in. Each opens the sign-in prompt; nothing is saved or hidden until
- * they sign in and confirm on the job. Draws nothing for a member (their rows have their own buttons) and while the page is still
- * working out who is looking.
+ * they sign in and confirm on the job. Draws nothing for a member (their rows have their own buttons).
  */
 export function VisitorRowIcons({
   slug,
   title,
   company,
+  serverSignedIn,
 }: {
   slug: string;
   title: string;
   company: string;
+  /** What the search page already knows from the session. */
+  serverSignedIn: boolean;
 }) {
   const { status } = useSession();
   const [open, setOpen] = useState<PromptAction | null>(null);
-  if (status !== "unauthenticated") return null;
+  const [opener, setOpener] = useState<HTMLElement | null>(null);
+  // The server already knows who is looking (the search page reads the session), so the icons are in the first paint and the row does not jump.
+  if (serverSignedIn || status === "authenticated") return null;
   return (
     <>
       <button
         type="button"
         aria-label={`Save ${title}`}
         title="Save"
-        onClick={() => setOpen("save")}
+        onClick={(e) => {
+          setOpener(e.currentTarget);
+          setOpen("save");
+        }}
         className={icon}
       >
         <Bookmark className="w-4 h-4" aria-hidden="true" />
@@ -41,13 +48,17 @@ export function VisitorRowIcons({
         type="button"
         aria-label={`Hide ${title}`}
         title="Hide"
-        onClick={() => setOpen("hide")}
+        onClick={(e) => {
+          setOpener(e.currentTarget);
+          setOpen("hide");
+        }}
         className={icon}
       >
         <EyeOff className="w-4 h-4" aria-hidden="true" />
       </button>
       {open && (
         <SignInPrompt
+          returnTo={opener}
           action={open}
           slug={slug}
           title={title}

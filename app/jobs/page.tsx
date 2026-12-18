@@ -126,7 +126,7 @@ export default async function JobsPage({ searchParams }: { searchParams: SP }) {
               ) : (
                 <ul className="mt-2">
                   {list.map((j) => (
-                    <JobRow key={j.slug} job={j} />
+                    <JobRow key={j.slug} job={j} signedIn={Boolean(userId)} />
                   ))}
                 </ul>
               )}

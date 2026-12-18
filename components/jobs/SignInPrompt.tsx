@@ -19,12 +19,15 @@ export function SignInPrompt({
   slug,
   title,
   company,
+  returnTo,
   onClose,
 }: {
   action: PromptAction;
   slug: string;
   title: string;
   company: string;
+  /** The button that opened the prompt; the keyboard goes back to it on close (a mouse click does not focus buttons in Safari). */
+  returnTo?: HTMLElement | null;
   onClose: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -33,7 +36,9 @@ export function SignInPrompt({
   const q = cont ? `?continue=${encodeURIComponent(cont)}` : "";
 
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
+    const opener = returnTo ?? (document.activeElement as HTMLElement | null);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden"; // the page behind does not scroll while the prompt is open
     const focusable = () =>
       Array.from(
         box.current?.querySelectorAll<HTMLElement>("a[href], button") ?? [],
@@ -48,7 +53,11 @@ export function SignInPrompt({
         if (items.length === 0) return;
         const first = items[0];
         const last = items[items.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
+        if (!box.current?.contains(document.activeElement)) {
+          // Focus got out (a tap on the text, say): bring it back in.
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        } else if (e.shiftKey && document.activeElement === first) {
           e.preventDefault();
           last.focus();
         } else if (!e.shiftKey && document.activeElement === last) {
@@ -60,6 +69,7 @@ export function SignInPrompt({
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
       opener?.focus?.();
     };
     // Opens once per mount: the parent mounts it when the visitor taps, and unmounts it on close.
@@ -69,7 +79,7 @@ export function SignInPrompt({
   if (!cont) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/50 p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/50 sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -78,7 +88,7 @@ export function SignInPrompt({
         aria-modal="true"
         aria-labelledby="signin-prompt-h"
         aria-describedby="signin-prompt-text"
-        className="w-full max-w-[440px] rounded-2xl bg-white p-6 shadow-xl"
+        className="w-full sm:max-w-[440px] rounded-t-2xl sm:rounded-2xl bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl"
       >
         <h2 id="signin-prompt-h" className="font-brand text-xl font-extrabold">
           {copy.heading}
@@ -87,23 +97,23 @@ export function SignInPrompt({
           {copy.body}
         </p>
         <p className="mt-2 text-sm text-slate">{PROMPT_RETURN_NOTE}</p>
-        <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+        <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-11 px-3 font-bold text-slate hover:text-ink"
+            className="min-h-11 px-3 font-bold text-slate hover:text-ink sm:order-none"
           >
             Not now
           </button>
           <Link
             href={`/signup${q}`}
-            className="inline-flex min-h-11 items-center rounded-full border border-ink px-5 font-bold"
+            className="inline-flex min-h-11 items-center justify-center rounded-full border border-ink px-5 font-bold"
           >
             Join free
           </Link>
           <Link
             href={`/login${q}`}
-            className="inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-bold text-cream"
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-5 font-bold text-cream"
           >
             Sign in
           </Link>

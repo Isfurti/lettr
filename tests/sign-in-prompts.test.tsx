@@ -114,17 +114,23 @@ describe("Apply and the row icons", () => {
   });
 
   it("a visitor row gets Save and Hide icons; a member or an unknown session gets none", () => {
-    const draw = (s: typeof status) => {
+    const draw = (s: typeof status, signedIn = false) => {
       status = s;
       return renderToStaticMarkup(
-        <VisitorRowIcons slug={SLUG} title="Data Analyst" company="Acme" />,
+        <VisitorRowIcons
+          slug={SLUG}
+          title="Data Analyst"
+          company="Acme"
+          serverSignedIn={signedIn}
+        />,
       );
     };
     const visitor = draw("unauthenticated");
     expect(visitor).toContain('aria-label="Save Data Analyst"');
     expect(visitor).toContain('aria-label="Hide Data Analyst"');
     expect(draw("authenticated")).toBe("");
-    expect(draw("loading")).toBe("");
+    expect(draw("loading")).toContain("Save Data Analyst"); // the server already said nobody is signed in: icons in the first paint
+    expect(draw("unauthenticated", true)).toBe(""); // the server said a member is looking
   });
 
   it("the search row keeps its link to the job and to the employer", () => {
@@ -144,7 +150,10 @@ describe("Apply and the row icons", () => {
       applyLabel: "Apply",
       skillMatch: null,
     } as unknown as FeedJob;
-    const h = renderToStaticMarkup(<JobRow job={j} />);
+    const h = renderToStaticMarkup(<JobRow job={j} signedIn={false} />);
+    expect(renderToStaticMarkup(<JobRow job={j} signedIn />)).not.toContain(
+      "Save Data Analyst",
+    );
     expect(h).toContain(`href="/jobs/${SLUG}"`);
     expect(h).toContain('href="https://acme.example/jobs/1"');
     expect(h).toContain('aria-label="Save Data Analyst"');

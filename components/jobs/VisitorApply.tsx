@@ -17,6 +17,7 @@ export function VisitorApply({
   slug,
   title,
   company,
+  serverSignedIn,
 }: {
   href: string;
   label: string;
@@ -25,9 +26,17 @@ export function VisitorApply({
   slug: string;
   title: string;
   company: string;
+  /** What the server already knows (the search page reads the session). Left out on the cached job page, which cannot know. */
+  serverSignedIn?: boolean;
 }) {
   const { status } = useSession();
   const [open, setOpen] = useState(false);
+  const [opener, setOpener] = useState<HTMLElement | null>(null);
+  // Only "Apply" asks for an account. "View" goes to a listing page, not to an application.
+  const asks =
+    label !== "View" &&
+    (status === "unauthenticated" ||
+      (serverSignedIn === false && status !== "authenticated"));
   return (
     <>
       <a
@@ -37,8 +46,9 @@ export function VisitorApply({
         aria-label={ariaLabel}
         className={className}
         onClick={(e) => {
-          if (status === "unauthenticated") {
+          if (asks) {
             e.preventDefault();
+            setOpener(e.currentTarget);
             setOpen(true);
           }
         }}
@@ -47,6 +57,7 @@ export function VisitorApply({
       </a>
       {open && (
         <SignInPrompt
+          returnTo={opener}
           action="apply"
           slug={slug}
           title={title}

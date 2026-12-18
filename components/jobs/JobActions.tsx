@@ -85,7 +85,12 @@ function MemberActions({ slug, title, country, company, applyUrl, applyLabel }: 
         else if (action === "save" && !b.saved) setConfirming("save");
         else if (action === "match") clearAction(); // only brings the member back here: the match card shows on its own
         else if (action === "apply") setConfirming("apply");
-        else if (action === "hide") setConfirming("hide");
+        else if (action === "hide") {
+          if (b.saved) {
+            setMessage({ text: "You saved this job, so it stays. Remove it from your tracker first.", upgrade: false });
+            clearAction();
+          } else setConfirming("hide");
+        }
       })
       .catch(() => {});
     return () => {
@@ -156,6 +161,7 @@ function MemberActions({ slug, title, country, company, applyUrl, applyLabel }: 
               target="_blank"
               rel="nofollow noopener noreferrer"
               onClick={dismissConfirm}
+              autoFocus
               className="rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink"
             >
               {applyLabel}
@@ -170,7 +176,7 @@ function MemberActions({ slug, title, country, company, applyUrl, applyLabel }: 
         <div role="dialog" aria-label="Hide this job" className="mb-3 rounded-xl border border-rule bg-white p-4">
           <p className="font-bold">Hide this job? It never comes back in your feeds.</p>
           <div className="mt-3 flex gap-3">
-            <button type="button" onClick={hide} disabled={busy} className="rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink disabled:opacity-60">
+            <button type="button" onClick={hide} disabled={busy} autoFocus className="rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink disabled:opacity-60">
               Hide job
             </button>
             <button type="button" onClick={dismissConfirm} className="font-bold text-brand-blue underline">
@@ -271,6 +277,7 @@ export function JobActions(props: JobFacts) {
   const { slug, title, company } = props;
   const { status } = useSession();
   const [asked, setAsked] = useState<JobAction | null>(null);
+  const [opener, setOpener] = useState<HTMLElement | null>(null);
   if (status === "authenticated") return <MemberActions {...props} />;
   if (status !== "unauthenticated") return null;
   return (
@@ -280,14 +287,17 @@ export function JobActions(props: JobFacts) {
           <button
             key={b.action}
             type="button"
-            onClick={() => setAsked(b.action)}
+            onClick={(e) => {
+              setOpener(e.currentTarget);
+              setAsked(b.action);
+            }}
             className="rounded-lg border border-rule bg-white px-5 py-3 font-extrabold hover:border-ink"
           >
             {b.label}
           </button>
         ))}
       </div>
-      {asked === "save" && <SignInPrompt action="save" slug={slug} title={title} company={company} onClose={() => setAsked(null)} />}
+      {asked === "save" && <SignInPrompt action="save" slug={slug} title={title} company={company} returnTo={opener} onClose={() => setAsked(null)} />}
       {asked && asked !== "save" && <GatePrompt slug={slug} action={asked} />}
     </div>
   );
