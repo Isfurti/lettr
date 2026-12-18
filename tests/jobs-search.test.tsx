@@ -11,6 +11,8 @@ vi.mock("@/lib/auth", () => ({ auth: async () => (signedInAs ? { user: signedInA
 vi.mock("@/components/SiteHeader", () => ({ SiteHeader: ({ signedIn }: { signedIn: boolean }) => (signedIn ? "MEMBER-HEADER" : "PUBLIC-HEADER") }));
 vi.mock("@/components/PublicNav", () => ({ PublicNav: () => null }));
 vi.mock("@/components/Footer", () => ({ Footer: () => null }));
+// The row buttons ask the browser session who is looking; in static markup nobody is signed in.
+vi.mock("next-auth/react", () => ({ useSession: () => ({ status: "unauthenticated" }), signIn: vi.fn(), signOut: vi.fn() }));
 
 const sources: string[] = [];
 function newSource(provider = "greenhouse"): string {
