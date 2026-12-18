@@ -1,5 +1,6 @@
 import pool, { ensureSchema } from "./db";
 import { getSearchProfile } from "./search-profile";
+import { MAX_SKILLS_COMPARED, MIN_SKILLS_TO_COMPARE } from "./job-match-rules";
 
 export type SkillTick = { name: string; have: boolean };
 export type YourMatch = { have: number; of: number; skills: SkillTick[] };
@@ -17,8 +18,8 @@ export function prettySkill(s: string): string {
  * the resume lists it; nothing is guessed.
  */
 export function matchSkills(jobSkills: string[], mySkills: string[]): YourMatch | null {
-  const top = jobSkills.slice(0, 5);
-  if (top.length < 3 || mySkills.length === 0) return null;
+  const top = jobSkills.slice(0, MAX_SKILLS_COMPARED);
+  if (top.length < MIN_SKILLS_TO_COMPARE || mySkills.length === 0) return null;
   const mine = new Map(mySkills.map((s) => [s.toLowerCase(), s]));
   const skills = top.map((t) => {
     const own = mine.get(t.toLowerCase());

@@ -10,6 +10,7 @@ const PROMPT: Record<JobAction, string> = {
   save: "Sign up to save this job",
   tailor: "Sign up to tailor your resume to this job",
   alert: "Sign up to create a job alert",
+  match: "Sign up to see how well you match this job",
 };
 
 /**
@@ -74,6 +75,7 @@ function MemberActions({ slug, title, country }: { slug: string; title: string; 
         if (action === "tailor") setConfirming("tailor");
         else if (action === "alert") setConfirming("alert");
         else if (action === "save" && !b.saved) setConfirming("save");
+        else if (action === "match") clearAction(); // only brings the member back here: the match card shows on its own
       })
       .catch(() => {});
     return () => {

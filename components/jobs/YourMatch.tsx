@@ -1,17 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
 import type { YourMatch as Match } from "@/lib/job-match";
+import { jobContinue } from "@/lib/after-sign-in";
+import { MIN_SKILLS_TO_COMPARE } from "@/lib/job-match-rules";
 
 /**
  * The "Your match" card on a job page. The page itself is built once and kept for an hour, so it cannot know who is
- * looking: the card asks for the signed-in member's match after the page loads, and stays out of sight for a visitor,
- * for a member with no skills on their profile, and for a job that names too few skills to compare.
+ * looking: the card asks for the signed-in member's match after the page loads. A visitor gets an invitation to sign in
+ * (only when the job names enough skills for there to be a match to show); a member with no skills on their profile
+ * and a job that names too few skills see nothing.
  */
-export function YourMatch({ slug }: { slug: string }) {
+export function YourMatch({ slug, skillCount }: { slug: string; skillCount: number }) {
+  const { status } = useSession();
   const [match, setMatch] = useState<Match | null>(null);
 
   useEffect(() => {
+    if (status !== "authenticated") return;
     let cancelled = false;
     fetch(`/api/jobs/${encodeURIComponent(slug)}/match`)
       .then((r) => (r.ok ? r.json() : null))
@@ -22,8 +29,21 @@ export function YourMatch({ slug }: { slug: string }) {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, status]);
 
+  if (status === "unauthenticated" && skillCount >= MIN_SKILLS_TO_COMPARE) {
+    const cont = jobContinue(slug, "match");
+    const q = cont ? `?continue=${encodeURIComponent(cont)}` : "";
+    return (
+      <section aria-label="Your match" className="rounded-xl border border-rule bg-white p-4">
+        <h2 className="font-brand text-lg font-extrabold">Your match</h2>
+        <p className="mt-1 text-sm text-slate">Sign in to see how many of this job&apos;s skills you have.</p>
+        <Link href={`/login${q}`} className="mt-3 inline-flex min-h-11 items-center rounded-full border border-ink px-5 text-sm font-bold">
+          Sign in
+        </Link>
+      </section>
+    );
+  }
   if (!match) return null;
   return (
     <section aria-label="Your match" className="rounded-xl border border-rule bg-white p-4">

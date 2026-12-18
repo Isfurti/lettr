@@ -10,6 +10,7 @@ import { sourceCredit } from "@/lib/jobs/sources";
 import { clip } from "@/lib/jobs/normalize";
 import { JobActions } from "@/components/jobs/JobActions";
 import { YourMatch } from "@/components/jobs/YourMatch";
+import { MAX_SKILLS_COMPARED } from "@/lib/job-match-rules";
 import { factsLine } from "@/lib/job-row";
 import { formatSalary, postedShort } from "@/lib/job-feed";
 import { WORK_MODE_LABEL } from "@/lib/jobs/classify";
@@ -188,7 +189,7 @@ export default async function JobPage({ params }: { params: Params }) {
           </div>
 
           <aside className="space-y-4" aria-label="About this job">
-            <YourMatch slug={job.slug} />
+            <YourMatch slug={job.slug} skillCount={Math.min(job.skillTokens.length, MAX_SKILLS_COMPARED)} />
             {similar.length > 0 && (
               <section aria-label="Similar jobs" className="rounded-xl border border-rule bg-white p-4">
                 <h2 className="font-brand text-lg font-extrabold">Similar jobs</h2>
