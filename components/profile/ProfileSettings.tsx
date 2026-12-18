@@ -16,10 +16,9 @@ type Settings = {
   takenDown: boolean;
   hiddenReason: string | null;
   under18: boolean;
-  /** Whether the account has a phone number (Settings → Account) and the sign-in email the email switch would show. */
+  /** Whether the account has a phone number (Settings → Account), and the contact email the email switch would show ("" when none). */
   hasPhone: boolean;
-  email: string;
-  emailVerified: boolean;
+  contactEmail: string;
   /** Whether the page already shows the member's own content (saved or imported) and not the resume. */
   hasContent: boolean;
   resumes: { id: string; title: string }[];
@@ -37,6 +36,7 @@ const WHY: Record<string, string> = {
 export function ProfileSettings({ initial, origin }: { initial: Settings; origin: string }) {
   const [s, setS] = useState(initial);
   const [headline, setHeadline] = useState(initial.headline);
+  const [contactEmail, setContactEmail] = useState(initial.contactEmail);
   const [resumeId, setResumeId] = useState(initial.resumeId ?? initial.resumes[0]?.id ?? "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -62,6 +62,8 @@ export function ProfileSettings({ initial, origin }: { initial: Settings; origin
     }
     setS(body);
     setHeadline(body.headline);
+    // A typed but unsaved address stays in the box when only a switch was changed.
+    if ("contactEmail" in patch) setContactEmail(body.contactEmail ?? "");
     setMsg("Saved.");
     // Before the member's first text save the page and the editor start from the chosen resume, so a different resume needs a fresh start.
     if (patch.resumeId && patch.resumeId !== s.resumeId && !s.hasContent) window.location.reload();
@@ -146,13 +148,19 @@ export function ProfileSettings({ initial, origin }: { initial: Settings; origin
                 )}
               </span>
             </label>
-            <label className="mt-2 flex items-start gap-2 text-sm">
-              <input id="show-email" type="checkbox" aria-describedby={s.under18 ? "contact-under18" : !s.emailVerified ? "email-help" : undefined} checked={s.showEmail} disabled={busy || s.takenDown || (s.under18 && !s.showEmail) || (!s.emailVerified && !s.showEmail)} onChange={(e) => save({ showEmail: e.target.checked })} className="mt-1" />
+            <label className="mt-4 block text-sm font-bold" htmlFor="contact-email">Contact email</label>
+            <p id="contact-email-help" className="text-sm text-ink-soft">The address you want people to write to. It is not the email you sign in with, and that one is never shown.</p>
+            <div className="mt-1 flex flex-wrap gap-2">
+              <input id="contact-email" type="email" inputMode="email" autoComplete="off" maxLength={254} value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} aria-describedby="contact-email-help" disabled={busy || s.takenDown} className="min-w-0 flex-1 rounded-xl border border-rule p-3" />
+              <button type="button" disabled={busy || s.takenDown || contactEmail.trim().toLowerCase() === s.contactEmail} onClick={() => save({ contactEmail: contactEmail.trim() || null })} className="min-h-11 rounded-xl border border-rule px-4 text-sm font-bold">Save email</button>
+            </div>
+            <label className="mt-3 flex items-start gap-2 text-sm">
+              <input id="show-email" type="checkbox" aria-describedby={s.under18 ? "contact-under18" : !s.contactEmail ? "email-help" : undefined} checked={s.showEmail} disabled={busy || s.takenDown || (s.under18 && !s.showEmail) || (!s.contactEmail && !s.showEmail)} onChange={(e) => save({ showEmail: e.target.checked })} className="mt-1" />
               <span>
                 Show my email
                 <span id="email-help" className="block text-ink-soft">
-                  Your sign-in email ({s.email}). Anyone who can open your profile can copy it.
-                  {!s.emailVerified && " Confirm your email address first."}
+                  Anyone who can open your profile can copy it.
+                  {!s.contactEmail && " Save a contact email first."}
                 </span>
               </span>
             </label>

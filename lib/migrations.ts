@@ -562,6 +562,17 @@ ALTER TABLE member_profiles ADD COLUMN IF NOT EXISTS show_email BOOLEAN NOT NULL
 ALTER TABLE member_profiles DROP CONSTRAINT IF EXISTS member_profiles_content_size;
 ALTER TABLE member_profiles ADD CONSTRAINT member_profiles_content_size CHECK (content IS NULL OR pg_column_size(content) <= 98304);`,
   },
+  {
+    // A contact email of its own for the profile, so the email switch never has to show the address the member signs in with.
+    // Optional; the switch shows this address and nothing else. Not confirmed by email: it is the member's own choice of what to publish.
+    id: "0015_member_profile_contact_email",
+    sql: `ALTER TABLE member_profiles ADD COLUMN IF NOT EXISTS contact_email TEXT;
+ALTER TABLE member_profiles DROP CONSTRAINT IF EXISTS member_profiles_contact_email_len;
+ALTER TABLE member_profiles ADD CONSTRAINT member_profiles_contact_email_len CHECK (contact_email IS NULL OR char_length(contact_email) <= 254);
+-- A switch that was on before this column existed was agreed for the sign-in email, which is no longer ever shown. Turn those off, so the
+-- first contact email a member adds is never published on the strength of that old yes. Runs once, when the column is first added.
+UPDATE member_profiles SET show_email = FALSE WHERE show_email AND contact_email IS NULL;`,
+  },
 ];
 
 export function checksum(sql: string): string {

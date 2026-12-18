@@ -83,16 +83,21 @@ describe("the visitor page", () => {
 
     await saveProfile(
       s.owner,
-      { showPhone: true, showEmail: true, showLinks: true },
+      { showPhone: true, showEmail: true, contactEmail: "po-work@example.com", showLinks: true },
       new Date("2026-12-15T06:30:00Z"),
     );
     const on = await render(s.viewer, `vv-${s.tag}@example.com`, s.slug);
     expect(on).toContain(PHONE);
-    expect(on).toContain(`mailto:po-${s.tag}@example.com`);
+    expect(on).toContain("mailto:po-work@example.com");
     expect(on).toContain("My blog");
     expect(on).toContain("(blog.example.com)"); // the real host is shown next to the name
     expect(on).toContain("Phone and email shared by Pia");
     expect(on).not.toContain("hidden by Pia");
+
+    // Only one of them showing: one plain line, whatever the reason the other is missing.
+    await saveProfile(s.owner, { showPhone: false }, new Date("2026-12-15T06:30:00Z"));
+    const one = await render(s.viewer, `vv-${s.tag}@example.com`, s.slug);
+    expect(one).toContain("Some contact details hidden by Pia");
   });
 });
 
@@ -213,8 +218,8 @@ describe("the editor", () => {
   });
 });
 
-describe("the settings card (email not confirmed)", () => {
-  it("cannot switch the email on until it is confirmed, and says why", () => {
+describe("the settings card (no contact email yet)", () => {
+  it("cannot switch the email on until a contact email is saved, and says why", () => {
     const html = renderToStaticMarkup(
       <ProfileSettings
         initial={{
@@ -231,8 +236,7 @@ describe("the settings card (email not confirmed)", () => {
           hiddenReason: null,
           under18: false,
           hasPhone: true,
-          email: "me@example.com",
-          emailVerified: false,
+          contactEmail: "",
           hasContent: false,
           resumes: [{ id: "r1", title: "Main" }],
         }}
@@ -240,7 +244,7 @@ describe("the settings card (email not confirmed)", () => {
       />,
     );
     expect(html).toMatch(/<input id="show-email"[^>]*disabled/);
-    expect(html).toContain("Confirm your email address first");
+    expect(html).toContain("Save a contact email first");
   });
 });
 
@@ -259,19 +263,20 @@ describe("the settings card", () => {
     hiddenReason: null,
     under18: false,
     hasPhone: true,
-    email: "me@example.com",
-    emailVerified: true,
+    contactEmail: "me.work@example.com",
     hasContent: false,
     resumes: [{ id: "r1", title: "Main" }],
   };
-  it("shows the two contact switches off, with the sign-in email named", () => {
+  it("shows the two contact switches off, with a field for a separate contact email", () => {
     const html = renderToStaticMarkup(
       <ProfileSettings initial={base} origin="https://x.test" />,
     );
     expect(html).toContain("Contact details");
     expect(html).toContain("Show my phone");
     expect(html).toContain("Show my email");
-    expect(html).toContain("me@example.com");
+    expect(html).toContain('id="contact-email"');
+    expect(html).toContain("me.work@example.com");
+    expect(html).toContain("never shown");
     expect(html).not.toMatch(/Phone, email and address are never shown/);
   });
   it("asks for a phone number in Settings first, and blocks both switches for under-18s", () => {

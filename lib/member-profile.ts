@@ -32,6 +32,8 @@ export type ProfileRow = {
   content_version: number;
   show_phone: boolean;
   show_email: boolean;
+  /** The address the email switch shows. NULL until the member adds one; never the sign-in email. */
+  contact_email: string | null;
   hidden_at: Date | null;
   visible_from: Date | null;
   notice_sent_at: Date | null;
@@ -156,15 +158,15 @@ export type LoadedProfile =
   | { status: "not_found" }
   | { status: "ok"; profile: PublicProfile; isOwner: boolean; visibility: Visibility };
 
-export type ProfileUser = { name: string | null; email: string; emailVerified: boolean; phone: string | null };
+export type ProfileUser = { name: string | null; phone: string | null };
 
 /**
  * The one place that decides what a profile shows, for the page AND the visitor's PDF, so they can never disagree. While `content` is
- * NULL it is the chosen resume through the allow-list (as before); otherwise it is the member's own content. Phone and email come from
- * the account, only when switched on. Links are never in the PDF. `forDownload` is the only difference between the two.
+ * NULL it is the chosen resume through the allow-list (as before); otherwise it is the member's own content. Phone comes from the account and email from the
+ * member's contact address, each only when switched on. Links are never in the PDF. `forDownload` is the only difference between the two.
  */
 export function profileView(
-  row: Pick<ProfileRow, "content" | "show_city" | "show_links" | "show_phone" | "show_email">,
+  row: Pick<ProfileRow, "content" | "show_city" | "show_links" | "show_phone" | "show_email" | "contact_email">,
   resumeData: ResumeData | null,
   user: ProfileUser,
   forDownload: boolean
@@ -180,8 +182,8 @@ export function profileView(
     resume = sharedResume(resumeData, { showCity: row.show_city, showLinks: row.show_links, forDownload });
   }
   if (row.show_phone && user.phone?.trim()) resume.contact.phone = user.phone.trim();
-  // An address the member never confirmed is not shown as theirs.
-  if (row.show_email && user.email && user.emailVerified) resume.contact.email = user.email;
+  // Only the contact address the member added for this purpose; the address they sign in with is never shown.
+  if (row.show_email && row.contact_email?.trim()) resume.contact.email = row.contact_email.trim();
   return { resume, links };
 }
 
@@ -195,14 +197,14 @@ async function loadFor(slug: string, viewerId: string, now: Date): Promise<Loade
   if (!SLUG_PATTERN.test(slug)) return null;
   await ensureSchema();
   const r = await pool.query(
-    `SELECT p.*, r.data::text AS resume_data, r.template AS resume_template, u.name AS user_name, u.email AS user_email, u.email_verified AS user_email_verified, u.phone AS user_phone
+    `SELECT p.*, r.data::text AS resume_data, r.template AS resume_template, u.name AS user_name, u.phone AS user_phone
        FROM member_profiles p
        JOIN users u ON u.id = p.user_id
        LEFT JOIN resumes r ON r.id = p.resume_id AND r.user_id = p.user_id
       WHERE p.slug = $1`,
     [slug]
   );
-  const row = r.rows[0] as (ProfileRow & { resume_data: string | null; resume_template: string | null; user_name: string | null; user_email: string; user_email_verified: boolean; user_phone: string | null }) | undefined;
+  const row = r.rows[0] as (ProfileRow & { resume_data: string | null; resume_template: string | null; user_name: string | null; user_phone: string | null }) | undefined;
   if (!row) return null;
   const isOwner = row.user_id === viewerId;
   const visibility = profileVisibility(row, await birthDateOf(row.user_id), now);
@@ -211,11 +213,11 @@ async function loadFor(slug: string, viewerId: string, now: Date): Promise<Loade
   if (!row.resume_data && row.content == null) return null;
   try {
     const data = row.resume_data ? parseStoredResume(row.resume_data) : null;
-    return { row, user: { name: row.user_name, email: row.user_email, emailVerified: row.user_email_verified, phone: row.user_phone }, data, isOwner, visibility };
+    return { row, user: { name: row.user_name, phone: row.user_phone }, data, isOwner, visibility };
   } catch {
     // A resume that cannot be read still leaves the member's own content showable.
     if (row.content == null) return null;
-    return { row, user: { name: row.user_name, email: row.user_email, emailVerified: row.user_email_verified, phone: row.user_phone }, data: null, isOwner, visibility };
+    return { row, user: { name: row.user_name, phone: row.user_phone }, data: null, isOwner, visibility };
   }
 }
 
@@ -251,11 +253,11 @@ export async function loadProfileForDownload(slug: string, viewerId: string, now
   return { resume: view.resume, template: l.row.resume_template ?? "classic" };
 }
 
-/** The sign-in email (and whether it is confirmed) and phone (Settings → Account) that the two contact switches would show. */
-export async function getContactSources(userId: string): Promise<{ email: string; emailVerified: boolean; hasPhone: boolean }> {
+/** Whether the account has a phone number (Settings → Account), which is what the phone switch would show. */
+export async function getContactSources(userId: string): Promise<{ hasPhone: boolean }> {
   await ensureSchema();
-  const r = await pool.query("SELECT email, email_verified, phone FROM users WHERE id = $1", [userId]);
-  return { email: (r.rows[0]?.email as string | undefined) ?? "", emailVerified: Boolean(r.rows[0]?.email_verified), hasPhone: Boolean((r.rows[0]?.phone as string | null | undefined)?.trim()) };
+  const r = await pool.query("SELECT phone FROM users WHERE id = $1", [userId]);
+  return { hasPhone: Boolean((r.rows[0]?.phone as string | null | undefined)?.trim()) };
 }
 
 /** One of the member's own resumes (never a tailored copy) as data, or null. The ownership check lives here, for the editor and the import. */
@@ -285,8 +287,23 @@ export async function getEditorContent(userId: string, profile: ProfileRow | nul
 
 /* ---------- Writing ---------- */
 
-export type ProfilePatch = { resumeId?: string; headline?: string; showCity?: boolean; showLinks?: boolean; showPhone?: boolean; showEmail?: boolean; hidden?: boolean };
-export type SaveResult = { ok: true; profile: ProfileRow; created: boolean } | { ok: false; error: "no_resume" | "bad_resume" | "birth_date_needed" | "under_18" | "email_unverified" };
+export type ProfilePatch = { resumeId?: string; headline?: string; showCity?: boolean; showLinks?: boolean; showPhone?: boolean; showEmail?: boolean; contactEmail?: string | null; hidden?: boolean };
+export type SaveResult = { ok: true; profile: ProfileRow; created: boolean } | { ok: false; error: "no_resume" | "bad_resume" | "birth_date_needed" | "under_18" | "contact_email_needed" | "bad_contact_email" };
+
+/**
+ * A contact address as stored: trimmed, lower case, one plain address of letters, digits and the usual symbols (no spaces, control or
+ * invisible characters, no brackets or quotes). Null for blank; undefined when it is not an address.
+ */
+const EMAIL_LOCAL = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/;
+const EMAIL_DOMAIN = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}$/;
+export function cleanContactEmail(raw: string | null): string | null | undefined {
+  if (raw == null) return null;
+  const e = raw.trim().toLowerCase();
+  if (!e) return null;
+  const at = e.lastIndexOf("@");
+  if (e.length > 254 || at < 1 || at > 64) return undefined;
+  return EMAIL_LOCAL.test(e.slice(0, at)) && EMAIL_DOMAIN.test(e.slice(at + 1)) ? e : undefined;
+}
 
 const cleanHeadline = (s: string) => Array.from(s.replace(/\s+/g, " ").trim()).slice(0, HEADLINE_MAX).join("");
 
@@ -303,14 +320,25 @@ export async function saveProfile(userId: string, patch: ProfilePatch, now: Date
     await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
     const have = (await client.query("SELECT * FROM member_profiles WHERE user_id = $1", [userId])).rows[0] as ProfileRow | undefined;
 
+    let contactEmail: string | null | undefined;
+    if (patch.contactEmail !== undefined) {
+      contactEmail = cleanContactEmail(patch.contactEmail);
+      // Hiding is always allowed: a bad address sent with the switch going off is simply not saved.
+      if (contactEmail === undefined && patch.showEmail !== false) {
+        await client.query("ROLLBACK");
+        return { ok: false, error: "bad_contact_email" };
+      }
+    }
+    // The email switch shows only the member's contact address, so it cannot be on without one.
+    if (patch.showEmail === true && !(patch.contactEmail === undefined ? have?.contact_email : contactEmail)) {
+      await client.query("ROLLBACK");
+      return { ok: false, error: "contact_email_needed" };
+    }
+
     // Showing a phone or email needs a known date of birth showing 18 or over; hiding them is always allowed. Checked here, not only on the page.
     if (patch.showPhone === true || patch.showEmail === true) {
-      const dob = await client.query("SELECT to_char(birth_date, 'YYYY-MM-DD') AS b, email_verified AS v FROM users WHERE id = $1", [userId]);
+      const dob = await client.query("SELECT to_char(birth_date, 'YYYY-MM-DD') AS b FROM users WHERE id = $1", [userId]);
       const b = dob.rows[0]?.b as string | null | undefined;
-      if (patch.showEmail === true && !dob.rows[0]?.v) {
-        await client.query("ROLLBACK");
-        return { ok: false, error: "email_unverified" };
-      }
       if (!b) {
         await client.query("ROLLBACK");
         return { ok: false, error: "birth_date_needed" };
@@ -346,9 +374,9 @@ export async function saveProfile(userId: string, patch: ProfilePatch, now: Date
         return { ok: false, error: "birth_date_needed" };
       }
       const ins = await client.query(
-        `INSERT INTO member_profiles (user_id, resume_id, slug, headline, show_city, show_links, show_phone, show_email, hidden_at, visible_from)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
-        [userId, resumeId, newSlug(), cleanHeadline(patch.headline ?? ""), patch.showCity ?? false, patch.showLinks ?? false, patch.showPhone ?? false, patch.showEmail ?? false, patch.hidden ? now : null, now]
+        `INSERT INTO member_profiles (user_id, resume_id, slug, headline, show_city, show_links, show_phone, show_email, contact_email, hidden_at, visible_from)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+        [userId, resumeId, newSlug(), cleanHeadline(patch.headline ?? ""), patch.showCity ?? false, patch.showLinks ?? false, patch.showPhone ?? false, patch.showEmail ?? false, contactEmail ?? null, patch.hidden ? now : null, now]
       );
       row = ins.rows[0];
     } else {
@@ -363,7 +391,10 @@ export async function saveProfile(userId: string, patch: ProfilePatch, now: Date
       if (patch.showCity !== undefined) set("show_city", patch.showCity);
       if (patch.showLinks !== undefined) set("show_links", patch.showLinks);
       if (patch.showPhone !== undefined) set("show_phone", patch.showPhone);
+      if (contactEmail !== undefined) set("contact_email", contactEmail);
+      // Taking the address away turns the switch off with it, so nothing is left switched on that shows nothing.
       if (patch.showEmail !== undefined) set("show_email", patch.showEmail);
+      else if (contactEmail === null) set("show_email", false);
       if (patch.hidden !== undefined) set("hidden_at", patch.hidden ? (have.hidden_at ?? now) : null);
       const upd = await client.query(`UPDATE member_profiles SET ${sets.join(", ")} WHERE user_id = $1 RETURNING *`, vals);
       row = upd.rows[0];

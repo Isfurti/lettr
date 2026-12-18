@@ -48,10 +48,10 @@ function hiddenNote(
   c: { phone?: string; email: string },
   first: string,
 ): string {
-  const hidden = [!c.phone && "Phone", !c.email && "Email"].filter(Boolean);
-  if (hidden.length === 2) return `Phone and email hidden by ${first}`;
-  if (hidden.length === 1) return `${hidden[0]} hidden by ${first}`;
-  return `Phone and email shared by ${first}`;
+  if (c.phone && c.email) return `Phone and email shared by ${first}`;
+  if (!c.phone && !c.email) return `Phone and email hidden by ${first}`;
+  // Only one of them shows. Whatever the reason the other is missing, the visitor is told the same thing.
+  return `Some contact details hidden by ${first}`;
 }
 
 const dates = (a?: string, b?: string) =>

@@ -24,6 +24,8 @@ export type Attempt = {
   jobs: number;
   /** Jobs whose location reads as India. */
   india: number;
+  /** Jobs whose location reads as the United States. */
+  us: number;
   /** The company name the feed gave, or a guess from the board name (Lever and Ashby feeds have no company name). */
   feedCompany: string | null;
   samples: { title: string; location: string }[];
@@ -53,19 +55,26 @@ export function statusOf(message: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
-export async function probeOne(provider: ProbeProvider, slug: string, get: JsonGetter): Promise<Attempt> {
-  const base = { provider, slug, status: null, jobs: 0, india: 0, feedCompany: null, samples: [], error: null };
+export type Region = "IN" | "US";
+
+/** `region` only decides which jobs are shown first as samples; both counts are always filled. */
+export async function probeOne(provider: ProbeProvider, slug: string, get: JsonGetter, region: Region = "IN"): Promise<Attempt> {
+  const base = { provider, slug, status: null, jobs: 0, india: 0, us: 0, feedCompany: null, samples: [], error: null };
   try {
     // No company name is passed, so the feed's own name shows when it has one.
     const jobs = await PROVIDERS[provider].read({ provider, board: slug }, get);
     if (jobs.length === 0) return { ...base, outcome: "empty" };
     const india = jobs.filter((j) => j.countryCode === "IN");
-    const shown = [...india, ...jobs.filter((j) => j.countryCode !== "IN")].slice(0, 2);
+    const us = jobs.filter((j) => j.countryCode === "US");
+    const first = region === "US" ? us : india;
+    const firstSet = new Set(first);
+    const shown = [...first.slice(0, 2), ...jobs.filter((j) => !firstSet.has(j)).slice(0, 2)].slice(0, 2);
     return {
       ...base,
       outcome: "found",
       jobs: jobs.length,
       india: india.length,
+      us: us.length,
       feedCompany: jobs[0].companyName || null,
       samples: shown.map((j) => ({ title: j.title, location: j.locationText ?? "" })),
     };
@@ -83,7 +92,7 @@ export async function probeOne(provider: ProbeProvider, slug: string, get: JsonG
  */
 export async function probeCandidates(
   candidates: Candidate[],
-  opts: { get: JsonGetter; budgetMs: number; concurrency?: number; clock?: () => number }
+  opts: { get: JsonGetter; budgetMs: number; concurrency?: number; clock?: () => number; region?: Region }
 ): Promise<{ results: CandidateResult[]; elapsedMs: number }> {
   const clock = opts.clock ?? Date.now;
   const started = clock();
@@ -103,7 +112,7 @@ export async function probeCandidates(
       const providers: readonly ProbeProvider[] = c.provider ? [c.provider] : PROBE_PROVIDERS;
       let cutOff = false;
       for (const [n, slug] of variants.entries()) {
-        const batch = await Promise.all(providers.map((p) => probeOne(p, slug, opts.get)));
+        const batch = await Promise.all(providers.map((p) => probeOne(p, slug, opts.get, opts.region)));
         attempts.push(...batch);
         if (batch.some((a) => a.outcome === "found")) break;
         if (n < variants.length - 1 && clock() - started >= opts.budgetMs) {
@@ -150,14 +159,16 @@ export function summarize(results: CandidateResult[]) {
     nothing,
     totalJobs: best.reduce((n, a) => n + a.jobs, 0),
     indiaJobs: best.reduce((n, a) => n + a.india, 0),
+    usJobs: best.reduce((n, a) => n + a.us, 0),
   };
 }
 
 /** The real run: short time limits and no retry, so about 45 companies fit in one function call. */
-export function runProbe(candidates: Candidate[], opts: { budgetMs: number; hardStopMs: number }) {
+export function runProbe(candidates: Candidate[], opts: { budgetMs: number; hardStopMs: number; region?: Region }) {
   return probeCandidates(candidates, {
     get: makeJsonGetter({ timeoutMs: 12_000, retries: 0, deadline: Date.now() + opts.hardStopMs }),
     budgetMs: opts.budgetMs,
     concurrency: 8,
+    region: opts.region,
   });
 }

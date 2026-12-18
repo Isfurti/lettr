@@ -1,6 +1,7 @@
 import { BOARDS } from "@/lib/jobs/boards";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INDIA_CANDIDATES } from "@/lib/jobs/candidates-india";
+import { US_CANDIDATES } from "@/lib/jobs/candidates-us";
 import { makeJsonGetter, type JsonGetter } from "@/lib/jobs/http";
 import { PROBE_PROVIDERS, estimateBytes, probeCandidates, probeOne, slugVariants, statusOf, summarize, type CandidateResult } from "@/lib/jobs/probe";
 import { PROVIDERS } from "@/lib/jobs/sources";
@@ -134,10 +135,10 @@ describe("Lever's second host", () => {
 
 describe("what the page files where", () => {
   const found = (provider: "greenhouse" | "lever", jobs: number, india: number) => ({
-    provider, slug: "x", outcome: "found" as const, status: null, jobs, india, feedCompany: "X", samples: [], error: null,
+    provider, slug: "x", outcome: "found" as const, status: null, jobs, india, us: 0, feedCompany: "X", samples: [], error: null,
   });
   const miss = (outcome: "not_found" | "error" | "empty") => ({
-    provider: "greenhouse" as const, slug: "x", outcome, status: outcome === "not_found" ? 404 : null, jobs: 0, india: 0, feedCompany: null, samples: [],
+    provider: "greenhouse" as const, slug: "x", outcome, status: outcome === "not_found" ? 404 : null, jobs: 0, india: 0, us: 0, feedCompany: null, samples: [],
     error: outcome === "error" ? "timeout" : null,
   });
   const r = (company: string, attempts: CandidateResult["attempts"], extra: Partial<CandidateResult> = {}): CandidateResult => ({ company, attempts, checked: true, ...extra });
@@ -224,5 +225,54 @@ describe("the candidate list", () => {
     for (const c of INDIA_CANDIDATES) if (c.provider) expect(PROVIDERS[c.provider]?.id).toBe(c.provider);
     // Names the check showed belong to other companies must not come back.
     for (const gone of ["Slice", "Fi Money", "Scaler", "Coursera"]) expect(names).not.toContain(gone);
+  });
+});
+
+describe("the US check", () => {
+  it("counts US jobs apart from India jobs, and shows the asked-for region's jobs first", async () => {
+    const feed = gh([
+      { id: 1, title: "Analyst", place: "Bengaluru, India" },
+      { id: 2, title: "Engineer", place: "Austin, TX" },
+      { id: 3, title: "Designer", place: "New York, NY, United States" },
+    ]);
+    const { get } = fake({ "boards-api.greenhouse.io/v1/boards/acme": feed });
+    const us = await probeOne("greenhouse", "acme", get, "US");
+    expect(us).toMatchObject({ outcome: "found", jobs: 3, us: 2, india: 1 });
+    expect(us.samples.map((x) => x.title)).toEqual(["Engineer", "Designer"]);
+    const india = await probeOne("greenhouse", "acme", get);
+    expect(india.samples[0].title).toBe("Analyst");
+  });
+  it("passes the region down to every board it tries", async () => {
+    const feed = gh([
+      { id: 1, title: "Analyst", place: "Pune, India" },
+      { id: 2, title: "Engineer", place: "Austin, TX" },
+    ]);
+    const { get } = fake({ "boards-api.greenhouse.io/v1/boards/acme": feed });
+    const run = (region: "IN" | "US") => probeCandidates([{ company: "Acme", slug: "acme" }], { get, budgetMs: 10_000, region });
+    const us = await run("US");
+    const inn = await run("IN");
+    expect(us.results[0].attempts.find((a) => a.outcome === "found")!.samples[0].title).toBe("Engineer");
+    expect(inn.results[0].attempts.find((a) => a.outcome === "found")!.samples[0].title).toBe("Analyst");
+  });
+  it("adds up US jobs once per company in the summary", () => {
+    const hit = (provider: "greenhouse" | "lever", jobs: number, us: number) => ({
+      provider, slug: "x", outcome: "found" as const, status: null, jobs, india: 0, us, feedCompany: "X", samples: [], error: null,
+    });
+    const out = summarize([
+      { company: "A", checked: true, attempts: [hit("greenhouse", 10, 7)] },
+      { company: "B", checked: true, attempts: [hit("greenhouse", 5, 1), hit("lever", 20, 12)] },
+    ]);
+    expect(out.usJobs).toBe(19);
+  });
+  it("lists plain, unique names that are not already in BOARDS", () => {
+    const slugs = new Set(BOARDS.map((b) => b.board.toLowerCase()));
+    const names = US_CANDIDATES.map((c) => c.company);
+    expect(new Set(names).size).toBe(names.length);
+    expect(US_CANDIDATES.length).toBeGreaterThan(30);
+    for (const c of US_CANDIDATES) {
+      expect(c.slug).toMatch(/^[A-Za-z0-9][A-Za-z0-9-]*$/);
+      expect(slugs.has(c.slug.toLowerCase())).toBe(false);
+      if (c.provider) expect(PROVIDERS[c.provider]?.id).toBe(c.provider);
+    }
   });
 });

@@ -66,7 +66,7 @@ export function profileNoticeEmail(p: { visibleOn: string }): { subject: string;
     subject: "Your Lettr resume can be seen by other members from " + p.visibleOn,
     text:
       `From ${p.visibleOn}, other signed-in Lettr members can open a profile page made from your resume. Here is what that means.\n\n` +
-      `What is shown: your name and the resume content you chose to keep (summary, experience, education, skills). Your photo, date of birth, nationality and visa status are never shown. Your phone number and email are off unless you switch them on, and the same goes for your city and your links.\n\n` +
+      `What is shown: your name and the resume content you chose to keep (summary, experience, education, skills). Your photo, date of birth, nationality and visa status are never shown. Your phone number and email are off unless you switch them on (the email is a contact address you add for this, never the one you sign in with), and the same goes for your city and your links.\n\n` +
       `Who can see it: only members who are signed in with a verified email and who have your private link. The link is random, so it cannot be guessed. It is never listed on Google or in any search. Other members can download your resume as a PDF. It follows the same switches and never has links.\n\n` +
       `One thing to check: whatever you typed into your summary and bullet points is shown exactly as you wrote it. If you put a phone number or email address there, take it out if you do not want it seen.\n\n` +
       `To hide your profile, or to choose what it shows, open your profile settings before ${p.visibleOn}:\n${url}/dashboard/profile\n\n` +

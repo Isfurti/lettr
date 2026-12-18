@@ -113,21 +113,21 @@ describe("Delete all my job data", () => {
 
   it("keeps a profile an admin took down, emptied and hidden, so deleting cannot undo the takedown", async () => {
     const a = await fullMember();
-    await pool.query("UPDATE member_profiles SET disabled_at = now(), disabled_reason = 'spam', visible_from = now(), show_phone = true, show_email = true, content = '{\"about\":\"private words\"}'::jsonb WHERE user_id = $1", [a.id]);
+    await pool.query("UPDATE member_profiles SET disabled_at = now(), disabled_reason = 'spam', visible_from = now(), show_phone = true, show_email = true, contact_email = 'x@y.co', content = '{\"about\":\"private words\"}'::jsonb WHERE user_id = $1", [a.id]);
     const res = await deleteAllJobData(a.id);
     expect(res!.profilePage).toBe(1);
     const row = (await pool.query("SELECT * FROM member_profiles WHERE user_id = $1", [a.id])).rows[0];
     expect(row).toMatchObject({ resume_id: null, headline: "", show_city: false, show_links: false, visible_from: null, slug: a.slug });
-    expect(row).toMatchObject({ show_phone: false, show_email: false, content: null });
+    expect(row).toMatchObject({ show_phone: false, show_email: false, content: null, contact_email: null });
     expect(row.disabled_at).not.toBeNull();
     expect(row.hidden_at).not.toBeNull();
   });
 
   it("exports what the member wrote for the page and the two contact switches", async () => {
     const a = await fullMember();
-    await pool.query("UPDATE member_profiles SET show_phone = true, content = '{\"about\":\"my words\"}'::jsonb WHERE user_id = $1", [a.id]);
+    await pool.query("UPDATE member_profiles SET show_phone = true, contact_email = 'pia.work@example.com', content = '{\"about\":\"my words\"}'::jsonb WHERE user_id = $1", [a.id]);
     const out = await exportJobData(a.id, new Date("2026-12-16T05:00:00Z"));
-    expect(out!.profilePage).toMatchObject({ showPhone: true, showEmail: false, content: { about: "my words" } });
+    expect(out!.profilePage).toMatchObject({ showPhone: true, showEmail: false, contactEmail: "pia.work@example.com", content: { about: "my words" } });
   });
 
   it("does not rebuild the search profile until Suggested jobs are turned back on", async () => {

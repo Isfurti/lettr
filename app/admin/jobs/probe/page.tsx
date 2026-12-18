@@ -4,6 +4,7 @@ import { AdminSidebar } from "@/components/AdminSidebar";
 import { AdminStatCard } from "@/components/AdminWidgets";
 import { jobsStorage } from "@/lib/jobs-db";
 import { INDIA_CANDIDATES } from "@/lib/jobs/candidates-india";
+import { US_CANDIDATES } from "@/lib/jobs/candidates-us";
 import { estimateBytes, runProbe, summarize, type Attempt, type CandidateResult } from "@/lib/jobs/probe";
 import { providerOf } from "@/lib/jobs/sources";
 
@@ -22,22 +23,27 @@ function hits(r: CandidateResult): Attempt[] {
   return r.attempts.filter((a) => a.outcome === "found");
 }
 
-export default async function ProbePage({ searchParams }: { searchParams: Promise<{ run?: string }> }) {
+export default async function ProbePage({ searchParams }: { searchParams: Promise<{ run?: string; region?: string }> }) {
   await requireAdmin();
-  const { run } = await searchParams;
+  const { run, region: regionParam } = await searchParams;
   const ran = run === "1";
+  const us = regionParam === "us";
+  const candidates = us ? US_CANDIDATES : INDIA_CANDIDATES;
+  const where = us ? "US" : "India";
+  const base = us ? "/admin/jobs/probe?region=us" : "/admin/jobs/probe";
 
   let results: CandidateResult[] = [];
   let elapsedMs = 0;
   // The database is read first and alongside the check, so a slow answer cannot eat the time left at the end.
   const storagePromise = jobsStorage();
   if (ran) {
-    const out = await runProbe(INDIA_CANDIDATES, { budgetMs: BUDGET_MS, hardStopMs: HARD_STOP_MS });
+    const out = await runProbe(candidates, { budgetMs: BUDGET_MS, hardStopMs: HARD_STOP_MS, region: us ? "US" : "IN" });
     results = out.results;
     elapsedMs = out.elapsedMs;
   }
   const storage = await storagePromise;
-  const { withHits, notChecked, couldNot, emptyOnly, nothing, totalJobs, indiaJobs } = summarize(results);
+  const { withHits, notChecked, couldNot, emptyOnly, nothing, totalJobs, indiaJobs, usJobs } = summarize(results);
+  const regionJobs = us ? usJobs : indiaJobs;
   const est = estimateBytes(totalJobs, storage);
 
   return (
@@ -46,15 +52,18 @@ export default async function ProbePage({ searchParams }: { searchParams: Promis
       <main className="flex-1 min-w-0 px-4 sm:px-10 py-6 sm:py-10 w-full max-w-6xl">
         <h1 className="font-brand font-extrabold text-[36px] tracking-tight mb-1">Check boards</h1>
         <p className="text-ink-soft text-sm mb-6">
-          Tries {INDIA_CANDIDATES.length} India-hiring company names at Greenhouse, Lever and Ashby, or at the one provider a search pointed to. It only reads the public feeds and saves no jobs.
-          Names are guesses, so check the sample jobs to be sure a board is the right company.
+          Tries {candidates.length} {where}-hiring company names at Greenhouse, Lever and Ashby, or at the one provider a search pointed to. It only reads the public feeds and saves no jobs.
+          Names are guesses, so check the sample jobs to be sure a board is the right company.{" "}
+          <a href={us ? "/admin/jobs/probe" : "/admin/jobs/probe?region=us"} className="underline">
+            {us ? "Check India names instead" : "Check US names instead"}
+          </a>
         </p>
 
         {!ran ? (
           <div className="bg-white border border-rule rounded-xl p-6 text-sm">
             <p className="mb-4 text-ink-soft">The check takes up to two minutes. Keep this page open until it finishes.</p>
             {/* A plain link on purpose: the check runs when the page loads with ?run=1. */}
-            <a href="/admin/jobs/probe?run=1" className="inline-block bg-ink text-white rounded-xl px-5 py-2 text-sm font-medium hover:opacity-90">
+            <a href={`${base}${us ? "&" : "?"}run=1`} className="inline-block bg-ink text-white rounded-xl px-5 py-2 text-sm font-medium hover:opacity-90">
               Run the check
             </a>
           </div>
@@ -62,7 +71,7 @@ export default async function ProbePage({ searchParams }: { searchParams: Promis
           <>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
               <AdminStatCard label="Names that work" value={`${withHits.length} of ${results.length}`} sub={`${nothing.length} found nothing, ${couldNot.length + notChecked.length} not properly checked`} />
-              <AdminStatCard label="Jobs found" value={totalJobs.toLocaleString()} sub={`${indiaJobs.toLocaleString()} read as India`} />
+              <AdminStatCard label="Jobs found" value={totalJobs.toLocaleString()} sub={`${regionJobs.toLocaleString()} read as ${where}`} />
               <AdminStatCard
                 label="Space they would use"
                 value={mb(est.bytes)}
@@ -81,7 +90,7 @@ export default async function ProbePage({ searchParams }: { searchParams: Promis
                     <th className="px-6 py-2 font-medium">Company asked for</th>
                     <th className="px-3 py-2 font-medium">Board</th>
                     <th className="px-3 py-2 font-medium">Jobs</th>
-                    <th className="px-3 py-2 font-medium">India</th>
+                    <th className="px-3 py-2 font-medium">{where}</th>
                     <th className="px-3 py-2 font-medium">Name the feed gives</th>
                     <th className="px-3 py-2 font-medium">Sample jobs</th>
                   </tr>
@@ -95,7 +104,7 @@ export default async function ProbePage({ searchParams }: { searchParams: Promis
                           {providerOf(a.provider)?.label ?? a.provider}: {a.slug}
                         </td>
                         <td className="px-3 py-2">{a.jobs}</td>
-                        <td className="px-3 py-2">{a.india}</td>
+                        <td className="px-3 py-2">{us ? a.us : a.india}</td>
                         <td className="px-3 py-2 text-xs">
                           {a.feedCompany}
                           {(a.provider === "lever" || a.provider === "ashby") && <span className="text-ink-soft"> (guessed from the board name)</span>}

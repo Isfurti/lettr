@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import pool, { createUser, upsertResume } from "@/lib/db";
 import { emptyResume, type ResumeData } from "@/lib/types";
 import {
+  cleanContactEmail,
   getEditorContent,
   getOwnProfile,
   loadProfile,
@@ -697,27 +698,91 @@ describe("an editor left open in an old tab", () => {
 });
 
 describe("the phone and email switches", () => {
-  it("never show an email that was not confirmed, and cannot be switched on for one", async () => {
+  it("shows only the contact email, never the sign-in email, and the switch needs one", async () => {
     const owner = await member();
-    const out = await save(owner.id, { showEmail: true });
+    expect(await save(owner.id, { showEmail: true })).toMatchObject({
+      ok: false,
+      error: "contact_email_needed",
+    });
+    expect(await save(owner.id, { contactEmail: "not an address" })).toMatchObject({
+      ok: false,
+      error: "bad_contact_email",
+    });
+    const out = await save(owner.id, {
+      contactEmail: "  Pia.Work@Example.com ",
+      showEmail: true,
+    });
     if (!out.ok) throw new Error("save failed");
+    expect(out.profile.contact_email).toBe("pia.work@example.com");
     const viewer = await member();
-    await pool.query("UPDATE users SET email_verified = false WHERE id = $1", [
-      owner.id,
-    ]);
+    const g = await loadProfile(out.profile.slug, viewer.id, NOON);
+    if (g.status !== "ok") throw new Error("x");
+    expect(g.profile.resume.contact.email).toBe("pia.work@example.com");
+    const pdf = JSON.stringify(
+      await loadProfileForDownload(out.profile.slug, viewer.id, NOON),
+    );
+    expect(pdf).toContain("pia.work@example.com");
+    expect(pdf).not.toContain(owner.email);
+    expect(JSON.stringify(g)).not.toContain(owner.email);
+    // Taking the address away switches the email off with it.
+    const gone = await save(owner.id, { contactEmail: null });
+    if (!gone.ok) throw new Error("save failed");
+    expect(gone.profile).toMatchObject({ contact_email: null, show_email: false });
+  });
+
+  it("accepts plain addresses only", () => {
+    expect(cleanContactEmail("  Pia.Work+jobs@Example.co.in ")).toBe("pia.work+jobs@example.co.in");
+    expect(cleanContactEmail("   ")).toBeNull();
+    expect(cleanContactEmail(null)).toBeNull();
+    for (const bad of [
+      "nope",
+      "a@b",
+      "a b@c.dd",
+      "a@@b.cc",
+      ".a@b.cc",
+      "a.@b.cc",
+      "a..b@c.cc",
+      "a@b..cc",
+      "a@-b.cc",
+      "a@b.c",
+      "a\u0000@b.cc",
+      "a\u202e@b.cc",
+      "a\u200b@b.cc",
+      "a@b.cc\r\nBcc: x@y.zz",
+      "<a@b.cc>",
+      "a@b.cc,c@d.ee",
+      "a@b.co?cc=boss@corp.com",
+      "x".repeat(65) + "@b.cc",
+      "a@" + "b".repeat(250) + ".cc",
+    ])
+      expect(cleanContactEmail(bad), JSON.stringify(bad)).toBeUndefined();
+  });
+
+  it("lets the switch go off even when a bad address comes with it, and never turns it on without an address", async () => {
+    const owner = await member();
+    await save(owner.id, { contactEmail: "pia.work@example.com", showEmail: true });
+    const off = await save(owner.id, { showEmail: false, contactEmail: "nope" });
+    if (!off.ok) throw new Error("hiding must be allowed");
+    expect(off.profile).toMatchObject({ show_email: false, contact_email: "pia.work@example.com" });
+    await save(owner.id, { contactEmail: null });
+    expect(await save(owner.id, { showEmail: true })).toMatchObject({ ok: false, error: "contact_email_needed" });
+    expect(await save(owner.id, { contactEmail: null, showEmail: true })).toMatchObject({ ok: false, error: "contact_email_needed" });
+    expect(await save(owner.id, { contactEmail: "a\u0000@b.cc" })).toMatchObject({ ok: false, error: "bad_contact_email" });
+  });
+
+  it("show nothing for a switch that was on before there was a contact email (and the migration turns those off)", async () => {
+    const owner = await member();
+    const out = await save(owner.id, {});
+    if (!out.ok) throw new Error("save failed");
+    await pool.query("UPDATE member_profiles SET show_email = true, contact_email = NULL WHERE user_id = $1", [owner.id]);
+    const viewer = await member();
     const g = await loadProfile(out.profile.slug, viewer.id, NOON);
     if (g.status !== "ok") throw new Error("x");
     expect(g.profile.resume.contact.email).toBe("");
-    expect(
-      JSON.stringify(
-        await loadProfileForDownload(out.profile.slug, viewer.id, NOON),
-      ),
-    ).not.toContain(owner.email);
-    await save(owner.id, { showEmail: false });
-    expect(await save(owner.id, { showEmail: true })).toMatchObject({
-      ok: false,
-      error: "email_unverified",
-    });
+    expect(JSON.stringify(g)).not.toContain(owner.email);
+    const { MIGRATIONS } = await import("@/lib/migrations");
+    await pool.query(MIGRATIONS.find((x) => x.id === "0015_member_profile_contact_email")!.sql);
+    expect((await pool.query("SELECT show_email FROM member_profiles WHERE user_id = $1", [owner.id])).rows[0].show_email).toBe(false);
   });
 
   it("are off by default, and show nothing until switched on, on the page, the PDF and the owner's preview", async () => {
@@ -737,26 +802,27 @@ describe("the phone and email switches", () => {
     await save(owner.id, { showPhone: true });
     expect((await seen()).phone).toBe(SECRET_PHONE);
     expect((await seen()).email).toBe("");
-    await save(owner.id, { showEmail: true });
-    expect((await seen()).email).toBe(owner.email);
+    await save(owner.id, { showEmail: true, contactEmail: "pia.work@example.com" });
+    expect((await seen()).email).toBe("pia.work@example.com");
     const pdf = await loadProfileForDownload(out.profile.slug, viewer.id, NOON);
     expect(pdf?.resume.contact).toMatchObject({
       phone: SECRET_PHONE,
-      email: owner.email,
+      email: "pia.work@example.com",
     });
     expect(await seen(owner.id)).toMatchObject({
       phone: SECRET_PHONE,
-      email: owner.email,
+      email: "pia.work@example.com",
     });
 
     await save(owner.id, { showPhone: false, showEmail: false });
     expect(JSON.stringify(await seen())).not.toContain(SECRET_PHONE);
+    expect(JSON.stringify(await seen())).not.toContain("pia.work@example.com");
     expect(JSON.stringify(await seen())).not.toContain(owner.email);
   });
 
   it("never show the resume's own email or phone, only the account's", async () => {
     const owner = await member();
-    const out = await save(owner.id, { showPhone: true, showEmail: true });
+    const out = await save(owner.id, { showPhone: true, showEmail: true, contactEmail: "pia.work@example.com" });
     if (!out.ok) throw new Error("save failed");
     const viewer = await member();
     const g = await loadProfile(out.profile.slug, viewer.id, NOON);
@@ -780,7 +846,7 @@ describe("the phone and email switches", () => {
       ok: false,
       error: "under_18",
     });
-    expect(await save(kid.id, { showEmail: true })).toMatchObject({
+    expect(await save(kid.id, { showEmail: true, contactEmail: "pia.work@example.com" })).toMatchObject({
       ok: false,
       error: "under_18",
     });
@@ -791,7 +857,7 @@ describe("the phone and email switches", () => {
     await pool.query("UPDATE users SET birth_date = NULL WHERE id = $1", [
       none.id,
     ]);
-    expect(await save(none.id, { showEmail: true })).toMatchObject({
+    expect(await save(none.id, { showEmail: true, contactEmail: "pia.work@example.com" })).toMatchObject({
       ok: false,
       error: "birth_date_needed",
     });
@@ -808,7 +874,7 @@ describe("the phone and email switches", () => {
       ).rows[0],
     ).toMatchObject({ show_email: false, show_phone: false });
     const adult = await member();
-    expect(await save(adult.id, { showEmail: true })).toMatchObject({
+    expect(await save(adult.id, { showEmail: true, contactEmail: "pia.work@example.com" })).toMatchObject({
       ok: true,
     });
     await pool.query(
@@ -824,6 +890,7 @@ describe("the phone and email switches", () => {
     const owner = await member();
     const out = await save(owner.id, {
       showEmail: true,
+      contactEmail: "pia.work@example.com",
       showPhone: true,
       hidden: true,
     });
@@ -946,21 +1013,36 @@ describe("the routes", () => {
 
   it("/api/member-profile: reports the contact switches and what the account has", async () => {
     const route = await import("@/app/api/member-profile/route");
-    const m = await member();
+    await member();
     const created = await (
-      await route.PUT(json({ showEmail: true, showPhone: true }, "PUT"))
+      await route.PUT(
+        json(
+          { showEmail: true, showPhone: true, contactEmail: "pia.work@example.com" },
+          "PUT",
+        ),
+      )
     ).json();
     expect(created).toMatchObject({
       showEmail: true,
       showPhone: true,
       hasPhone: true,
-      email: m.email,
+      contactEmail: "pia.work@example.com",
       hasContent: false,
     });
     const kid = await member({ birthDate: "2012-01-01" });
-    const res = await route.PUT(json({ showEmail: true }, "PUT"));
+    const res = await route.PUT(
+      json({ showEmail: true, contactEmail: "pia.work@example.com" }, "PUT"),
+    );
     expect(res.status).toBe(400);
     expect((await res.json()).error).toMatch(/18/);
+    // Without a contact email the switch cannot go on, and a bad address is refused.
+    const noEmail = await member();
+    const need = await route.PUT(json({ showEmail: true }, "PUT"));
+    expect(need.status).toBe(400);
+    expect((await need.json()).error).toMatch(/contact email/);
+    const bad = await route.PUT(json({ contactEmail: "nope" }, "PUT"));
+    expect(bad.status).toBe(400);
+    expect(noEmail.id).toBeTruthy();
     expect(kid.id).toBeTruthy();
   });
 });
@@ -1004,5 +1086,25 @@ describe("migration 0014", () => {
         [m.id, JSON.stringify({ about: "x".repeat(120_000) })],
       ),
     ).rejects.toThrow(/member_profiles_content_size/);
+  });
+});
+
+describe("migration 0015", () => {
+  it("adds the contact email after 0014, additive and safe to run twice", async () => {
+    const { MIGRATIONS } = await import("@/lib/migrations");
+    const ids = MIGRATIONS.map((x) => x.id);
+    expect(ids.indexOf("0015_member_profile_contact_email")).toBe(
+      ids.indexOf("0014_member_profile_content") + 1,
+    );
+    const sql = MIGRATIONS.find(
+      (x) => x.id === "0015_member_profile_contact_email",
+    )!.sql;
+    expect(sql).toMatch(/ADD COLUMN IF NOT EXISTS contact_email TEXT/);
+    expect(sql).not.toMatch(/DROP COLUMN|DROP TABLE|DELETE FROM/i);
+    // The only data step turns old email switches off; it changes nothing else.
+    expect(sql.match(/UPDATE /gi)).toHaveLength(1);
+    expect(sql).toMatch(/UPDATE member_profiles SET show_email = FALSE WHERE show_email AND contact_email IS NULL;/);
+    await pool.query(sql);
+    await pool.query(sql);
   });
 });

@@ -34,8 +34,7 @@ function view(o: Awaited<ReturnType<typeof getOwnProfile>>, under18: boolean, ac
     hiddenReason: o.visibility && !o.visibility.visible ? o.visibility.reason : null,
     under18,
     hasPhone: acct.hasPhone,
-    email: acct.email,
-    emailVerified: acct.emailVerified,
+    contactEmail: p?.contact_email ?? "",
     hasContent: p?.content != null,
     resumes: o.resumes,
   };
@@ -61,6 +60,7 @@ const Body = z
     showLinks: z.boolean().optional(),
     showPhone: z.boolean().optional(),
     showEmail: z.boolean().optional(),
+    contactEmail: z.string().max(500).nullable().optional(),
     hidden: z.boolean().optional(),
   })
   .strict();
@@ -80,7 +80,8 @@ export async function PUT(req: Request) {
       out.error === "no_resume" ? "Make a resume first, then you can share it as a profile."
       : out.error === "birth_date_needed" ? "Tell us your date of birth first, then you can share a profile or show contact details."
       : out.error === "under_18" ? "Contact details can only be shown on a profile from age 18."
-      : out.error === "email_unverified" ? "Confirm your email address first, then you can show it on your profile."
+      : out.error === "contact_email_needed" ? "Add a contact email first, then you can show it on your profile."
+      : out.error === "bad_contact_email" ? "That doesn't look like an email address."
       : "Pick one of your own resumes.";
     return NextResponse.json({ error }, { status: 400 });
   }
