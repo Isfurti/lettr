@@ -8,7 +8,14 @@ import { getProviders, signIn } from "next-auth/react";
  * is actually set up on the server (see lib/auth.ts), so nobody lands on an
  * error page by tapping a provider that isn't configured.
  */
-export function OAuthButtons({ callbackUrl = "/home" }: { callbackUrl?: string }) {
+export function OAuthButtons({
+  callbackUrl = "/home",
+  placement = "below",
+}: {
+  callbackUrl?: string;
+  /** "above": the buttons come first, then "or use your email" (the sign-up page). "below": a divider, then the buttons (sign-in). */
+  placement?: "above" | "below";
+}) {
   const [available, setAvailable] = useState<{ google: boolean; linkedin: boolean } | null>(null);
 
   useEffect(() => {
@@ -25,19 +32,26 @@ export function OAuthButtons({ callbackUrl = "/home" }: { callbackUrl?: string }
     };
   }, []);
 
-  if (!available || (!available.google && !available.linkedin)) return null;
+  const above = placement === "above";
+  // On the sign-up page the buttons sit above the form: keep their room while the providers load, so the form below doesn't jump.
+  if (!available) return above ? <div className="min-h-[98px]" aria-hidden="true" /> : null;
+  if (!available.google && !available.linkedin) return null;
   const both = available.google && available.linkedin;
+
+  const divider = (
+    <div className="relative my-6 text-center">
+      <hr className="border-rule" />
+      <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-4 text-sm font-bold text-slate">
+        {above ? "or use your email" : "Or continue with"}
+      </span>
+    </div>
+  );
 
   return (
     <>
-      <div className="relative my-6 text-center">
-        <hr className="border-rule" />
-        <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-4 text-sm font-bold text-slate">
-          Or continue with
-        </span>
-      </div>
+      {!above && divider}
 
-      <div className={`grid gap-3 ${both ? "grid-cols-2" : "grid-cols-1"}`}>
+      <div className={`grid gap-3 ${both && !above ? "grid-cols-2" : "grid-cols-1"}`}>
         {available.google && (
           <button
             type="button"
@@ -62,7 +76,7 @@ export function OAuthButtons({ callbackUrl = "/home" }: { callbackUrl?: string }
                 fill="#EA4335"
               />
             </svg>
-            Google
+            {above ? "Continue with Google" : "Google"}
           </button>
         )}
         {available.linkedin && (
@@ -74,10 +88,11 @@ export function OAuthButtons({ callbackUrl = "/home" }: { callbackUrl?: string }
             <svg className="w-4 h-4" fill="#0077b5" viewBox="0 0 24 24">
               <path d="M4.98 3.5c0 1.381-1.11 2.5-2.48 2.5s-2.48-1.119-2.48-2.5c0-1.38 1.11-2.5 2.48-2.5s2.48 1.12 2.48 2.5zm.02 4.5h-5v16h5v-16zm7.982 0h-4.968v16h4.969v-8.399c0-4.67 6.029-5.052 6.029 0v8.399h4.989v-10.131c0-7.88-8.922-7.593-11.018-3.714v-2.155z" />
             </svg>
-            LinkedIn
+            {above ? "Continue with LinkedIn" : "LinkedIn"}
           </button>
         )}
       </div>
+      {above && divider}
     </>
   );
 }

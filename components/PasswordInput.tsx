@@ -9,7 +9,14 @@ export function PasswordInput({
   required,
   minLength,
   autoComplete,
+  id,
+  invalid,
+  describedBy,
 }: {
+  id?: string;
+  /** Marks the field as having an error (red border and aria-invalid). */
+  invalid?: boolean;
+  describedBy?: string;
   value: string;
   onChange: (v: string) => void;
   required?: boolean;
@@ -20,6 +27,9 @@ export function PasswordInput({
   return (
     <span className="relative block mt-1.5">
       <input
+        id={id}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         type={visible ? "text" : "password"}
         required={required}
         minLength={minLength}
@@ -29,7 +39,7 @@ export function PasswordInput({
         spellCheck={false}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="field-input pr-12"
+        className={`field-input pr-12${invalid ? " field-input-error" : ""}`}
       />
       <button
         type="button"

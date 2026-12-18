@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { randomUUID, randomBytes } from "node:crypto";
 import { createUser, getUserByEmail, setEmailVerificationToken } from "@/lib/db";
@@ -7,12 +6,7 @@ import { sendVerificationEmail } from "@/lib/email";
 import { getCountryFromHeaders, getTierForCountry } from "@/lib/pricing-region";
 import { anonymousClientKey } from "@/lib/client-key";
 import { checkAndRecordRateLimit } from "@/lib/rate-limit";
-
-const RegisterSchema = z.object({
-  name: z.string().min(1).max(120),
-  email: z.string().email(),
-  password: z.string().min(8).max(200),
-});
+import { parseSignup, SIGNUP_MESSAGES, type SignupInput } from "@/lib/signup-form";
 
 export async function POST(req: Request) {
   // Stops scripted mass sign-ups. Generous enough for a college or office
@@ -26,19 +20,21 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json().catch(() => null);
-  const parsed = RegisterSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid input", details: parsed.error.flatten() },
-      { status: 400 }
-    );
+  // The same check the form runs, so a script gets the same field-by-field answer the page shows. The date of birth itself is asked once
+  // after sign-in (BirthDateGate), which removes anyone under 16; "I am 16 or older" must be exactly true here.
+  const { errors, data } = parseSignup((body && typeof body === "object" ? body : {}) as Partial<SignupInput>);
+  if (!data) {
+    return NextResponse.json({ error: "Invalid input", fields: errors }, { status: 400 });
   }
 
-  const { name, email, password } = parsed.data;
-  const normalizedEmail = email.toLowerCase();
+  const { name, email, password } = data;
+  const normalizedEmail = email;
 
   if (await getUserByEmail(normalizedEmail)) {
-    return NextResponse.json({ error: "An account with that email already exists" }, { status: 409 });
+    return NextResponse.json(
+      { error: "An account with that email already exists", fields: { email: SIGNUP_MESSAGES.exists } },
+      { status: 409 }
+    );
   }
 
   const passwordHash = await bcrypt.hash(password, 12);

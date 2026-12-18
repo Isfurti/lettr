@@ -162,6 +162,10 @@ body {
   outline: none;
   border-color: var(--brand-blue);
 }
+.field-input-error,
+.field-input-error:focus {
+  border-color: #b91c1c;
+}
 textarea.field-input {
   min-height: 120px;
 }
