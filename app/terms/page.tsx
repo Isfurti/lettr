@@ -51,7 +51,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          You must be at least 18 years old to create an account. You can try parts of Lettr without an account, such as
+          You must be at least 16 years old to create an account. If you are 16 or 17, your profile page stays hidden from other members until you turn 18. You can try parts of Lettr without an account, such as
           the builder and the free resume checker.
         </p>
         <p>

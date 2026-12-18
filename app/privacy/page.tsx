@@ -270,7 +270,7 @@ const SECTIONS: LegalSection[] = [
     title: "Children",
     body: (
       <p>
-        Lettr accounts are for people aged 18 and over. We don&apos;t knowingly collect data from children. If you think a
+        Lettr accounts are for people aged 16 and over. We don&apos;t knowingly collect data from anyone under 16. If you think a
         child has signed up, tell us and we&apos;ll delete the account.
       </p>
     ),

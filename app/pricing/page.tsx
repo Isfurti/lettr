@@ -18,7 +18,7 @@ import type { CheckoutState } from "@/components/ProCheckoutButton";
 import { currencyAllowed, razorpayConfigured, subscriptionsEnabled } from "@/lib/razorpay";
 import { formatProDate, hasPaidPro } from "@/lib/pro-pass";
 import { ensureUserRegion } from "@/lib/user-region";
-import { DAILY_LIMITS, PLAN_LIMITS, FREE_AI_TRY_LINE } from "@/lib/limits";
+import { DAILY_LIMITS, PLAN_LIMITS, FREE_AI_TRY_LINE, FREE_TRACKED_JOBS } from "@/lib/limits";
 import { PrivacyNote } from "@/components/PrivacyNote";
 import { VisitorPremium, billingLine, type VisitorPlan } from "@/components/pricing/VisitorPremium";
 
@@ -57,7 +57,7 @@ const COMPARISON: { feature: string; free: string | boolean; pro: string | boole
   { feature: "Interview practice with AI feedback", free: `${FREE.interviewSets} free interview`, pro: `${PRO.interviewSets} a month` },
   { feature: "AI Resume Agent (chat editing)", free: false, pro: true },
   { feature: "AI resignation letters", free: false, pro: true },
-  { feature: "Job application tracker", free: false, pro: "Unlimited" },
+  { feature: "Job application tracker", free: `Up to ${FREE_TRACKED_JOBS} jobs`, pro: "Unlimited" },
   { feature: "Any accent colour", free: "8 preset colours", pro: "Any colour" },
 ];
 

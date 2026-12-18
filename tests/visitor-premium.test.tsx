@@ -141,6 +141,12 @@ describe("the pricing page for a visitor", () => {
     expect(h).toContain("Billed every 3 months. Cancel any time.");
   });
 
+  it("has a Start free button next to See plans, and the table says what Free tracks", async () => {
+    const h = await html();
+    expect(h).toContain('href="/signup"');
+    expect(h).toContain("Up to 10 jobs");
+  });
+
   it("has one h1", async () => {
     expect((await html()).match(/<h1[ >]/g)).toHaveLength(1);
   });

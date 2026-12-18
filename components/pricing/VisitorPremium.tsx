@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FileText, MessagesSquare, PenLine } from "lucide-react";
 import {
   ProCheckoutButton,
@@ -79,12 +80,20 @@ export function VisitorPremium({
           Resume tailoring, cover letters and interview practice, on top of
           everything that is already free.
         </p>
-        <a
-          href="#plans"
-          className="mt-8 inline-flex items-center justify-center min-h-12 px-8 rounded-full bg-ink text-white font-extrabold"
-        >
-          See plans
-        </a>
+        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <a
+            href="#plans"
+            className="inline-flex items-center justify-center min-h-12 px-8 rounded-full bg-ink text-white font-extrabold"
+          >
+            See plans
+          </a>
+          <Link
+            href="/signup"
+            className="inline-flex items-center justify-center min-h-12 px-8 rounded-full border border-ink font-extrabold"
+          >
+            Start free
+          </Link>
+        </div>
       </section>
 
       <section
