@@ -1,4 +1,4 @@
-import { describe, it, expect, afterAll, vi } from "vitest";
+import { describe, it, expect, afterAll, beforeAll, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import { renderToStaticMarkup } from "react-dom/server";
 import pool, { createUser } from "@/lib/db";
@@ -11,6 +11,12 @@ import {
 import { reportJob, reportedJobs } from "@/lib/job-reports";
 import { exportJobData, deleteAllJobData } from "@/lib/job-data";
 import { JobActions } from "@/components/jobs/JobActions";
+import { setJobHidden, setJobWarning } from "@/lib/job-admin";
+import {
+  jobContinue,
+  parseJobContinue,
+  afterSignIn,
+} from "@/lib/after-sign-in";
 
 let sessionStatus: "authenticated" | "unauthenticated" | "loading" =
   "unauthenticated";
@@ -20,9 +26,15 @@ vi.mock("next-auth/react", () => ({
 }));
 
 let signedIn: string | null = null;
+let adminEmail: string | null = null;
 vi.mock("@/lib/auth", () => ({
-  auth: async () => (signedIn ? { user: { id: signedIn } } : null),
+  auth: async () =>
+    signedIn
+      ? { user: { id: signedIn, email: adminEmail ?? undefined } }
+      : null,
 }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const users: string[] = [];
 const jobs: string[] = [];
@@ -290,6 +302,168 @@ describe("what a report does and does not touch", () => {
     expect(h).toContain("Looks fake or misleading: 1");
     expect(h).not.toContain(u);
     expect(h).not.toContain("@example.com");
+  });
+});
+
+describe("admin: hide, restore and the scam warning", () => {
+  beforeAll(() => {
+    // The test above swaps the session for an admin one; put the member-controlled one back.
+    vi.resetModules();
+    vi.doMock("@/lib/auth", () => ({
+      auth: async () =>
+        signedIn
+          ? { user: { id: signedIn, email: adminEmail ?? undefined } }
+          : null,
+    }));
+  });
+  const adminPost = async (slug: string, body: unknown) => {
+    const { POST } = await import("@/app/api/admin/jobs/[slug]/route");
+    return POST(
+      new Request("http://x/api", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ slug }) },
+    );
+  };
+  const state = async (slug: string) =>
+    (
+      await pool.query(
+        "SELECT status, hidden_reason, (scam_warning_at IS NOT NULL) AS warned FROM jobs WHERE slug = $1",
+        [slug],
+      )
+    ).rows[0];
+
+  it("is for the admin only", async () => {
+    process.env.ADMIN_EMAIL = "boss@example.com";
+    const slug = await job();
+    signedIn = null;
+    expect((await adminPost(slug, { action: "hide" })).status).toBe(401);
+    signedIn = await member();
+    adminEmail = "someone@example.com";
+    expect((await adminPost(slug, { action: "hide" })).status).toBe(401);
+    expect((await state(slug)).status).toBe("active");
+  });
+  it("hides, restores and warns, says so when nothing changed, and writes each change to the audit log", async () => {
+    process.env.ADMIN_EMAIL = "boss@example.com";
+    const admin = await member();
+    signedIn = admin;
+    adminEmail = "boss@example.com";
+    const slug = await job();
+    expect((await adminPost(slug, { action: "warn" })).status).toBe(200);
+    expect((await state(slug)).warned).toBe(true);
+    expect((await adminPost(slug, { action: "warn" })).status).toBe(409); // already on
+    expect((await adminPost(slug, { action: "hide" })).status).toBe(200);
+    expect(await state(slug)).toMatchObject({
+      status: "hidden",
+      hidden_reason: "admin",
+    });
+    expect((await adminPost(slug, { action: "restore" })).status).toBe(200);
+    expect(await state(slug)).toMatchObject({
+      status: "active",
+      hidden_reason: null,
+    });
+    expect((await adminPost(slug, { action: "unwarn" })).status).toBe(200);
+    expect((await state(slug)).warned).toBe(false);
+    const log = await pool.query(
+      "SELECT action FROM admin_audit_log WHERE admin_user_id = $1 AND detail = $2 ORDER BY created_at",
+      [admin, slug],
+    );
+    expect(log.rows.map((r) => r.action)).toEqual([
+      "job_scam_warning_on",
+      "job_hidden",
+      "job_restored",
+      "job_scam_warning_off",
+    ]);
+    const { revalidatePath } = await import("next/cache");
+    expect(revalidatePath).toHaveBeenCalledWith(`/jobs/${slug}`);
+  });
+  it("rejects an unknown action or a bad address", async () => {
+    process.env.ADMIN_EMAIL = "boss@example.com";
+    signedIn = await member();
+    adminEmail = "boss@example.com";
+    expect((await adminPost(await job(), { action: "delete" })).status).toBe(
+      400,
+    );
+    expect(
+      (await adminPost(await job(), { action: "hide", extra: 1 })).status,
+    ).toBe(400);
+    expect((await adminPost("Bad Slug!", { action: "hide" })).status).toBe(404);
+  });
+  it("restores only a job an admin hid, never one the ingest hid as a scam", async () => {
+    const slug = await job();
+    await pool.query(
+      "UPDATE jobs SET status = 'hidden', hidden_reason = 'scam' WHERE slug = $1",
+      [slug],
+    );
+    expect(await setJobHidden(slug, false)).toBe(false);
+    expect((await state(slug)).status).toBe("hidden");
+    expect(await setJobWarning("no-such-job", true)).toBe(false);
+  });
+  it("hides only an active job, so Restore can never make a removed or expired job live", async () => {
+    for (const status of ["removed", "expired"]) {
+      const slug = await job();
+      await pool.query("UPDATE jobs SET status = $2 WHERE slug = $1", [
+        slug,
+        status,
+      ]);
+      expect(await setJobHidden(slug, true)).toBe(false);
+      expect((await state(slug)).status).toBe(status);
+    }
+  });
+  it("lets a member report from the banner link: the sign-in continuation knows the action", () => {
+    expect(jobContinue("a-job", "report")).toBe("job:a-job:report");
+    expect(parseJobContinue("job:a-job:report")).toEqual({
+      slug: "a-job",
+      action: "report",
+    });
+    expect(afterSignIn("job:a-job:report")).toBe("/jobs/a-job?action=report");
+  });
+  it("shows the hide and warning buttons that fit the job's state", async () => {
+    const { JobReportActions } =
+      await import("@/components/admin/JobReportActions");
+    const h = (status: string, warned: boolean) =>
+      renderToStaticMarkup(
+        <JobReportActions
+          slug="a-job"
+          status={status}
+          hiddenReason={status === "hidden" ? "admin" : null}
+          warned={warned}
+        />,
+      );
+    expect(h("active", false)).toContain("Hide job");
+    expect(h("active", false)).toContain("Show scam warning");
+    expect(h("hidden", false)).toContain("Restore job");
+    expect(h("hidden", false)).not.toContain("Hide job");
+    expect(h("active", true)).toContain("Remove warning");
+    const scam = renderToStaticMarkup(
+      <JobReportActions
+        slug="a-job"
+        status="hidden"
+        hiddenReason="scam"
+        warned={false}
+      />,
+    );
+    expect(scam).toContain("Hidden by the scam filter");
+    expect(scam).not.toContain("Restore job");
+    expect(h("expired", false)).not.toContain("Hide job");
+  });
+});
+
+describe("migration 0018", () => {
+  it("is new, after 0017, and a nullable column only, safe to run twice", async () => {
+    const { MIGRATIONS } = await import("@/lib/migrations");
+    const ids = MIGRATIONS.map((x) => x.id);
+    expect(ids.indexOf("0018_job_scam_warning")).toBe(
+      ids.indexOf("0017_job_reports") + 1,
+    );
+    const sql = MIGRATIONS.find((x) => x.id === "0018_job_scam_warning")!.sql;
+    expect(sql).toMatch(
+      /ADD COLUMN IF NOT EXISTS scam_warning_at TIMESTAMPTZ;/,
+    );
+    expect(sql).not.toMatch(/NOT NULL|DROP |DELETE FROM|UPDATE /i);
+    await pool.query(sql);
+    await pool.query(sql);
   });
 });
 

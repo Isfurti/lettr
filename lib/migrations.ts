@@ -597,6 +597,12 @@ ALTER TABLE jobs ADD CONSTRAINT jobs_job_type_check CHECK (job_type IS NULL OR j
 );
 CREATE INDEX IF NOT EXISTS idx_job_reports_job ON job_reports (job_id);`,
   },
+  {
+    // Scam warning (new pages 2, screen 9): set by an admin on a job that members reported, and shown as a banner on that job's page.
+    // A nullable column only, so the previous deployment's code is unaffected.
+    id: "0018_job_scam_warning",
+    sql: `ALTER TABLE jobs ADD COLUMN IF NOT EXISTS scam_warning_at TIMESTAMPTZ;`,
+  },
 ];
 
 export function checksum(sql: string): string {

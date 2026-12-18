@@ -77,6 +77,18 @@ describe("/jobs/[slug]", () => {
     expect(html).not.toContain("short excerpt of this job");
   });
 
+  it("shows the scam warning only on a job an admin marked, with a report link, and not on others", async () => {
+    const source = newSource();
+    await load(source, [job(1), job(2)]);
+    const [a, b] = [await slugOf(source, "j1"), await slugOf(source, "j2")];
+    await pool.query("UPDATE jobs SET scam_warning_at = now() WHERE slug = $1", [a]);
+    const marked = await render(a);
+    expect(marked).toContain("Be careful with this job.");
+    expect(marked).toContain("Real employers do not ask you to pay a fee or to move to WhatsApp or Telegram.");
+    expect(marked).toContain(`href="/jobs/${a}?action=report"`);
+    expect(await render(b)).not.toContain("Be careful with this job.");
+  });
+
   it("never turns description text into markup", async () => {
     const source = newSource();
     await load(source, [job(1, { description: "&lt;p&gt;Hello &lt;img src=x onerror=alert(1)&gt;&lt;/p&gt; <script>alert(1)</script>" })]);

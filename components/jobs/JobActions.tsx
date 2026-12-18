@@ -17,6 +17,7 @@ const PROMPT: Record<JobAction, string> = {
   // Apply and Hide open the SignInPrompt, not this gate; they are here because every action needs a line.
   apply: "Sign up to apply",
   hide: "Sign up to hide this job",
+  report: "Sign up to report this job",
 };
 
 /**
@@ -281,7 +282,10 @@ function MemberActions({ slug, title, country, company, applyUrl, applyLabel }: 
 export function JobActions(props: JobFacts) {
   const { slug, title, company } = props;
   const { status } = useSession();
-  const [asked, setAsked] = useState<JobAction | null>(null);
+  // "report it" in the scam banner links here with ?action=report: a visitor is asked to sign up first.
+  const [asked, setAsked] = useState<JobAction | null>(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("action") === "report" ? "report" : null,
+  );
   const [opener, setOpener] = useState<HTMLElement | null>(null);
   if (status === "authenticated") return <MemberActions {...props} />;
   if (status !== "unauthenticated") return null;

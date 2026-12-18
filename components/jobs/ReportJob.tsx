@@ -119,12 +119,23 @@ export function ReportJob({
   title: string;
   company: string;
 }) {
-  const [step, setStep] = useState<"closed" | "form" | "sent">("closed");
+  // Coming back from a sign-in, or from "report it" in the scam banner, the form is already open.
+  const [step, setStep] = useState<"closed" | "form" | "sent">(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("action") === "report" ? "form" : "closed",
+  );
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (u.searchParams.get("action") === "report") {
+      u.searchParams.delete("action");
+      window.history.replaceState(null, "", u.pathname + u.search);
+    }
+  }, []);
 
   // Cancel, Done and Escape put focus back on the link that opened the form, as the sign-in prompt does.
   useEffect(() => {

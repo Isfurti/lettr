@@ -6,6 +6,7 @@ import { jobsStorage, latestRunPerSource } from "@/lib/jobs-db";
 import { providerOf } from "@/lib/jobs/sources";
 import { formatDateTime } from "@/lib/format-date";
 import { reportedJobs } from "@/lib/job-reports";
+import { JobReportActions } from "@/components/admin/JobReportActions";
 import { REPORT_REASONS, REPORT_REASON_LABEL } from "@/lib/job-report-reasons";
 
 export const metadata: Metadata = { title: "Jobs | Lettr Admin" };
@@ -71,6 +72,7 @@ export default async function AdminJobsPage() {
                   <th className="px-3 py-2 font-medium">Reasons</th>
                   <th className="px-3 py-2 font-medium">Last</th>
                   <th className="px-3 py-2 font-medium">Status</th>
+                  <th className="px-3 py-2 font-medium">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -89,7 +91,13 @@ export default async function AdminJobsPage() {
                         .join(" · ")}
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">{formatDateTime(r.lastReportedAt)}</td>
-                    <td className="px-3 py-2">{r.status}</td>
+                    <td className="px-3 py-2">
+                      {r.status}
+                      {r.warned ? " · warning shown" : ""}
+                    </td>
+                    <td className="px-3 py-2">
+                      <JobReportActions slug={r.slug} status={r.status} hiddenReason={r.hiddenReason} warned={r.warned} />
+                    </td>
                   </tr>
                 ))}
               </tbody>

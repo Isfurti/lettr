@@ -8,6 +8,7 @@ import { Footer } from "@/components/Footer";
 import { getJobBySlug, similarJobs, type JobDetail } from "@/lib/jobs-search";
 import { sourceCredit } from "@/lib/jobs/sources";
 import { clip } from "@/lib/jobs/normalize";
+import { TriangleAlert } from "lucide-react";
 import { JobActions } from "@/components/jobs/JobActions";
 import { VisitorApply } from "@/components/jobs/VisitorApply";
 import { YourMatch } from "@/components/jobs/YourMatch";
@@ -147,6 +148,18 @@ export default async function JobPage({ params }: { params: Params }) {
         </Link>
         <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0 max-w-[800px]">
+            {job.scamWarning && (
+              <div role="status" className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#f3c4bf] bg-[#fde8e6] px-4 py-3.5 text-sm leading-relaxed">
+                <TriangleAlert className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={2} aria-hidden="true" />
+                <p>
+                  <b>Be careful with this job.</b> Real employers do not ask you to pay a fee or to move to WhatsApp or Telegram. If this one does, do not pay, and{" "}
+                  <a href={`/jobs/${job.slug}?action=report`} rel="nofollow" className="font-bold underline">
+                    report it
+                  </a>
+                  .
+                </p>
+              </div>
+            )}
             <h1 className="font-brand font-extrabold text-[26px] sm:text-[30px] leading-tight tracking-tight">{job.title}</h1>
             <p className="mt-2 text-lg text-slate">{facts}</p>
             <p className="mt-2 text-sm text-slate">

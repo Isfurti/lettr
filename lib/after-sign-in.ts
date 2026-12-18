@@ -4,7 +4,7 @@
  * parameter can't be used to send people to another site.
  */
 // "match" is the "Your match" card: signing in brings the visitor back to the job, where the card now shows their match.
-export const JOB_ACTIONS = ["save", "tailor", "alert", "match", "apply", "hide"] as const;
+export const JOB_ACTIONS = ["save", "tailor", "alert", "match", "apply", "hide", "report"] as const;
 export type JobAction = (typeof JOB_ACTIONS)[number];
 
 // A job address as it is made (lib/jobs/normalize.ts makeSlug): lowercase words and digits joined by single hyphens.

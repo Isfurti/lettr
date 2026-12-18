@@ -36,6 +36,8 @@ export type ReportedJob = {
   title: string;
   companyName: string;
   status: string;
+  warned: boolean;
+  hiddenReason: string | null;
   total: number;
   byReason: Record<ReportReason, number>;
   lastReportedAt: Date;
@@ -45,7 +47,7 @@ export type ReportedJob = {
 export async function reportedJobs(limit = 100): Promise<ReportedJob[]> {
   await ensureSchema();
   const { rows } = await pool.query(
-    `SELECT j.slug, j.title, j.company_name, j.status, count(*)::int AS total, max(r.created_at) AS last_at,
+    `SELECT j.slug, j.title, j.company_name, j.status, (j.scam_warning_at IS NOT NULL) AS warned, j.hidden_reason, count(*)::int AS total, max(r.created_at) AS last_at,
             ${REPORT_REASONS.map((x) => `count(*) FILTER (WHERE r.reason = '${x}')::int AS n_${x}`).join(", ")}
        FROM job_reports r JOIN jobs j ON j.id = r.job_id
       GROUP BY j.id ORDER BY total DESC, last_at DESC LIMIT $1`,
@@ -56,6 +58,8 @@ export async function reportedJobs(limit = 100): Promise<ReportedJob[]> {
     title: x.title,
     companyName: x.company_name,
     status: x.status,
+    warned: Boolean(x.warned),
+    hiddenReason: x.hidden_reason ?? null,
     total: x.total,
     lastReportedAt: x.last_at,
     byReason: Object.fromEntries(

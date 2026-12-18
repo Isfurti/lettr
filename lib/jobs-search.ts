@@ -356,13 +356,15 @@ export type JobDetail = JobCard & {
   descriptionText: string | null;
   /** Slug of the earliest listed copy of this job when this row is a later copy of it; else null. */
   canonicalSlug: string | null;
+  /** True when an admin marked this job with a scam warning. The page shows a banner. */
+  scamWarning: boolean;
 };
 
 /** The job behind a slug in any state; the page decides what to show. Null when there is no such job. */
 export async function getJobBySlug(slug: string, now = new Date()): Promise<JobDetail | null> {
   await ensureSchema();
   const r = await pool.query(
-    `SELECT ${CARD_COLS}, j.status, j.expires_at, j.display, j.description_text,
+    `SELECT ${CARD_COLS}, j.status, j.expires_at, j.display, j.description_text, (j.scam_warning_at IS NOT NULL) AS scam_warning,
             (SELECT d.slug FROM jobs d
               WHERE j.dedupe_key IS NOT NULL AND d.dedupe_key = j.dedupe_key AND d.id <> j.id
                 AND d.status = 'active' AND d.expires_at > $2
@@ -380,6 +382,7 @@ export async function getJobBySlug(slug: string, now = new Date()): Promise<JobD
     display: x.display,
     descriptionText: x.description_text,
     canonicalSlug: x.canonical_slug,
+    scamWarning: Boolean(x.scam_warning),
   };
 }
 
