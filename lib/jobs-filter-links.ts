@@ -20,5 +20,5 @@ export function toggled(list: string[] | undefined, value: string): string[] {
 
 /** Everything but the keywords removed: what both "Clear all" links do. */
 export function clearFiltersHref(f: Plain): string {
-  return searchHref(f, { place: undefined, country: undefined, remote: undefined, mode: undefined, experience: undefined, salary: undefined, posted: undefined, by: undefined });
+  return searchHref(f, { place: undefined, country: undefined, remote: undefined, mode: undefined, experience: undefined, type: undefined, salary: undefined, payMin: undefined, payMax: undefined, posted: undefined, by: undefined });
 }

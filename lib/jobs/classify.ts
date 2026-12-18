@@ -8,6 +8,14 @@ export type WorkMode = "remote" | "hybrid" | "onsite";
 export type ExperienceLevel = "internship" | "fresher" | "1-3" | "3-5" | "5+";
 
 export const WORK_MODES: WorkMode[] = ["remote", "hybrid", "onsite"];
+export type JobType = "full-time" | "part-time" | "contract" | "internship";
+export const JOB_TYPES: JobType[] = ["full-time", "part-time", "contract", "internship"];
+export const JOB_TYPE_LABEL: Record<JobType, string> = {
+  "full-time": "Full-time",
+  "part-time": "Part-time",
+  contract: "Contract",
+  internship: "Internship",
+};
 export const EXPERIENCE_LEVELS: ExperienceLevel[] = ["fresher", "1-3", "3-5", "5+", "internship"];
 
 export const WORK_MODE_LABEL: Record<WorkMode, string> = { remote: "Remote", hybrid: "Hybrid", onsite: "On-site" };
@@ -84,5 +92,39 @@ export function experienceLevelOf(input: { title: string; description: string | 
   if (senior) return "5+";
   if (junior) return "1-3";
   if (/\b(freshers?|entry[- ]level|new grads?)\b[^.\n]{0,40}\b(welcome|can apply|eligible|encouraged|apply)\b/i.test(body)) return "fresher";
+  return null;
+}
+
+/**
+ * Full-time, part-time, contract or internship, read from the title and from the statements a post makes about the role
+ * itself ("This is a part-time role", "Employment type: Contract"). A passing mention ("full-time employees get benefits")
+ * says nothing about this job, so it does not count. Null when the text does not say.
+ */
+export function jobTypeOf(input: { title: string; description: string | null }): JobType | null {
+  const title = input.title;
+  const body = (input.description ?? "").slice(0, READ_CHARS);
+  if (/\b(intern|interns|internship|internships)\b/i.test(title)) return "internship";
+  if (/\b(contract|contractor|freelance|temporary)\b(?!\s+(management|law|negotiation|compliance|review|specialist|administrator|manager))/i.test(title)) return "contract";
+  if (/\bpart[- ]?time\b/i.test(title)) return "part-time";
+  if (/\bfull[- ]?time\b/i.test(title)) return "full-time";
+
+  // A labelled field is the clearest statement a post can make.
+  const field = /\b(?:employment|job|position|work)\s+type\s*[:\-–]\s*(full[- ]?time|part[- ]?time|contract(?:or)?|temporary|internship|intern)\b/i.exec(body);
+  const named = field?.[1].toLowerCase().replace(/[- ]/g, "");
+  if (named) {
+    if (named.startsWith("full")) return "full-time";
+    if (named.startsWith("part")) return "part-time";
+    if (named.startsWith("intern")) return "internship";
+    return "contract";
+  }
+
+  // "This is a ..." and its close relatives, which are about the role. Only the top of the post is read for the short forms.
+  const about = String.raw`(?:this (?:is an?|role is an?|position is an?|job is an?)|the (?:role|position) is an?|we are (?:hiring|looking for) an?)`;
+  const head = body.slice(0, 1500);
+  if (new RegExp(String.raw`${about}\s+(?:paid\s+)?(?:\d+[- ]month\s+)?intern(?:ship)?\b`, "i").test(body)) return "internship";
+  if (new RegExp(String.raw`${about}\s+(?:\d+[- ]month\s+)?(?:contract|temporary|fixed[- ]term)\b`, "i").test(body)) return "contract";
+  if (/\b(?:contract|temporary) (?:role|position|opportunity)\b/i.test(head) && !/\b(?:no|not|non)[- ](?:a )?(?:contract|temporary)\b/i.test(head)) return "contract";
+  if (new RegExp(String.raw`${about}\s+part[- ]?time\b`, "i").test(body) || /\bpart[- ]?time (?:role|position|opportunity)\b/i.test(head)) return "part-time";
+  if (new RegExp(String.raw`${about}\s+(?:permanent\s+)?full[- ]?time\b`, "i").test(body) || /\bfull[- ]?time (?:role|position|opportunity)\b/i.test(head)) return "full-time";
   return null;
 }

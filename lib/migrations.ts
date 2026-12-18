@@ -573,6 +573,15 @@ ALTER TABLE member_profiles ADD CONSTRAINT member_profiles_contact_email_len CHE
 -- first contact email a member adds is never published on the strength of that old yes. Runs once, when the column is first added.
 UPDATE member_profiles SET show_email = FALSE WHERE show_email AND contact_email IS NULL;`,
   },
+  {
+    // Phone and USA filters (new pages 1): whether a job is full-time, part-time, contract or an internship. A nullable column only, so
+    // the previous deployment's code is unaffected. It is filled from the job text when a job is next ingested, and stays empty where
+    // the text does not say.
+    id: "0016_job_type",
+    sql: `ALTER TABLE jobs ADD COLUMN IF NOT EXISTS job_type TEXT;
+ALTER TABLE jobs DROP CONSTRAINT IF EXISTS jobs_job_type_check;
+ALTER TABLE jobs ADD CONSTRAINT jobs_job_type_check CHECK (job_type IS NULL OR job_type IN ('full-time', 'part-time', 'contract', 'internship'));`,
+  },
 ];
 
 export function checksum(sql: string): string {

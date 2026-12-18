@@ -1,6 +1,9 @@
 import pool, { ensureSchema } from "./db";
 import { SITEMAP_CHUNK } from "./jobs/sitemap-config";
-import { EXPERIENCE_LEVELS, WORK_MODES } from "./jobs/classify";
+import { EXPERIENCE_LEVELS, JOB_TYPES, WORK_MODES } from "./jobs/classify";
+import { MAX_PAY, SALARY_BANDS } from "./jobs-filter-model";
+
+export { SALARY_BANDS };
 import { PROVIDERS } from "./jobs/sources";
 
 /**
@@ -22,12 +25,17 @@ export type JobFilters = {
   page: number;
   /** Only jobs read as one of these experience levels (a job whose text did not say is left out). */
   experience?: string[];
+  /** Only jobs read as one of these types: full-time, part-time, contract, internship. */
+  type?: string[];
   /** Only jobs read as one of these work modes. */
   mode?: string[];
   /** First seen within this many days: 1 or 7. */
   posted?: 1 | 7;
   /** Pay bands in LPA (rupees, a year): "0-3", "3-6", "6-10", "10-15", "15+" or "none" (not disclosed). */
   salary?: string[];
+  /** Pay in US dollars a year, for a USA search: only jobs whose shown pay range reaches `payMin` and starts at or below `payMax`. */
+  payMin?: number;
+  payMax?: number;
   /** Where the job was read from: a company's own board, or a job site that collects listings. */
   by?: "company" | "other";
   /** "new" orders by date; anything else is best match when there are keywords, newest otherwise. */
@@ -36,15 +44,6 @@ export type JobFilters = {
   excludeFor?: string;
 };
 
-/** The pay bands the Search page offers, in LPA. `max` is exclusive; null means no upper limit. */
-export const SALARY_BANDS = [
-  { id: "none", label: "Not disclosed" },
-  { id: "0-3", label: "Up to 3", min: 0, max: 3 },
-  { id: "3-6", label: "3 to 6", min: 3, max: 6 },
-  { id: "6-10", label: "6 to 10", min: 6, max: 10 },
-  { id: "10-15", label: "10 to 15", min: 10, max: 15 },
-  { id: "15+", label: "15 and above", min: 15, max: null },
-] as const;
 const SALARY_IDS: string[] = SALARY_BANDS.map((b) => b.id);
 
 export type JobCard = {
@@ -63,12 +62,13 @@ export type JobCard = {
   currency: string | null;
   workMode: string | null;
   experienceLevel: string | null;
+  jobType: string | null;
   skillTokens: string[];
 };
 
 /** The columns every list of jobs reads, so each list builds the same card. */
 const CARD_COLS =
-  "j.id, j.slug, j.title, j.company_name, j.location_text, j.country_code, j.remote, j.source, j.apply_url, j.first_seen_at, j.salary_min, j.salary_max, j.currency, j.work_mode, j.experience_level, j.skill_tokens";
+  "j.id, j.slug, j.title, j.company_name, j.location_text, j.country_code, j.remote, j.source, j.apply_url, j.first_seen_at, j.salary_min, j.salary_max, j.currency, j.work_mode, j.experience_level, j.job_type, j.skill_tokens";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function toCard(x: any): JobCard {
@@ -88,6 +88,7 @@ function toCard(x: any): JobCard {
     currency: x.currency ?? null,
     workMode: x.work_mode ?? null,
     experienceLevel: x.experience_level ?? null,
+    jobType: x.job_type ?? null,
     skillTokens: x.skill_tokens ?? [],
   };
 }
@@ -108,8 +109,16 @@ export function parseFilters(raw: Raw): JobFilters {
   ];
   const experience = list(raw.experience, EXPERIENCE_LEVELS);
   const mode = list(raw.mode, WORK_MODES);
+  const type = list(raw.type, JOB_TYPES);
   // The bands are rupees a year, so they mean nothing outside India; a salary left in the address after the country changes is dropped.
   const salary = country === "IN" ? list(raw.salary, SALARY_IDS) : [];
+  const pay = (v: string | string[] | undefined) => {
+    const n = Number.parseInt(one(v), 10);
+    return Number.isFinite(n) && n > 0 ? Math.min(n, MAX_PAY) : undefined;
+  };
+  // Dollars a year mean nothing outside the USA, so a pay range left in the address after the country changes is dropped.
+  const payMin = country === "US" ? pay(raw.payMin) : undefined;
+  const payMax = country === "US" ? pay(raw.payMax) : undefined;
   const posted = one(raw.posted) === "1" ? 1 : one(raw.posted) === "7" ? 7 : undefined;
   const by = one(raw.by) === "company" || one(raw.by) === "other" ? (one(raw.by) as "company" | "other") : undefined;
   return {
@@ -120,7 +129,10 @@ export function parseFilters(raw: Raw): JobFilters {
     page: Number.isFinite(page) ? Math.min(Math.max(page, 1), MAX_PAGE) : 1,
     ...(experience.length ? { experience } : {}),
     ...(mode.length ? { mode } : {}),
+    ...(type.length ? { type } : {}),
     ...(salary.length ? { salary } : {}),
+    ...(payMin ? { payMin } : {}),
+    ...(payMax ? { payMax } : {}),
     ...(posted ? { posted } : {}),
     ...(by ? { by } : {}),
     ...(one(raw.sort) === "new" ? { sort: "new" as const } : {}),
@@ -136,7 +148,10 @@ export function filtersToQuery(f: Partial<JobFilters>, page?: number): string {
   if (f.remote) p.set("remote", "1");
   if (f.experience?.length) p.set("experience", f.experience.join(","));
   if (f.mode?.length) p.set("mode", f.mode.join(","));
+  if (f.type?.length) p.set("type", f.type.join(","));
   if (f.salary?.length) p.set("salary", f.salary.join(","));
+  if (f.payMin) p.set("payMin", String(f.payMin));
+  if (f.payMax) p.set("payMax", String(f.payMax));
   if (f.posted) p.set("posted", String(f.posted));
   if (f.by) p.set("by", f.by);
   if (f.sort) p.set("sort", f.sort);
@@ -179,6 +194,10 @@ function where(f: JobFilters, now: Date): { sql: string; params: unknown[]; qInd
     params.push(f.experience);
     parts.push(`j.experience_level = ANY($${params.length}::text[])`);
   }
+  if (f.type?.length) {
+    params.push(f.type);
+    parts.push(`j.job_type = ANY($${params.length}::text[])`);
+  }
   if (f.mode?.length) {
     params.push(f.mode);
     // A job a feed marks remote is remote even when its text never said so.
@@ -204,6 +223,18 @@ function where(f: JobFilters, now: Date): { sql: string; params: unknown[]; qInd
       return `(${SHOWN_INR} AND COALESCE(j.salary_max, j.salary_min) >= ${lo}${hi == null ? "" : ` AND COALESCE(j.salary_min, j.salary_max) < ${hi}`})`;
     }).filter(Boolean);
     if (ors.length) parts.push(`(${ors.join(" OR ")})`);
+  }
+  if (f.payMin || f.payMax) {
+    // Dollars a year, and only a figure the row would show (at least $20,000: smaller ones are hourly or monthly pay sent as if yearly).
+    parts.push("(j.currency = 'USD' AND COALESCE(j.salary_min, j.salary_max) >= 20000)");
+    if (f.payMin) {
+      params.push(f.payMin);
+      parts.push(`COALESCE(j.salary_max, j.salary_min) >= $${params.length}`);
+    }
+    if (f.payMax) {
+      params.push(f.payMax);
+      parts.push(`COALESCE(j.salary_min, j.salary_max) <= $${params.length}`);
+    }
   }
   if (f.by) {
     const own = Object.values(PROVIDERS).filter((p) => p.policy === "full" && p.id !== "usajobs").map((p) => `${p.id}:%`);
@@ -385,4 +416,12 @@ export async function topCities(f: JobFilters, limit = 6, now = new Date()): Pro
     w.params
   );
   return r.rows.map((x) => ({ city: x.city as string, n: x.n as number }));
+}
+
+/** How many listed jobs match, and nothing else: what the phone filter sheet asks for as someone changes the choices. */
+export async function countJobs(f: JobFilters, now = new Date()): Promise<number> {
+  await ensureSchema();
+  const w = where(f, now);
+  const r = await pool.query(`SELECT count(*)::int AS n FROM jobs j WHERE ${w.sql}`, w.params);
+  return r.rows[0].n;
 }

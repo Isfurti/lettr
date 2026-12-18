@@ -44,6 +44,8 @@ export type NormalizedJob = {
   skillTokens: string[];
   /** How the job is worked, read from its text; null when the text does not say. */
   workMode: import("./classify").WorkMode | null;
+  /** Full-time, part-time, contract or internship, read from its text; null when the text does not say. */
+  jobType: import("./classify").JobType | null;
   /** How much experience it asks for, read from its text; null when the text does not say. */
   experienceLevel: import("./classify").ExperienceLevel | null;
   /** Hash of everything shown or matched on, so an unchanged job is only touched, not rewritten. */

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { SALARY_BANDS, type JobFilters } from "@/lib/jobs-search";
+import { filtersToQuery, type JobFilters } from "@/lib/jobs-search";
+import { LEVEL_GROUPS, MAX_PAY, SALARY_BANDS } from "@/lib/jobs-filter-model";
 import { clearFiltersHref, searchHref, toggled } from "@/lib/jobs-filter-links";
-import { EXPERIENCE_LABEL, EXPERIENCE_LEVELS, WORK_MODE_LABEL, WORK_MODES } from "@/lib/jobs/classify";
+import { EXPERIENCE_LABEL, EXPERIENCE_LEVELS, JOB_TYPE_LABEL, JOB_TYPES, WORK_MODE_LABEL, WORK_MODES } from "@/lib/jobs/classify";
 import { countryName } from "@/lib/job-feed";
 
 type Plain = Omit<JobFilters, "page" | "excludeFor">;
@@ -41,12 +42,44 @@ function Option({ href, on, label, count }: { href: string; on: boolean; label: 
   );
 }
 
+/**
+ * The pay range for a USA search: a minimum and a maximum in dollars a year. It is a plain form, so it works without scripts;
+ * everything else already chosen rides along as hidden fields. Only jobs that show a pay of $20,000 a year or more can match.
+ */
+function PayRange({ f }: { f: Plain }) {
+  const rest = new URLSearchParams(filtersToQuery({ ...f, payMin: undefined, payMax: undefined }));
+  return (
+    <Group title="Pay (US$ a year)">
+      <li>
+        <form action="/jobs" method="get" className="grid gap-2">
+          {[...rest.entries()].map(([k, v]) => (
+            <input key={k} type="hidden" name={k} value={v} />
+          ))}
+          <label className="grid gap-1 text-[13px]">
+            <span className="text-ink-soft">Minimum</span>
+            <input name="payMin" type="number" inputMode="numeric" min={0} max={MAX_PAY} step={1000} defaultValue={f.payMin ?? ""} placeholder="e.g. 60000" className="rounded-lg border border-[#c9c2b0] px-3 min-h-11 md:min-h-9 bg-white" />
+          </label>
+          <label className="grid gap-1 text-[13px]">
+            <span className="text-ink-soft">Maximum</span>
+            <input name="payMax" type="number" inputMode="numeric" min={0} max={MAX_PAY} step={1000} defaultValue={f.payMax ?? ""} placeholder="e.g. 120000" className="rounded-lg border border-[#c9c2b0] px-3 min-h-11 md:min-h-9 bg-white" />
+          </label>
+          <button type="submit" className="rounded-full border border-ink px-4 min-h-11 md:min-h-9 text-[13px] font-bold">
+            Apply pay range
+          </button>
+        </form>
+      </li>
+    </Group>
+  );
+}
+
 /** How many filters are on, for the phone button. Keywords and place are in the search bar, not here. */
 export function activeFilterCount(f: Plain): number {
   return (
     (f.posted ? 1 : 0) +
     (f.country ? 1 : 0) +
     (f.experience?.length ?? 0) +
+    (f.type?.length ?? 0) +
+    (f.payMin || f.payMax ? 1 : 0) +
     (new Set([...(f.mode ?? []), ...(f.remote ? ["remote"] : [])]).size) +
     (f.salary?.length ?? 0) +
     (f.by ? 1 : 0)
@@ -68,6 +101,7 @@ export function SearchFilters({
   cities: { city: string; n: number }[];
 }) {
   const remoteOn = Boolean(f.remote) || (f.mode ?? []).includes("remote");
+  const usa = f.country === "US";
   const anyOn = activeFilterCount(f) > 0 || Boolean(f.place);
   const href = (patch: Partial<Record<keyof Plain, unknown>>) => searchHref(f, patch);
   return (
@@ -101,11 +135,30 @@ export function SearchFilters({
           return <Option key={m} href={href(patch)} on={on} label={WORK_MODE_LABEL[m]} />;
         })}
       </Group>
-      <Group title="Experience">
-        {EXPERIENCE_LEVELS.map((e) => (
-          <Option key={e} href={href({ experience: toggled(f.experience, e) })} on={(f.experience ?? []).includes(e)} label={EXPERIENCE_LABEL[e]} />
-        ))}
-      </Group>
+      {usa ? (
+        <Group title="Experience level">
+          {LEVEL_GROUPS.map((g) => {
+            const has = f.experience ?? [];
+            const on = g.levels.every((l) => has.includes(l));
+            const next = on ? has.filter((l) => !(g.levels as string[]).includes(l)) : [...new Set([...has, ...g.levels])];
+            return <Option key={g.id} href={href({ experience: next })} on={on} label={g.label} />;
+          })}
+        </Group>
+      ) : (
+        <Group title="Experience">
+          {EXPERIENCE_LEVELS.map((e) => (
+            <Option key={e} href={href({ experience: toggled(f.experience, e) })} on={(f.experience ?? []).includes(e)} label={EXPERIENCE_LABEL[e]} />
+          ))}
+        </Group>
+      )}
+      {usa && (
+        <Group title="Job type">
+          {JOB_TYPES.map((t) => (
+            <Option key={t} href={href({ type: toggled(f.type, t) })} on={(f.type ?? []).includes(t)} label={JOB_TYPE_LABEL[t]} />
+          ))}
+        </Group>
+      )}
+      {usa && <PayRange f={f} />}
       {f.country === "IN" && (
         <Group title="Salary (LPA)">
           {SALARY_BANDS.map((b) => (

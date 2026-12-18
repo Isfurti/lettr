@@ -12,6 +12,7 @@ vi.mock("@/components/SiteHeader", () => ({ SiteHeader: ({ signedIn }: { signedI
 vi.mock("@/components/PublicNav", () => ({ PublicNav: () => null }));
 vi.mock("@/components/Footer", () => ({ Footer: () => null }));
 // The row buttons ask the browser session who is looking; in static markup nobody is signed in.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ status: "unauthenticated" }), signIn: vi.fn(), signOut: vi.fn() }));
 
 const sources: string[] = [];
@@ -362,5 +363,84 @@ describe("alerts keep the filters of the search they were made from", () => {
     // Without India the rupee bands mean nothing, so they are dropped and nothing is left to search for.
     expect(alertQueryFrom({ country: "US", salary: ["6-10"] })).toMatchObject({ country: "US" });
     expect(alertQueryFrom({ salary: ["6-10"] })).toBeNull();
+  });
+});
+
+describe("job type and USA pay filters", () => {
+  it("reads the type from the title and from statements about the role, and leaves the rest empty", async () => {
+    const { jobTypeOf } = await import("@/lib/jobs/classify");
+    const t = (title: string, description: string | null = null) => jobTypeOf({ title, description });
+    expect(t("Data Analyst Intern")).toBe("internship");
+    expect(t("Contract Data Analyst")).toBe("contract");
+    expect(t("Data Analyst (Part-Time)")).toBe("part-time");
+    expect(t("Data Analyst - Full Time")).toBe("full-time");
+    expect(t("Data Analyst", "Employment type: Part-time")).toBe("part-time");
+    expect(t("Data Analyst", "Job Type - Contractor")).toBe("contract");
+    expect(t("Data Analyst", "This is a full-time position based in Austin.")).toBe("full-time");
+    expect(t("Data Analyst", "We are hiring a contract analyst. This is a 6-month contract role.")).toBe("contract");
+    expect(t("Data Analyst", "This is a paid internship for students.")).toBe("internship");
+    // A passing mention is not a statement about the role.
+    expect(t("Data Analyst", "Full-time employees get health benefits and 20 days of leave.")).toBeNull();
+    expect(t("Data Analyst", "We do not hire contractors for this team.")).toBeNull();
+    expect(t("Contract Management Specialist")).toBeNull();
+    expect(t("Data Analyst", null)).toBeNull();
+  });
+
+  it("stores the type, keeps it when a run has no description, and filters on it", async () => {
+    const w = word();
+    const gh = newSource("greenhouse");
+    await load(gh, [
+      job(1, { title: `${w} Full Time Analyst`, countryCode: "US", locationText: "Austin, TX" }),
+      job(2, { title: `${w} Contract Analyst`, countryCode: "US", locationText: "Austin, TX" }),
+      job(3, { title: `${w} Plain Analyst`, countryCode: "US", locationText: "Austin, TX" }),
+    ]);
+    const titles = (r: { jobs: { title: string }[] }) => r.jobs.map((j) => j.title).sort();
+    const run = (over: Record<string, unknown>) => searchJobs({ ...parseFilters({ q: w }), ...over } as ReturnType<typeof parseFilters>, now);
+    expect(titles(await run({ type: ["full-time"] }))).toEqual([`${w} Full Time Analyst`]);
+    expect(titles(await run({ type: ["full-time", "contract"] }))).toEqual([`${w} Contract Analyst`, `${w} Full Time Analyst`]);
+    const r = await run({ type: ["contract"] });
+    expect(r.jobs[0].jobType).toBe("contract");
+    // A run that only has the title (no description) must not wipe a type the description gave.
+    await pool.query("UPDATE jobs SET job_type = 'part-time' WHERE source = $1 AND source_job_id = 'j3'", [gh]);
+    await load(gh, [job(3, { title: `${w} Plain Analyst`, countryCode: "US", locationText: "Austin, TX", description: null })]);
+    expect(titles(await run({ type: ["part-time"] }))).toEqual([`${w} Plain Analyst`]);
+  });
+
+  it("filters a USA search by yearly dollar pay, and only on shown figures", async () => {
+    const w = word();
+    const gh = newSource("greenhouse");
+    const us = { countryCode: "US", locationText: "Austin, TX", currency: "USD" };
+    await load(gh, [
+      job(1, { title: `${w} Low`, ...us, salaryMin: 60_000, salaryMax: 80_000 }),
+      job(2, { title: `${w} High`, ...us, salaryMin: 150_000, salaryMax: 190_000 }),
+      job(3, { title: `${w} Hourly`, ...us, salaryMin: 45, salaryMax: 60 }), // hourly pay sent as if yearly is never shown, so never matched
+      job(4, { title: `${w} Undisclosed`, ...us }),
+    ]);
+    const titles = (r: { jobs: { title: string }[] }) => r.jobs.map((j) => j.title).sort();
+    const run = (over: Record<string, unknown>) => searchJobs({ ...parseFilters({ q: w, country: "US" }), ...over } as ReturnType<typeof parseFilters>, now);
+    expect(titles(await run({ payMin: 100_000 }))).toEqual([`${w} High`]);
+    expect(titles(await run({ payMax: 100_000 }))).toEqual([`${w} Low`]);
+    expect(titles(await run({ payMin: 70_000, payMax: 160_000 }))).toEqual([`${w} High`, `${w} Low`]);
+    expect(titles(await run({}))).toHaveLength(4);
+  });
+
+  it("puts type and pay in the address, and drops pay outside the USA", () => {
+    const p = parseFilters({ country: "US", type: "contract,bogus,full-time", payMin: "50000", payMax: "x" });
+    expect(p).toMatchObject({ type: ["contract", "full-time"], payMin: 50000 });
+    expect(p.payMax).toBeUndefined();
+    expect(filtersToQuery(p)).toBe("?country=US&type=contract%2Cfull-time&payMin=50000");
+    expect(parseFilters({ country: "IN", payMin: "50000" }).payMin).toBeUndefined();
+    expect(parseFilters({ country: "US", payMin: "99999999999" }).payMin).toBe(10_000_000);
+  });
+
+  it("adds the type column in its own migration after 0015, additive and safe to run twice", async () => {
+    const { MIGRATIONS } = await import("@/lib/migrations");
+    const ids = MIGRATIONS.map((x) => x.id);
+    expect(ids.indexOf("0016_job_type")).toBe(ids.indexOf("0015_member_profile_contact_email") + 1);
+    const sql = MIGRATIONS.find((x) => x.id === "0016_job_type")!.sql;
+    expect(sql).toMatch(/ADD COLUMN IF NOT EXISTS job_type TEXT/);
+    expect(sql).not.toMatch(/DROP COLUMN|DROP TABLE|DELETE FROM|UPDATE /i);
+    await pool.query(sql);
+    await pool.query(sql);
   });
 });

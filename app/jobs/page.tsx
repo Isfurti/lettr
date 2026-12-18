@@ -11,7 +11,7 @@ import { countryName, toFeedJob } from "@/lib/job-feed";
 import { alertQueryFrom } from "@/lib/job-alerts";
 import { getSearchProfile } from "@/lib/search-profile";
 import { JobRow } from "@/components/jobs/JobRow";
-import { CollapsibleFilters } from "@/components/jobs/CollapsibleFilters";
+import { FilterSheet } from "@/components/jobs/FilterSheet";
 import { SearchFilters, activeFilterCount } from "@/components/jobs/SearchFilters";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -64,9 +64,16 @@ export default async function JobsPage({ searchParams }: { searchParams: SP }) {
         <h1 className="sr-only">Jobs</h1>
         <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-x-6 lg:items-start">
           <aside aria-label="Filters" className="mb-4 lg:mb-0">
-            <CollapsibleFilters active={activeFilterCount(f)}>
+            {/* A phone gets the Filters button and its bottom sheet; from the desktop width the panel is always open. */}
+            <FilterSheet
+              query={filtersToQuery(f).replace(/^\?/, "")}
+              total={total}
+              countries={countries.map((c) => ({ code: c, label: c === "US" ? "USA" : countryName(c) }))}
+              cities={cities.map((c) => c.city)}
+            />
+            <div className="hidden lg:block">
               <SearchFilters f={f} countries={countries} cities={cities} />
-            </CollapsibleFilters>
+            </div>
           </aside>
 
           <div className="min-w-0 grid gap-3">
@@ -84,6 +91,9 @@ export default async function JobsPage({ searchParams }: { searchParams: SP }) {
               {f.remote && <input type="hidden" name="remote" value="1" />}
               {f.experience && <input type="hidden" name="experience" value={f.experience.join(",")} />}
               {f.mode && <input type="hidden" name="mode" value={f.mode.join(",")} />}
+              {f.type && <input type="hidden" name="type" value={f.type.join(",")} />}
+              {f.payMin && <input type="hidden" name="payMin" value={f.payMin} />}
+              {f.payMax && <input type="hidden" name="payMax" value={f.payMax} />}
               {f.salary && <input type="hidden" name="salary" value={f.salary.join(",")} />}
               {f.posted && <input type="hidden" name="posted" value={f.posted} />}
               {f.by && <input type="hidden" name="by" value={f.by} />}

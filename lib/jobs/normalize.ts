@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { extractKeywords } from "../ats-score";
-import { experienceLevelOf, workModeOf } from "./classify";
+import { experienceLevelOf, jobTypeOf, workModeOf } from "./classify";
 import type { DisplayPolicy, NormalizedJob, RawJob } from "./types";
 
 const NAMED: Record<string, string> = {
@@ -172,7 +172,8 @@ export function normalizeJob(raw: RawJob, policy: DisplayPolicy): NormalizedJob 
   const metaHash = sha([companyName, title, locationText, countryCode, !!raw.remote, min, max, currencyCode, policy, applyUrl, dedupe]);
   const workMode = workModeOf({ title, locationText, remote: !!raw.remote, description: fullText || null });
   const experienceLevel = experienceLevelOf({ title, description: fullText || null });
-  const descHash = descriptionText === null ? "-" : sha([descriptionText, skillTokens, scam !== null, workMode, experienceLevel]);
+  const jobType = jobTypeOf({ title, description: fullText || null });
+  const descHash = descriptionText === null ? "-" : sha([descriptionText, skillTokens, scam !== null, workMode, experienceLevel, jobType]);
   const contentHash = `${metaHash}.${descHash}`;
 
   return {
@@ -192,6 +193,7 @@ export function normalizeJob(raw: RawJob, policy: DisplayPolicy): NormalizedJob 
     skillTokens,
     workMode,
     experienceLevel,
+    jobType,
     contentHash,
     scamReason: scam,
   };
