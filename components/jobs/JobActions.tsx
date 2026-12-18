@@ -10,6 +10,7 @@ const PROMPT: Record<JobAction, string> = {
   save: "Sign up to save this job",
   tailor: "Sign up to tailor your resume to this job",
   alert: "Sign up to create a job alert",
+  // Not shown by any prompt: the "Your match" card has its own wording. It is here because every action needs a line.
   match: "Sign up to see how well you match this job",
 };
 

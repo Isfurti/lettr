@@ -28,7 +28,7 @@ const NAV: readonly (readonly [string, string, SectionIconName])[] = [
   ["Your data", "#data", "data"],
 ];
 
-const heading = "font-brand font-extrabold text-xl inline-flex items-center gap-2.5";
+const heading = "font-brand font-extrabold text-xl flex items-center gap-2.5";
 
 const card = "bg-white border border-rule rounded-2xl p-5 sm:p-6 scroll-mt-4";
 

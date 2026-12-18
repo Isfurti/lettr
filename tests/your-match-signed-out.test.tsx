@@ -39,9 +39,17 @@ describe("Your match, signed out", () => {
     expect(render(0)).toBe("");
   });
 
-  it("shows nothing while the session loads, and nothing yet for a member (their match arrives after the page loads)", () => {
-    expect(render(5, "loading")).toBe("");
-    expect(render(5, "authenticated")).toBe("");
+  it("keeps room, with nothing readable in it, while the browser finds out who is looking and a member's match loads", () => {
+    for (const s of ["loading", "authenticated"] as const) {
+      const html = render(5, s);
+      expect(html).toContain('aria-hidden="true"');
+      expect(html).not.toContain("Your match");
+    }
+  });
+
+  it("keeps no room for a job with too few skills", () => {
+    for (const s of ["loading", "authenticated", "unauthenticated"] as const)
+      expect(render(1, s)).toBe("");
   });
 });
 

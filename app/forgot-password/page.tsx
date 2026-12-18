@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CardPage } from "@/components/AuthShell";
-import { ResetLinkSent } from "@/components/auth/ResetLinkSent";
+import { ResetLinkSent, resetView } from "@/components/auth/ResetLinkSent";
 
 /** Seconds before "Send it again" can be used. The server also limits how many reset emails one address gets. */
 const RESEND_WAIT_SECONDS = 30;
+/** The server sends at most 3 reset emails per address in 15 minutes: the first one and two more. After that the page stops offering the button. */
+const MAX_RESENDS = 2;
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -14,6 +16,8 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const [resent, setResent] = useState(false);
+  const [sentOnce, setSentOnce] = useState(false);
+  const [resends, setResends] = useState(0);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -23,8 +27,12 @@ export default function ForgotPasswordPage() {
 
   async function submit(e?: React.FormEvent) {
     e?.preventDefault();
-    if (status === "sent" && wait > 0) return;
-    const again = status === "sent";
+    const again = sentOnce;
+    if (again && (wait > 0 || status === "sending" || resends >= MAX_RESENDS)) return;
+    if (!email.trim()) {
+      setError("Enter a full email address, like name@example.com.");
+      return;
+    }
     setStatus("sending");
     setError(null);
     setResent(false);
@@ -37,7 +45,7 @@ export default function ForgotPasswordPage() {
       if (!res.ok && res.status !== 400) throw new Error("server");
       if (res.status === 400) {
         setError("Enter a full email address, like name@example.com.");
-        setStatus("idle");
+        setStatus(again ? "sent" : "idle");
         return;
       }
       const body = await res.json().catch(() => ({}));
@@ -53,13 +61,15 @@ export default function ForgotPasswordPage() {
     // Always show the same success state, regardless of whether the email
     // exists - the API deliberately doesn't reveal that either.
     setStatus("sent");
+    setSentOnce(true);
     setResent(again);
+    if (again) setResends((n) => n + 1);
     setWait(RESEND_WAIT_SECONDS);
   }
 
   return (
     <CardPage>
-      {status === "unavailable" ? (
+      {resetView(status, sentOnce) === "unavailable" ? (
         <div className="text-center">
           <h1 className="font-brand font-extrabold text-3xl tracking-tight mb-2">We&apos;ll reset it for you</h1>
           <p className="text-slate">
@@ -73,8 +83,16 @@ export default function ForgotPasswordPage() {
             Contact support
           </Link>
         </div>
-      ) : status === "sent" || (status === "sending" && wait > 0) ? (
-        <ResetLinkSent email={email.trim()} wait={wait} sending={status === "sending"} resent={resent} error={error} onResend={() => submit()} />
+      ) : resetView(status, sentOnce) === "sent" ? (
+        <ResetLinkSent
+          email={email.trim()}
+          wait={wait}
+          sending={status === "sending"}
+          resent={resent}
+          error={error}
+          canResend={resends < MAX_RESENDS}
+          onResend={() => submit()}
+        />
       ) : (
         <>
           <h1 className="font-brand font-extrabold text-3xl tracking-tight mb-2 text-center">Reset your password</h1>

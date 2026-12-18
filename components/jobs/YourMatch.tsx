@@ -16,29 +16,47 @@ import { MIN_SKILLS_TO_COMPARE } from "@/lib/job-match-rules";
 export function YourMatch({ slug, skillCount }: { slug: string; skillCount: number }) {
   const { status } = useSession();
   const [match, setMatch] = useState<Match | null>(null);
+  const [asked, setAsked] = useState(false);
+  const comparable = skillCount >= MIN_SKILLS_TO_COMPARE;
 
   useEffect(() => {
-    if (status !== "authenticated") return;
+    if (status !== "authenticated" || !comparable) return;
     let cancelled = false;
     fetch(`/api/jobs/${encodeURIComponent(slug)}/match`)
       .then((r) => (r.ok ? r.json() : null))
       .then((b) => {
         if (!cancelled && b?.match) setMatch(b.match as Match);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setAsked(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [slug, status]);
+  }, [slug, status, comparable]);
 
-  if (status === "unauthenticated" && skillCount >= MIN_SKILLS_TO_COMPARE) {
+  // Room is kept while the browser finds out who is looking (and, for a member, fetches the match), so "Similar jobs" below does not jump.
+  if (comparable && (status === "loading" || (status === "authenticated" && !asked))) {
+    return <div className="min-h-[124px]" aria-hidden="true" />;
+  }
+
+  if (status === "unauthenticated" && comparable) {
     const cont = jobContinue(slug, "match");
     const q = cont ? `?continue=${encodeURIComponent(cont)}` : "";
     return (
-      <section aria-label="Your match" className="rounded-xl border border-rule bg-white p-4">
-        <h2 className="font-brand text-lg font-extrabold">Your match</h2>
-        <p className="mt-1 text-sm text-slate">Sign in to see how many of this job&apos;s skills you have.</p>
-        <Link href={`/login${q}`} className="mt-3 inline-flex min-h-11 items-center rounded-full border border-ink px-5 text-sm font-bold">
+      <section aria-labelledby="your-match-h" className="rounded-xl border border-rule bg-white p-4">
+        <h2 id="your-match-h" className="font-brand text-lg font-extrabold">
+          Your match
+        </h2>
+        <p id="your-match-text" className="mt-1 text-sm text-slate">
+          Sign in to see how many of this job&apos;s skills you have.
+        </p>
+        <Link
+          href={`/login${q}`}
+          aria-describedby="your-match-text"
+          className="mt-3 inline-flex min-h-11 items-center rounded-full border border-ink px-5 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+        >
           Sign in
         </Link>
       </section>
@@ -46,8 +64,10 @@ export function YourMatch({ slug, skillCount }: { slug: string; skillCount: numb
   }
   if (!match) return null;
   return (
-    <section aria-label="Your match" className="rounded-xl border border-rule bg-white p-4">
-      <h2 className="font-brand text-lg font-extrabold">Your match</h2>
+    <section aria-labelledby="your-match-h" className="rounded-xl border border-rule bg-white p-4">
+      <h2 id="your-match-h" className="font-brand text-lg font-extrabold">
+        Your match
+      </h2>
       <p className="mt-1 text-sm font-bold">
         {match.have} of {match.of} skills
       </p>

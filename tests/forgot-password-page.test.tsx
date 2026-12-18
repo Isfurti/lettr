@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import ForgotPasswordPage from "@/app/forgot-password/page";
-import { ResetLinkSent } from "@/components/auth/ResetLinkSent";
+import { ResetLinkSent, resetView } from "@/components/auth/ResetLinkSent";
 
 vi.mock("next/navigation", async (orig) => ({
   ...(await orig<typeof import("next/navigation")>()),
@@ -46,6 +46,7 @@ describe("reset link sent", () => {
         sending={false}
         resent={false}
         error={null}
+        canResend
         onResend={() => {}}
         {...over}
       />,
@@ -60,11 +61,12 @@ describe("reset link sent", () => {
   });
 
   it("lets the link be sent again once the wait is over, and not before", () => {
-    expect(render()).not.toMatch(/<button[^>]*\sdisabled=""/);
+    expect(render()).toContain('aria-disabled="false"');
     expect(render()).toContain("Send it again");
     const waiting = render({ wait: 12 });
-    expect(waiting).toMatch(/<button[^>]*\sdisabled=""/);
-    expect(waiting).toContain("Send it again (12s)");
+    expect(waiting).toContain('aria-disabled="true"');
+    expect(waiting).toContain("Send it again");
+    expect(waiting).toContain("(12s)");
   });
 
   it("confirms a second send only during the wait, and shows an error in an alert", () => {
@@ -73,5 +75,38 @@ describe("reset link sent", () => {
     expect(render({ error: "Couldn't reach the server." })).toContain(
       'role="alert"',
     );
+  });
+});
+
+describe("which forgot-password screen shows", () => {
+  it("stays on 'Check your email' while a second send is on its way", () => {
+    expect(resetView("idle", false)).toBe("form");
+    expect(resetView("sending", false)).toBe("form");
+    expect(resetView("sent", true)).toBe("sent");
+    expect(resetView("sending", true)).toBe("sent");
+    expect(resetView("idle", true)).toBe("sent");
+  });
+
+  it("shows the 'not switched on' screen whenever the server says so", () => {
+    expect(resetView("unavailable", false)).toBe("unavailable");
+    expect(resetView("unavailable", true)).toBe("unavailable");
+  });
+});
+
+describe("reset link sent, after the most resends", () => {
+  it("drops the button and points to the spam folder and support", () => {
+    const html = renderToStaticMarkup(
+      <ResetLinkSent
+        email="a@b.co"
+        wait={0}
+        sending={false}
+        resent={false}
+        error={null}
+        canResend={false}
+        onResend={() => {}}
+      />,
+    );
+    expect(html).not.toContain("<button");
+    expect(html).toContain("Check your spam folder");
   });
 });

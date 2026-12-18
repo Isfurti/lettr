@@ -97,7 +97,7 @@ export function AccountCard({
       aria-labelledby="settings-account"
       className="bg-white border border-rule rounded-2xl p-5 sm:p-6 scroll-mt-4"
     >
-      <h2 id="settings-account" className="font-brand font-extrabold text-xl inline-flex items-center gap-2.5">
+      <h2 id="settings-account" className="font-brand font-extrabold text-xl flex items-center gap-2.5">
         <SectionIcon name="account" />
         Account
       </h2>

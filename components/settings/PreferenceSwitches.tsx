@@ -94,7 +94,7 @@ export function PreferenceSwitches({
     >
       <h2
         id="settings-alerts"
-        className="font-brand font-extrabold text-xl mb-4 inline-flex items-center gap-2.5"
+        className="font-brand font-extrabold text-xl mb-4 flex items-center gap-2.5"
       >
         <SectionIcon name="alerts" />
         Email and alerts
