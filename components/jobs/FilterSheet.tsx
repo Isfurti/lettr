@@ -6,7 +6,6 @@ import { SlidersHorizontal, X } from "lucide-react";
 import {
   INDIA_CITIES,
   LEVEL_GROUPS,
-  MAX_PAY,
   SALARY_BANDS,
   draftCount,
   draftFromParams,
@@ -116,6 +115,13 @@ export function SheetBody({
   );
   const country = countries.length > 1 && (
     <Group title="Country">
+      <Choice
+        type="radio"
+        name={`${id}-country`}
+        label="All countries"
+        checked={draft.country === ""}
+        onChange={() => set({ country: "" })}
+      />
       {countries.map((c) => (
         <Choice
           key={c.code}
@@ -123,9 +129,7 @@ export function SheetBody({
           name={`${id}-country`}
           label={c.label}
           checked={draft.country === c.code}
-          onChange={() =>
-            set({ country: draft.country === c.code ? "" : c.code })
-          }
+          onChange={() => set({ country: c.code })}
         />
       ))}
     </Group>
@@ -169,7 +173,6 @@ export function SheetBody({
                   set({ payMin: e.target.value.replace(/\D/g, "").slice(0, 8) })
                 }
                 inputMode="numeric"
-                max={MAX_PAY}
                 placeholder="e.g. 60000"
                 className={field}
               />
@@ -182,14 +185,53 @@ export function SheetBody({
                   set({ payMax: e.target.value.replace(/\D/g, "").slice(0, 8) })
                 }
                 inputMode="numeric"
-                max={MAX_PAY}
                 placeholder="e.g. 120000"
                 className={field}
               />
             </label>
           </div>
+          <p className="mt-2 text-xs text-ink-soft">
+            Only jobs that show a yearly pay in US dollars are included.
+          </p>
         </Group>
         {posted}
+        {(draft.mode.some((m) => m !== "remote") || draft.by) && (
+          // The USA design has no Work mode or Posted by. If the address already carries one, it is shown so it can be taken off.
+          <>
+            <Group title="Work mode">
+              {WORK_MODES.filter((m) => m !== "remote").map((m) => (
+                <Choice
+                  key={m}
+                  type="checkbox"
+                  name={`${id}-mode`}
+                  label={WORK_MODE_LABEL[m]}
+                  checked={draft.mode.includes(m)}
+                  onChange={() => set({ mode: toggle(draft.mode, m) })}
+                />
+              ))}
+            </Group>
+            <Group title="Posted by">
+              <Choice
+                type="checkbox"
+                name={`${id}-by-company`}
+                label="Company site"
+                checked={draft.by === "company"}
+                onChange={() =>
+                  set({ by: draft.by === "company" ? "" : "company" })
+                }
+              />
+              <Choice
+                type="checkbox"
+                name={`${id}-by-other`}
+                label="Other sources"
+                checked={draft.by === "other"}
+                onChange={() =>
+                  set({ by: draft.by === "other" ? "" : "other" })
+                }
+              />
+            </Group>
+          </>
+        )}
         <Group title="Job type">
           {JOB_TYPES.map((t) => (
             <Choice
@@ -204,7 +246,7 @@ export function SheetBody({
         </Group>
         <Group title="Experience level">
           {LEVEL_GROUPS.map((g) => {
-            const on = g.levels.every((l) => draft.experience.includes(l));
+            const on = g.levels.some((l) => draft.experience.includes(l));
             return (
               <Choice
                 key={g.id}
@@ -235,6 +277,13 @@ export function SheetBody({
       {posted}
       {country}
       <Group title="City">
+        <Choice
+          type="radio"
+          name={`${id}-city`}
+          label="Any city"
+          checked={draft.place === ""}
+          onChange={() => set({ place: "" })}
+        />
         {cityList.map((c) => (
           <Choice
             key={c}
@@ -242,11 +291,7 @@ export function SheetBody({
             name={`${id}-city`}
             label={c}
             checked={draft.place.toLowerCase() === c.toLowerCase()}
-            onChange={() =>
-              set({
-                place: draft.place.toLowerCase() === c.toLowerCase() ? "" : c,
-              })
-            }
+            onChange={() => set({ place: c })}
           />
         ))}
       </Group>
@@ -350,14 +395,16 @@ export function FilterSheet({
   const [draft, setDraft] = useState<FilterDraft>(() =>
     draftFromParams(new URLSearchParams(query)),
   );
-  const [count, setCount] = useState<number | null>(total);
+  // The last number the server gave, and for which choices. A number for other choices is never shown.
+  const [fetched, setFetched] = useState<{ qs: string; n: number } | null>(
+    null,
+  );
   const applied = draftCount(draftFromParams(new URLSearchParams(query)));
   const titleId = useId();
 
   // Each time the sheet opens it starts from the page's current filters, so a closed sheet never keeps choices that were not applied.
   function openSheet() {
     setDraft(draftFromParams(new URLSearchParams(query)));
-    setCount(total);
     setOpen(true);
   }
   useEffect(() => {
@@ -372,24 +419,29 @@ export function FilterSheet({
   }, [open]);
 
   const qs = draftToParams(draft).toString();
+  const base = draftToParams(
+    draftFromParams(new URLSearchParams(query)),
+  ).toString();
   useEffect(() => {
-    if (!open) return;
+    if (!open || qs === base) return;
     const ctl = new AbortController();
     const t = setTimeout(async () => {
       try {
         const r = await fetch(`/api/jobs/count?${qs}`, { signal: ctl.signal });
         if (!r.ok) throw new Error("count failed");
         const body = (await r.json()) as { count?: number };
-        setCount(typeof body.count === "number" ? body.count : null);
-      } catch (e) {
-        if ((e as Error).name !== "AbortError") setCount(null);
+        if (typeof body.count === "number") setFetched({ qs, n: body.count });
+      } catch {
+        // No number: the button says "Show jobs" and still works.
       }
     }, 250);
     return () => {
       clearTimeout(t);
       ctl.abort();
     };
-  }, [qs, open]);
+  }, [qs, base, open]);
+  // Nothing changed yet: the page's own number is right. Otherwise the number must be for exactly these choices.
+  const count = qs === base ? total : fetched?.qs === qs ? fetched.n : null;
 
   function show() {
     setOpen(false);
@@ -397,7 +449,7 @@ export function FilterSheet({
   }
 
   return (
-    <div className="lg:hidden">
+    <div className="lg:hidden [@media(scripting:none)]:hidden">
       <button
         type="button"
         onClick={openSheet}
@@ -408,7 +460,6 @@ export function FilterSheet({
           <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
           Filters{applied > 0 ? ` (${applied})` : ""}
         </span>
-        <span aria-hidden="true">+</span>
       </button>
       <dialog
         ref={dialog}
@@ -460,10 +511,14 @@ export function FilterSheet({
                 type="button"
                 onClick={show}
                 className="min-h-12 flex-1 rounded-full bg-gold px-5 text-[15px] font-extrabold text-ink"
-                aria-live="polite"
               >
                 {showLabel(count)}
               </button>
+              <p className="sr-only" role="status">
+                {count === null
+                  ? ""
+                  : `${count.toLocaleString("en-US")} jobs match`}
+              </p>
             </div>
           </div>
         )}

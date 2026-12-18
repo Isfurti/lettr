@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { filtersToQuery, type JobFilters } from "@/lib/jobs-search";
-import { LEVEL_GROUPS, MAX_PAY, SALARY_BANDS } from "@/lib/jobs-filter-model";
+import { LEVEL_GROUPS, SALARY_BANDS, levelGroupsOn } from "@/lib/jobs-filter-model";
 import { clearFiltersHref, searchHref, toggled } from "@/lib/jobs-filter-links";
 import { EXPERIENCE_LABEL, EXPERIENCE_LEVELS, JOB_TYPE_LABEL, JOB_TYPES, WORK_MODE_LABEL, WORK_MODES } from "@/lib/jobs/classify";
 import { countryName } from "@/lib/job-feed";
@@ -57,12 +57,13 @@ function PayRange({ f }: { f: Plain }) {
           ))}
           <label className="grid gap-1 text-[13px]">
             <span className="text-ink-soft">Minimum</span>
-            <input name="payMin" type="number" inputMode="numeric" min={0} max={MAX_PAY} step={1000} defaultValue={f.payMin ?? ""} placeholder="e.g. 60000" className="rounded-lg border border-[#c9c2b0] px-3 min-h-11 md:min-h-9 bg-white" />
+            <input name="payMin" type="number" inputMode="numeric" min={0} step={1000} defaultValue={f.payMin ?? ""} placeholder="e.g. 60000" className="rounded-lg border border-[#c9c2b0] px-3 min-h-11 md:min-h-9 bg-white" />
           </label>
           <label className="grid gap-1 text-[13px]">
             <span className="text-ink-soft">Maximum</span>
-            <input name="payMax" type="number" inputMode="numeric" min={0} max={MAX_PAY} step={1000} defaultValue={f.payMax ?? ""} placeholder="e.g. 120000" className="rounded-lg border border-[#c9c2b0] px-3 min-h-11 md:min-h-9 bg-white" />
+            <input name="payMax" type="number" inputMode="numeric" min={0} step={1000} defaultValue={f.payMax ?? ""} placeholder="e.g. 120000" className="rounded-lg border border-[#c9c2b0] px-3 min-h-11 md:min-h-9 bg-white" />
           </label>
+          <p className="text-xs text-ink-soft">Only jobs that show a yearly pay in US dollars are included.</p>
           <button type="submit" className="rounded-full border border-ink px-4 min-h-11 md:min-h-9 text-[13px] font-bold">
             Apply pay range
           </button>
@@ -77,7 +78,7 @@ export function activeFilterCount(f: Plain): number {
   return (
     (f.posted ? 1 : 0) +
     (f.country ? 1 : 0) +
-    (f.experience?.length ?? 0) +
+    (f.country === "US" ? levelGroupsOn(f.experience ?? []) : (f.experience?.length ?? 0)) +
     (f.type?.length ?? 0) +
     (f.payMin || f.payMax ? 1 : 0) +
     (new Set([...(f.mode ?? []), ...(f.remote ? ["remote"] : [])]).size) +
@@ -139,7 +140,7 @@ export function SearchFilters({
         <Group title="Experience level">
           {LEVEL_GROUPS.map((g) => {
             const has = f.experience ?? [];
-            const on = g.levels.every((l) => has.includes(l));
+            const on = g.levels.some((l) => has.includes(l));
             const next = on ? has.filter((l) => !(g.levels as string[]).includes(l)) : [...new Set([...has, ...g.levels])];
             return <Option key={g.id} href={href({ experience: next })} on={on} label={g.label} />;
           })}

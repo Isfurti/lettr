@@ -22,7 +22,7 @@ const DESCRIPTION = "Search open jobs by keyword, place and country. Every job s
 export async function generateMetadata({ searchParams }: { searchParams: SP }): Promise<Metadata> {
   const f = parseFilters(await searchParams);
   // Every address names /jobs as its canonical page. Keywords and the narrower filters are also kept out of the index.
-  const narrow = Boolean(f.q || f.experience || f.mode || f.salary || f.posted || f.by || f.sort || f.page > 1);
+  const narrow = Boolean(f.q || f.experience || f.mode || f.type || f.payMin || f.payMax || f.salary || f.posted || f.by || f.sort || f.page > 1);
   return {
     title: TITLE,
     description: DESCRIPTION,
@@ -55,7 +55,9 @@ export default async function JobsPage({ searchParams }: { searchParams: SP }) {
     f.q ? ` for ${f.q}` : "",
     f.place ? ` in ${f.place}` : f.country ? ` in ${f.country === "US" ? "the United States" : countryName(f.country)}` : "",
   ].join("");
-  const alertHref = `/jobs/alerts${filtersToQuery(f)}`;
+  // Email alerts do not carry Job type or the pay range yet, so they are left out of the link rather than half-saved.
+  const alertHref = `/jobs/alerts${filtersToQuery({ ...f, type: undefined, payMin: undefined, payMax: undefined })}`;
+  const alertSkips = Boolean(f.type?.length || f.payMin || f.payMax);
 
   return (
     <div className="flex-1 flex flex-col bg-cream text-ink">
@@ -68,10 +70,10 @@ export default async function JobsPage({ searchParams }: { searchParams: SP }) {
             <FilterSheet
               query={filtersToQuery(f).replace(/^\?/, "")}
               total={total}
-              countries={countries.map((c) => ({ code: c, label: c === "US" ? "USA" : countryName(c) }))}
+              countries={countries.slice(0, 6).map((c) => ({ code: c, label: c === "US" ? "USA" : countryName(c) }))}
               cities={cities.map((c) => c.city)}
             />
-            <div className="hidden lg:block">
+            <div className="hidden lg:block [@media(scripting:none)]:block">
               <SearchFilters f={f} countries={countries} cities={cities} />
             </div>
           </aside>
@@ -158,6 +160,7 @@ export default async function JobsPage({ searchParams }: { searchParams: SP }) {
                 <p className="text-[13px] leading-relaxed mb-2.5">
                   New jobs{summary}, sent to you.
                 </p>
+                {alertSkips && <p className="text-xs text-ink-soft mb-2.5">The alert does not use Job type or Pay yet.</p>}
                 <Link href={alertHref} className="inline-flex items-center gap-1.5 rounded-full bg-ink text-cream px-3.5 min-h-11 md:min-h-9 text-xs font-bold">
                   <Bell className="w-3.5 h-3.5" aria-hidden="true" />
                   Create alert

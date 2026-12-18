@@ -576,11 +576,11 @@ UPDATE member_profiles SET show_email = FALSE WHERE show_email AND contact_email
   {
     // Phone and USA filters (new pages 1): whether a job is full-time, part-time, contract or an internship. A nullable column only, so
     // the previous deployment's code is unaffected. It is filled from the job text when a job is next ingested, and stays empty where
-    // the text does not say.
+    // the text does not say. The check is NOT VALID: every row is empty, so there is nothing to check, and it does not scan the table.
     id: "0016_job_type",
     sql: `ALTER TABLE jobs ADD COLUMN IF NOT EXISTS job_type TEXT;
 ALTER TABLE jobs DROP CONSTRAINT IF EXISTS jobs_job_type_check;
-ALTER TABLE jobs ADD CONSTRAINT jobs_job_type_check CHECK (job_type IS NULL OR job_type IN ('full-time', 'part-time', 'contract', 'internship'));`,
+ALTER TABLE jobs ADD CONSTRAINT jobs_job_type_check CHECK (job_type IS NULL OR job_type IN ('full-time', 'part-time', 'contract', 'internship')) NOT VALID;`,
   },
 ];
 

@@ -371,7 +371,10 @@ describe("job type and USA pay filters", () => {
     const { jobTypeOf } = await import("@/lib/jobs/classify");
     const t = (title: string, description: string | null = null) => jobTypeOf({ title, description });
     expect(t("Data Analyst Intern")).toBe("internship");
-    expect(t("Contract Data Analyst")).toBe("contract");
+    expect(t("Contract Data Engineer")).toBe("contract");
+    expect(t("Data Analyst (Contract)")).toBe("contract");
+    expect(t("Data Analyst - Contract")).toBe("contract");
+    expect(t("Data Analyst, 6 month contract")).toBe("contract");
     expect(t("Data Analyst (Part-Time)")).toBe("part-time");
     expect(t("Data Analyst - Full Time")).toBe("full-time");
     expect(t("Data Analyst", "Employment type: Part-time")).toBe("part-time");
@@ -383,6 +386,24 @@ describe("job type and USA pay filters", () => {
     expect(t("Data Analyst", "Full-time employees get health benefits and 20 days of leave.")).toBeNull();
     expect(t("Data Analyst", "We do not hire contractors for this team.")).toBeNull();
     expect(t("Contract Management Specialist")).toBeNull();
+    // Words that belong to another job's name say nothing about this job.
+    for (const title of [
+      "Senior Contract Negotiator",
+      "Contractor Relations Manager",
+      "Freelance Marketplace Engineer",
+      "Temporary Housing Coordinator",
+      "Intern Program Manager",
+      "Internship Coordinator",
+      "Recruiter, Internships",
+      "Nurse - Full-time/Part-time",
+    ]) {
+      expect(t(title), title).toBeNull();
+    }
+    expect(t("Data Analyst", "We are looking for a contract manager to join us.")).toBeNull();
+    expect(t("Data Analyst", "Our team supports temporary position holders.")).toBeNull();
+    // Two different types in the text: not clear which, so none.
+    expect(t("Data Analyst", "This is a full-time role. This is a contract position.")).toBeNull();
+    expect(t("Data Analyst", "Contract position. This is a full-time role.")).toBe("full-time");
     expect(t("Data Analyst", null)).toBeNull();
   });
 
@@ -391,13 +412,13 @@ describe("job type and USA pay filters", () => {
     const gh = newSource("greenhouse");
     await load(gh, [
       job(1, { title: `${w} Full Time Analyst`, countryCode: "US", locationText: "Austin, TX" }),
-      job(2, { title: `${w} Contract Analyst`, countryCode: "US", locationText: "Austin, TX" }),
+      job(2, { title: `Contract Software Engineer ${w}`, countryCode: "US", locationText: "Austin, TX" }),
       job(3, { title: `${w} Plain Analyst`, countryCode: "US", locationText: "Austin, TX" }),
     ]);
     const titles = (r: { jobs: { title: string }[] }) => r.jobs.map((j) => j.title).sort();
     const run = (over: Record<string, unknown>) => searchJobs({ ...parseFilters({ q: w }), ...over } as ReturnType<typeof parseFilters>, now);
     expect(titles(await run({ type: ["full-time"] }))).toEqual([`${w} Full Time Analyst`]);
-    expect(titles(await run({ type: ["full-time", "contract"] }))).toEqual([`${w} Contract Analyst`, `${w} Full Time Analyst`]);
+    expect(titles(await run({ type: ["full-time", "contract"] }))).toEqual([`Contract Software Engineer ${w}`, `${w} Full Time Analyst`]);
     const r = await run({ type: ["contract"] });
     expect(r.jobs[0].jobType).toBe("contract");
     // A run that only has the title (no description) must not wipe a type the description gave.
@@ -433,6 +454,15 @@ describe("job type and USA pay filters", () => {
     expect(parseFilters({ country: "US", payMin: "99999999999" }).payMin).toBe(10_000_000);
   });
 
+  it("keeps type and pay to the USA, puts a reversed pay range the right way round, and drops the rest", () => {
+    expect(parseFilters({ country: "IN", type: "contract" }).type).toBeUndefined();
+    expect(parseFilters({ type: "contract" }).type).toBeUndefined();
+    expect(parseFilters({ country: "US", type: "contract,bogus" }).type).toEqual(["contract"]);
+    const f = parseFilters({ country: "US", payMin: "120000", payMax: "60000" });
+    expect([f.payMin, f.payMax]).toEqual([60000, 120000]);
+    expect(parseFilters({ country: "IN", payMin: "60000" }).payMin).toBeUndefined();
+  });
+
   it("adds the type column in its own migration after 0015, additive and safe to run twice", async () => {
     const { MIGRATIONS } = await import("@/lib/migrations");
     const ids = MIGRATIONS.map((x) => x.id);
@@ -440,6 +470,7 @@ describe("job type and USA pay filters", () => {
     const sql = MIGRATIONS.find((x) => x.id === "0016_job_type")!.sql;
     expect(sql).toMatch(/ADD COLUMN IF NOT EXISTS job_type TEXT/);
     expect(sql).not.toMatch(/DROP COLUMN|DROP TABLE|DELETE FROM|UPDATE /i);
+    expect(sql).toMatch(/NOT VALID/); // every row is empty, so the check never scans the table
     await pool.query(sql);
     await pool.query(sql);
   });

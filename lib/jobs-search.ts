@@ -109,7 +109,8 @@ export function parseFilters(raw: Raw): JobFilters {
   ];
   const experience = list(raw.experience, EXPERIENCE_LEVELS);
   const mode = list(raw.mode, WORK_MODES);
-  const type = list(raw.type, JOB_TYPES);
+  // Job type is a USA filter (the India search has no such group), so one left in the address after the country changes is dropped.
+  const type = country === "US" ? list(raw.type, JOB_TYPES) : [];
   // The bands are rupees a year, so they mean nothing outside India; a salary left in the address after the country changes is dropped.
   const salary = country === "IN" ? list(raw.salary, SALARY_IDS) : [];
   const pay = (v: string | string[] | undefined) => {
@@ -117,8 +118,9 @@ export function parseFilters(raw: Raw): JobFilters {
     return Number.isFinite(n) && n > 0 ? Math.min(n, MAX_PAY) : undefined;
   };
   // Dollars a year mean nothing outside the USA, so a pay range left in the address after the country changes is dropped.
-  const payMin = country === "US" ? pay(raw.payMin) : undefined;
-  const payMax = country === "US" ? pay(raw.payMax) : undefined;
+  let payMin = country === "US" ? pay(raw.payMin) : undefined;
+  let payMax = country === "US" ? pay(raw.payMax) : undefined;
+  if (payMin && payMax && payMin > payMax) [payMin, payMax] = [payMax, payMin];
   const posted = one(raw.posted) === "1" ? 1 : one(raw.posted) === "7" ? 7 : undefined;
   const by = one(raw.by) === "company" || one(raw.by) === "other" ? (one(raw.by) as "company" | "other") : undefined;
   return {

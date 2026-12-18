@@ -28,6 +28,11 @@ export const LEVEL_GROUPS: {
   { id: "senior", label: "Senior", levels: ["5+"] },
 ];
 
+/** How many of Entry, Mid and Senior have any of their levels chosen. */
+export function levelGroupsOn(experience: readonly string[]): number {
+  return LEVEL_GROUPS.filter((g) => g.levels.some((l) => experience.includes(l))).length;
+}
+
 /** The most a pay box accepts (US dollars a year), so a typo cannot ask the database for something absurd. */
 export const MAX_PAY = 10_000_000;
 
@@ -81,7 +86,7 @@ export function draftFromParams(p: URLSearchParams): FilterDraft {
     remote: p.get("remote") === "1",
     posted: p.get("posted") ?? "",
     mode: list(p, "mode"),
-    experience: list(p, "experience"),
+    experience: [...new Set(list(p, "experience").map((x) => x.toLowerCase()))],
     type: list(p, "type"),
     salary: list(p, "salary"),
     payMin: p.get("payMin") ?? "",
@@ -110,8 +115,11 @@ export function draftToParams(d: FilterDraft): URLSearchParams {
     const n = Number.parseInt(v, 10);
     return Number.isFinite(n) && n > 0 ? String(Math.min(n, MAX_PAY)) : "";
   };
-  if (usa && pay(d.payMin)) p.set("payMin", pay(d.payMin));
-  if (usa && pay(d.payMax)) p.set("payMax", pay(d.payMax));
+  let lo = usa ? pay(d.payMin) : "";
+  let hi = usa ? pay(d.payMax) : "";
+  if (lo && hi && Number(lo) > Number(hi)) [lo, hi] = [hi, lo];
+  if (lo) p.set("payMin", lo);
+  if (hi) p.set("payMax", hi);
   if (d.posted === "1" || d.posted === "7") p.set("posted", d.posted);
   if (d.by === "company" || d.by === "other") p.set("by", d.by);
   if (d.sort) p.set("sort", d.sort);
@@ -126,7 +134,7 @@ export function draftCount(d: FilterDraft): number {
     (d.posted ? 1 : 0) +
     (d.country ? 1 : 0) +
     (d.place.trim() ? 1 : 0) +
-    d.experience.length +
+    (usa ? levelGroupsOn(d.experience) : d.experience.length) +
     modes.size +
     (usa ? d.type.length : 0) +
     (d.country === "IN" ? d.salary.length : 0) +

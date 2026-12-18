@@ -82,13 +82,30 @@ describe("the phone filter sheet", () => {
     expect(h).not.toMatch(/visa/i); // there is no visa data, so no visa filter
   });
 
-  it("marks what is chosen, and Entry is on only when every level in it is", () => {
+  it("marks what is chosen, and Entry is on when any level in it is", () => {
     expect(body("country=US&experience=fresher,internship")).toMatch(
       /checked=""[^>]*\/><span class="font-bold">Entry level/,
     );
-    expect(body("country=US&experience=fresher")).not.toMatch(
+    // One of its levels is enough: the group must show it is on so it can be turned off.
+    expect(body("country=US&experience=fresher")).toMatch(
       /checked=""[^>]*\/><span class="font-bold">Entry level/,
     );
+    expect(body("country=US&experience=mid")).not.toMatch(
+      /checked=""[^>]*\/><span class="font-bold">Entry level/,
+    );
+  });
+
+  it("lets a country or city be taken off, and keeps a hidden filter in the USA view visible", () => {
+    expect(body("country=IN&place=Pune", ["Pune", "Mumbai"])).toContain("Any city");
+    expect(body("country=IN")).toContain("All countries");
+    // The USA design has no Work mode or Posted by; one in the address is shown so it can be removed.
+    expect(body("country=US")).not.toContain("Work mode");
+    expect(body("country=US&mode=hybrid")).toContain("Work mode");
+    expect(body("country=US&by=company")).toContain("Posted by");
+    // Only a reversed pay range is put right, and a draft in India carries no USA fields.
+    const d = draftFromParams(new URLSearchParams("country=US&payMin=90000&payMax=50000"));
+    expect(draftToParams(d).toString()).toBe("country=US&payMin=50000&payMax=90000");
+    expect(draftCount(draftFromParams(new URLSearchParams("country=US&experience=fresher,internship,mid")))).toBe(2);
   });
 
   it("starts closed on a phone with the count of filters on, and has no sheet content until opened", () => {
@@ -174,7 +191,7 @@ describe("the count the button shows", () => {
         {
           sourceJobId: "1",
           companyName: "A",
-          title: `${w} Contract Analyst`,
+          title: `Contract Software Engineer ${w}`,
           locationText: "Austin, TX",
           countryCode: "US",
           applyUrl: "https://e.com/1",
@@ -208,9 +225,12 @@ describe("the count the button shows", () => {
     const expected: number[] = [];
     for (const qs of [
       `q=${w}`,
-      `q=${w}&type=contract`,
+      `q=${w}&country=US&type=contract`,
       `q=${w}&country=US&payMin=50000`,
       `q=${w}&type=bogus`,
+      // Job type is a USA filter: left in an address with no country (or India) it does nothing.
+      `q=${w}&type=contract`,
+      `q=${w}&country=IN&type=contract`,
     ]) {
       const viaRoute = (await get(qs)).count;
       const viaPage = (
@@ -221,7 +241,7 @@ describe("the count the button shows", () => {
       expect(viaRoute).toBe(viaPage);
       expected.push(viaRoute);
     }
-    expect(expected).toEqual([2, 1, 1, 2]); // not just two zeros agreeing
+    expect(expected).toEqual([2, 1, 1, 2, 2, 0]); // not just two zeros agreeing
   });
 
   it("is cached for a minute and says nothing about any member", async () => {
