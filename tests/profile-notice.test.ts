@@ -131,8 +131,8 @@ describe("sending the notice", () => {
 
   it("says what is shown, who sees it and how to hide it, and promises nothing it does not do", () => {
     const t = profileNoticeEmail({ visibleOn: "29 December 2026" }).text;
-    for (const part of ["signed in", "verified email", "never listed on Google", "without your email, phone or links", "phone number or email address there", "/dashboard/profile", "hide your profile"]) expect(t, part).toContain(part);
-    expect(t).toMatch(/email, phone number, photo, date of birth/);
+    for (const part of ["signed in", "verified email", "never listed on Google", "same switches and never has links", "phone number or email address there", "/dashboard/profile", "hide your profile"]) expect(t, part).toContain(part);
+    expect(t).toMatch(/photo, date of birth, nationality and visa status are never shown/);
   });
 
   it("sends nothing at all when switched off, and nothing to real members from staging", async () => {

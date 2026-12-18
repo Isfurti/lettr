@@ -11,7 +11,7 @@ const HEADERS = { "X-Robots-Tag": "noindex, nofollow, noarchive", "Cache-Control
 
 /**
  * The profile's resume as a PDF, for another signed-in member. It is generated here from the same shared fields as the
- * page, so it has no email, phone or links, whatever the saved resume holds.
+ * page, so it has no links, and phone and email only when the member switched them on, whatever the saved resume holds.
  */
 export async function GET(req: Request) {
   const slug = new URL(req.url).searchParams.get("slug") ?? "";

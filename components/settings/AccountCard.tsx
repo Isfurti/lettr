@@ -141,7 +141,7 @@ export function AccountCard({
             className={input}
           />
           <p className="text-sm text-ink-soft mt-1">
-            Not shown on your profile.
+            Shown on your profile only if you switch it on under Profile → Contact details.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">

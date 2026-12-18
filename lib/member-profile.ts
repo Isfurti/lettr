@@ -3,9 +3,11 @@ import pool, { ensureSchema } from "./db";
 import { ADULT_AGE, ageOn, todayInIndia } from "./age";
 import { parseStoredResume } from "./resume-version";
 import type { ResumeData } from "./types";
+import { cleanUrl, contentFromResume, contentToResumeData, parseContent, type ProfileContent } from "./profile-content";
 
 /**
- * Member profile pages (/p/[slug]): a member's resume, without contact details, shown only to other signed-in members
+ * Member profile pages (/p/[slug]): what a member chose to share (their own text, or a resume until they write it), with phone and email only if they
+ * switched those on, shown only to other signed-in members
  * and never to search engines. The page, the resume download and the admin list all go through this file, so the
  * visibility rule exists in one place.
  */
@@ -24,6 +26,12 @@ export type ProfileRow = {
   headline: string;
   show_city: boolean;
   show_links: boolean;
+  /** The member's own written content; NULL until they first save or import, and then the page is drawn from the resume. */
+  content: ProfileContent | null;
+  /** Goes up by one on every content save; the editor sends the number it loaded with. */
+  content_version: number;
+  show_phone: boolean;
+  show_email: boolean;
   hidden_at: Date | null;
   visible_from: Date | null;
   notice_sent_at: Date | null;
@@ -46,13 +54,14 @@ export type Visibility = { visible: true } | { visible: false; reason: "hidden" 
  * becomes visible that day with nothing to update.
  */
 export function profileVisibility(
-  row: Pick<ProfileRow, "resume_id" | "hidden_at" | "visible_from" | "disabled_at">,
+  row: Pick<ProfileRow, "resume_id" | "hidden_at" | "visible_from" | "disabled_at"> & { content?: unknown },
   birthDate: string | null,
   now: Date = new Date()
 ): Visibility {
   if (row.disabled_at) return { visible: false, reason: "taken_down" };
   if (row.hidden_at) return { visible: false, reason: "hidden" };
-  if (!row.resume_id) return { visible: false, reason: "no_resume" };
+  // A profile with its own content does not need a resume; one without both has nothing to show.
+  if (!row.resume_id && row.content == null) return { visible: false, reason: "no_resume" };
   if (birthDate && ageOn(birthDate, todayInIndia(now)) < ADULT_AGE) return { visible: false, reason: "under_18" };
   // No date means nobody scheduled it, so it stays hidden until someone does.
   if (!row.visible_from || row.visible_from.getTime() > now.getTime()) return { visible: false, reason: "not_yet" };
@@ -68,7 +77,7 @@ export type SharedResume = Pick<
 
 /**
  * A copy of the resume with only what a profile may show. It is built from a list of allowed fields, so a field added
- * to resumes later is left out until someone adds it here. Email and phone are always empty. The city is kept only if
+ * to resumes later is left out until someone adds it here. Email and phone start empty; `profileView` fills them from the account when the member switched them on. The city is kept only if
  * the member ticked it. Links are kept only on the page and only if ticked; the download never has them. Date of
  * birth, nationality, visa status and the photo are never shown.
  */
@@ -90,7 +99,7 @@ export function sharedResume(data: ResumeData, opts: { showCity: boolean; showLi
     education: data.education ?? [],
     skills: data.skills ?? [],
     ...(data.skillGroups ? { skillGroups: data.skillGroups } : {}),
-    ...(data.projects ? { projects: data.projects.map((p) => (opts.forDownload || !links ? { ...p, link: undefined } : p)) } : {}),
+    ...(data.projects ? { projects: data.projects.map((p) => (opts.forDownload || !links ? { ...p, link: undefined } : { ...p, link: cleanUrl(p.link) ?? undefined })) } : {}),
     ...(data.certifications ? { certifications: data.certifications } : {}),
     ...(data.languages ? { languages: data.languages } : {}),
     ...(data.achievements ? { achievements: data.achievements } : {}),
@@ -129,11 +138,15 @@ export async function getOwnProfile(userId: string, now: Date = new Date()): Pro
   return { profile, visibility, resumes: resumes.rows as { id: string; title: string }[] };
 }
 
+export type ProfileLink = { label: string; url: string };
+
 export type PublicProfile = {
   slug: string;
   userId: string;
   headline: string;
   resume: SharedResume;
+  /** Links the member wrote for the page (own-content profiles). Empty unless they switched links on, and never in the download. */
+  links: ProfileLink[];
   template: string;
   showCity: boolean;
   showLinks: boolean;
@@ -143,7 +156,36 @@ export type LoadedProfile =
   | { status: "not_found" }
   | { status: "ok"; profile: PublicProfile; isOwner: boolean; visibility: Visibility };
 
-type Loaded = { row: ProfileRow & { resume_data: string; resume_template: string | null }; data: ResumeData; isOwner: boolean; visibility: Visibility };
+export type ProfileUser = { name: string | null; email: string; emailVerified: boolean; phone: string | null };
+
+/**
+ * The one place that decides what a profile shows, for the page AND the visitor's PDF, so they can never disagree. While `content` is
+ * NULL it is the chosen resume through the allow-list (as before); otherwise it is the member's own content. Phone and email come from
+ * the account, only when switched on. Links are never in the PDF. `forDownload` is the only difference between the two.
+ */
+export function profileView(
+  row: Pick<ProfileRow, "content" | "show_city" | "show_links" | "show_phone" | "show_email">,
+  resumeData: ResumeData | null,
+  user: ProfileUser,
+  forDownload: boolean
+): { resume: SharedResume; links: ProfileLink[] } | null {
+  let resume: SharedResume;
+  let links: ProfileLink[] = [];
+  if (row.content != null) {
+    const name = (user.name ?? "").trim() || resumeData?.contact?.fullName || "";
+    resume = sharedResume(contentToResumeData(row.content, name), { showCity: row.show_city, showLinks: row.show_links, forDownload });
+    if (row.show_links && !forDownload) links = row.content.links;
+  } else {
+    if (!resumeData) return null;
+    resume = sharedResume(resumeData, { showCity: row.show_city, showLinks: row.show_links, forDownload });
+  }
+  if (row.show_phone && user.phone?.trim()) resume.contact.phone = user.phone.trim();
+  // An address the member never confirmed is not shown as theirs.
+  if (row.show_email && user.email && user.emailVerified) resume.contact.email = user.email;
+  return { resume, links };
+}
+
+type Loaded = { row: ProfileRow & { resume_data: string | null; resume_template: string | null }; user: ProfileUser; data: ResumeData | null; isOwner: boolean; visibility: Visibility };
 
 /**
  * Finds a profile for a viewer. Anyone but the owner gets null for a profile that is not visible, so nothing ever says
@@ -153,21 +195,27 @@ async function loadFor(slug: string, viewerId: string, now: Date): Promise<Loade
   if (!SLUG_PATTERN.test(slug)) return null;
   await ensureSchema();
   const r = await pool.query(
-    `SELECT p.*, r.data::text AS resume_data, r.template AS resume_template
-       FROM member_profiles p LEFT JOIN resumes r ON r.id = p.resume_id AND r.user_id = p.user_id
+    `SELECT p.*, r.data::text AS resume_data, r.template AS resume_template, u.name AS user_name, u.email AS user_email, u.email_verified AS user_email_verified, u.phone AS user_phone
+       FROM member_profiles p
+       JOIN users u ON u.id = p.user_id
+       LEFT JOIN resumes r ON r.id = p.resume_id AND r.user_id = p.user_id
       WHERE p.slug = $1`,
     [slug]
   );
-  const row = r.rows[0] as (ProfileRow & { resume_data: string | null; resume_template: string | null }) | undefined;
+  const row = r.rows[0] as (ProfileRow & { resume_data: string | null; resume_template: string | null; user_name: string | null; user_email: string; user_email_verified: boolean; user_phone: string | null }) | undefined;
   if (!row) return null;
   const isOwner = row.user_id === viewerId;
   const visibility = profileVisibility(row, await birthDateOf(row.user_id), now);
   if (!visibility.visible && !isOwner) return null;
-  if (!row.resume_data) return null;
+  // Nothing to draw: no resume and no content of its own.
+  if (!row.resume_data && row.content == null) return null;
   try {
-    return { row: row as Loaded["row"], data: parseStoredResume(row.resume_data), isOwner, visibility };
+    const data = row.resume_data ? parseStoredResume(row.resume_data) : null;
+    return { row, user: { name: row.user_name, email: row.user_email, emailVerified: row.user_email_verified, phone: row.user_phone }, data, isOwner, visibility };
   } catch {
-    return null;
+    // A resume that cannot be read still leaves the member's own content showable.
+    if (row.content == null) return null;
+    return { row, user: { name: row.user_name, email: row.user_email, emailVerified: row.user_email_verified, phone: row.user_phone }, data: null, isOwner, visibility };
   }
 }
 
@@ -175,6 +223,8 @@ async function loadFor(slug: string, viewerId: string, now: Date): Promise<Loade
 export async function loadProfile(slug: string, viewerId: string, now: Date = new Date()): Promise<LoadedProfile> {
   const l = await loadFor(slug, viewerId, now);
   if (!l) return { status: "not_found" };
+  const view = profileView(l.row, l.data, l.user, false);
+  if (!view) return { status: "not_found" };
   return {
     status: "ok",
     isOwner: l.isOwner,
@@ -183,7 +233,8 @@ export async function loadProfile(slug: string, viewerId: string, now: Date = ne
       slug: l.row.slug,
       userId: l.row.user_id,
       headline: l.row.headline,
-      resume: sharedResume(l.data, { showCity: l.row.show_city, showLinks: l.row.show_links }),
+      resume: view.resume,
+      links: view.links,
       template: l.row.resume_template ?? "classic",
       showCity: l.row.show_city,
       showLinks: l.row.show_links,
@@ -191,17 +242,51 @@ export async function loadProfile(slug: string, viewerId: string, now: Date = ne
   };
 }
 
-/** What the resume download holds: the same fields as the page, and never any link. */
+/** What the resume download holds: the same fields as the page (phone and email only if switched on), and never any link. */
 export async function loadProfileForDownload(slug: string, viewerId: string, now: Date = new Date()): Promise<{ resume: SharedResume; template: string } | null> {
   const l = await loadFor(slug, viewerId, now);
   if (!l) return null;
-  return { resume: sharedResume(l.data, { showCity: l.row.show_city, showLinks: false, forDownload: true }), template: l.row.resume_template ?? "classic" };
+  const view = profileView(l.row, l.data, l.user, true);
+  if (!view) return null;
+  return { resume: view.resume, template: l.row.resume_template ?? "classic" };
+}
+
+/** The sign-in email (and whether it is confirmed) and phone (Settings → Account) that the two contact switches would show. */
+export async function getContactSources(userId: string): Promise<{ email: string; emailVerified: boolean; hasPhone: boolean }> {
+  await ensureSchema();
+  const r = await pool.query("SELECT email, email_verified, phone FROM users WHERE id = $1", [userId]);
+  return { email: (r.rows[0]?.email as string | undefined) ?? "", emailVerified: Boolean(r.rows[0]?.email_verified), hasPhone: Boolean((r.rows[0]?.phone as string | null | undefined)?.trim()) };
+}
+
+/** One of the member's own resumes (never a tailored copy) as data, or null. The ownership check lives here, for the editor and the import. */
+export async function getOwnResumeData(userId: string, resumeId: string): Promise<ResumeData | null> {
+  await ensureSchema();
+  const r = await pool.query("SELECT data::text AS data FROM resumes WHERE id = $1 AND user_id = $2 AND parent_id IS NULL", [resumeId, userId]);
+  if (!r.rows[0]) return null;
+  try {
+    return parseStoredResume(r.rows[0].data);
+  } catch {
+    return null;
+  }
+}
+
+/** What the editor starts from: the saved content, or (before the first save) the chosen resume's sections with the resume's city. */
+export async function getEditorContent(userId: string, profile: ProfileRow | null): Promise<{ content: ProfileContent; fromResume: boolean; version: number } | null> {
+  if (!profile) return null;
+  const version = profile.content_version ?? 0;
+  if (profile.content != null) return { content: profile.content, fromResume: false, version };
+  const data = profile.resume_id ? await getOwnResumeData(userId, profile.resume_id) : null;
+  if (!data) return null;
+  const c = contentFromResume(data);
+  const city = (data.contact?.location ?? "").trim();
+  const checked = parseContent({ ...c, city });
+  return { content: checked.ok ? checked.content : c, fromResume: true, version };
 }
 
 /* ---------- Writing ---------- */
 
-export type ProfilePatch = { resumeId?: string; headline?: string; showCity?: boolean; showLinks?: boolean; hidden?: boolean };
-export type SaveResult = { ok: true; profile: ProfileRow; created: boolean } | { ok: false; error: "no_resume" | "bad_resume" | "birth_date_needed" };
+export type ProfilePatch = { resumeId?: string; headline?: string; showCity?: boolean; showLinks?: boolean; showPhone?: boolean; showEmail?: boolean; hidden?: boolean };
+export type SaveResult = { ok: true; profile: ProfileRow; created: boolean } | { ok: false; error: "no_resume" | "bad_resume" | "birth_date_needed" | "under_18" | "email_unverified" };
 
 const cleanHeadline = (s: string) => Array.from(s.replace(/\s+/g, " ").trim()).slice(0, HEADLINE_MAX).join("");
 
@@ -217,6 +302,24 @@ export async function saveProfile(userId: string, patch: ProfilePatch, now: Date
     await client.query("BEGIN");
     await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
     const have = (await client.query("SELECT * FROM member_profiles WHERE user_id = $1", [userId])).rows[0] as ProfileRow | undefined;
+
+    // Showing a phone or email needs a known date of birth showing 18 or over; hiding them is always allowed. Checked here, not only on the page.
+    if (patch.showPhone === true || patch.showEmail === true) {
+      const dob = await client.query("SELECT to_char(birth_date, 'YYYY-MM-DD') AS b, email_verified AS v FROM users WHERE id = $1", [userId]);
+      const b = dob.rows[0]?.b as string | null | undefined;
+      if (patch.showEmail === true && !dob.rows[0]?.v) {
+        await client.query("ROLLBACK");
+        return { ok: false, error: "email_unverified" };
+      }
+      if (!b) {
+        await client.query("ROLLBACK");
+        return { ok: false, error: "birth_date_needed" };
+      }
+      if (ageOn(b, todayInIndia(now)) < ADULT_AGE) {
+        await client.query("ROLLBACK");
+        return { ok: false, error: "under_18" };
+      }
+    }
 
     let resumeId: string | null | undefined = patch.resumeId;
     if (resumeId !== undefined) {
@@ -243,9 +346,9 @@ export async function saveProfile(userId: string, patch: ProfilePatch, now: Date
         return { ok: false, error: "birth_date_needed" };
       }
       const ins = await client.query(
-        `INSERT INTO member_profiles (user_id, resume_id, slug, headline, show_city, show_links, hidden_at, visible_from)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-        [userId, resumeId, newSlug(), cleanHeadline(patch.headline ?? ""), patch.showCity ?? false, patch.showLinks ?? false, patch.hidden ? now : null, now]
+        `INSERT INTO member_profiles (user_id, resume_id, slug, headline, show_city, show_links, show_phone, show_email, hidden_at, visible_from)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+        [userId, resumeId, newSlug(), cleanHeadline(patch.headline ?? ""), patch.showCity ?? false, patch.showLinks ?? false, patch.showPhone ?? false, patch.showEmail ?? false, patch.hidden ? now : null, now]
       );
       row = ins.rows[0];
     } else {
@@ -259,6 +362,8 @@ export async function saveProfile(userId: string, patch: ProfilePatch, now: Date
       if (patch.headline !== undefined) set("headline", cleanHeadline(patch.headline));
       if (patch.showCity !== undefined) set("show_city", patch.showCity);
       if (patch.showLinks !== undefined) set("show_links", patch.showLinks);
+      if (patch.showPhone !== undefined) set("show_phone", patch.showPhone);
+      if (patch.showEmail !== undefined) set("show_email", patch.showEmail);
       if (patch.hidden !== undefined) set("hidden_at", patch.hidden ? (have.hidden_at ?? now) : null);
       const upd = await client.query(`UPDATE member_profiles SET ${sets.join(", ")} WHERE user_id = $1 RETURNING *`, vals);
       row = upd.rows[0];
@@ -271,6 +376,28 @@ export async function saveProfile(userId: string, patch: ProfilePatch, now: Date
   } finally {
     client.release();
   }
+}
+
+export type SaveContentResult = { ok: true; content: ProfileContent; version: number } | { ok: false; error: "invalid" | "no_profile" | "taken_down" | "changed"; message?: string };
+
+/**
+ * Saves what the member wrote for their page (the whole content, checked against the strict rules). Needs an existing profile, and a profile an
+ * admin took down cannot be edited. `version` is the number the editor loaded with: if the content was saved since (another tab), nothing is
+ * overwritten and the answer is "changed". From the first save on, the page is drawn from this content and no longer from the resume.
+ */
+export async function saveContent(userId: string, raw: unknown, version: number): Promise<SaveContentResult> {
+  const checked = parseContent(raw);
+  if (!checked.ok) return { ok: false, error: "invalid", message: checked.error };
+  await ensureSchema();
+  const r = await pool.query(
+    `UPDATE member_profiles SET content = $2::jsonb, content_version = content_version + 1, updated_at = now()
+      WHERE user_id = $1 AND disabled_at IS NULL AND content_version = $3 RETURNING content_version`,
+    [userId, JSON.stringify(checked.content), version]
+  );
+  if (r.rowCount) return { ok: true, content: checked.content, version: r.rows[0].content_version as number };
+  const have = await pool.query("SELECT disabled_at FROM member_profiles WHERE user_id = $1", [userId]);
+  if (!have.rowCount) return { ok: false, error: "no_profile" };
+  return { ok: false, error: have.rows[0].disabled_at ? "taken_down" : "changed" };
 }
 
 /**

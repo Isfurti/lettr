@@ -35,6 +35,14 @@ const Section = ({
   </section>
 );
 
+const hostOf = (u: string) => {
+  try {
+    return new URL(u).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+};
+
 const dates = (a?: string, b?: string) =>
   [a, b].filter((x) => x && x.trim()).join(" – ");
 
@@ -296,6 +304,16 @@ export default async function MemberProfilePage({ params }: Props) {
                   .join(" · ")}
               </p>
             )}
+            {(c.phone || c.email) && (
+              <p className="text-sm mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                {c.phone && <span>{c.phone}</span>}
+                {c.email && (
+                  <a href={`mailto:${encodeURIComponent(c.email).replace(/%40/g, "@")}`} className="underline">
+                    {c.email}
+                  </a>
+                )}
+              </p>
+            )}
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <a
                 href={`/api/member-profile/resume?slug=${encodeURIComponent(profile.slug)}`}
@@ -306,11 +324,35 @@ export default async function MemberProfilePage({ params }: Props) {
               {!isOwner && <ReportProfileButton slug={profile.slug} />}
             </div>
             <p className="text-xs text-ink-soft mt-3">
-              Email, phone and contact details are not shown on Lettr profiles.
+              {c.phone || c.email
+                ? "Shared by this member. Only contact them about work."
+                : "This member has not shared a phone number or email on Lettr."}
             </p>
           </div>
         </header>
         <ResumeBody r={profile.resume} />
+        {profile.links.length > 0 && (
+          <Section title="Links">
+            <ul className="space-y-1 text-[15px]">
+              {profile.links.map((l, i) => (
+                <li key={i}>
+                  <a
+                    href={l.url}
+                    rel="nofollow noopener noreferrer"
+                    target="_blank"
+                    className="underline"
+                  >
+                    {l.label || l.url}
+                  </a>
+                  <span className="text-xs text-ink-soft">
+                    {" "}
+                    ({hostOf(l.url)})
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
       </MemberShell>
     </>
   );

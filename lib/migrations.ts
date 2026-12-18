@@ -549,6 +549,19 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS alerts_on_since TIMESTAMPTZ;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_work_email_verified ON users (work_email_normalised) WHERE work_email_verified_at IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_work_email_token ON users (work_email_token_hash) WHERE work_email_token_hash IS NOT NULL;`,
   },
+  {
+    // Own-content profile (member design): what a member writes for their profile page, and two switches for showing their phone and
+    // email. `content` stays NULL until the member first saves or imports, and while it is NULL the page is drawn from the chosen resume
+    // exactly as before, so nobody's page changes by surprise. The switches are off for every existing and new profile.
+    id: "0014_member_profile_content",
+    sql: `ALTER TABLE member_profiles ADD COLUMN IF NOT EXISTS content JSONB;
+-- Counts saves of the content, so an editor left open in an old tab cannot overwrite newer text without being told.
+ALTER TABLE member_profiles ADD COLUMN IF NOT EXISTS content_version INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE member_profiles ADD COLUMN IF NOT EXISTS show_phone BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE member_profiles ADD COLUMN IF NOT EXISTS show_email BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE member_profiles DROP CONSTRAINT IF EXISTS member_profiles_content_size;
+ALTER TABLE member_profiles ADD CONSTRAINT member_profiles_content_size CHECK (content IS NULL OR pg_column_size(content) <= 98304);`,
+  },
 ];
 
 export function checksum(sql: string): string {

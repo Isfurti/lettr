@@ -44,6 +44,10 @@ export type JobDataExport = {
     headline: string;
     showCity: boolean;
     showLinks: boolean;
+    showPhone: boolean;
+    showEmail: boolean;
+    /** What the member wrote for the page, or null while the page is drawn from the resume. */
+    content: unknown;
     hiddenByMember: boolean;
     takenDown: boolean;
     visibleFrom: Iso;
@@ -120,6 +124,9 @@ export async function exportJobData(userId: string, now: Date = new Date()): Pro
           headline: p.headline,
           showCity: p.show_city,
           showLinks: p.show_links,
+          showPhone: p.show_phone,
+          showEmail: p.show_email,
+          content: p.content ?? null,
           hiddenByMember: Boolean(p.hidden_at),
           takenDown: Boolean(p.disabled_at),
           visibleFrom: iso(p.visible_from),
@@ -153,7 +160,7 @@ export async function deleteAllJobData(userId: string, now: Date = new Date()): 
     const ja = await client.query("DELETE FROM job_alerts WHERE user_id = $1", [userId]);
     const gone = await client.query("DELETE FROM member_profiles WHERE user_id = $1 AND disabled_at IS NULL", [userId]);
     const emptied = await client.query(
-      `UPDATE member_profiles SET resume_id = NULL, headline = '', show_city = false, show_links = false, hidden_at = COALESCE(hidden_at, $2),
+      `UPDATE member_profiles SET resume_id = NULL, headline = '', show_city = false, show_links = false, show_phone = false, show_email = false, content = NULL, hidden_at = COALESCE(hidden_at, $2),
               visible_from = NULL, notice_sent_at = NULL, updated_at = $2
         WHERE user_id = $1 AND disabled_at IS NOT NULL`,
       [userId, now]

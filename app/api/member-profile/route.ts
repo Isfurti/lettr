@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { HEADLINE_MAX, deleteProfile, getOwnProfile, saveProfile } from "@/lib/member-profile";
+import { HEADLINE_MAX, deleteProfile, getContactSources, getOwnProfile, saveProfile } from "@/lib/member-profile";
 import { checkAndRecordRateLimit } from "@/lib/rate-limit";
 import { getBirthDate } from "@/lib/db";
 import { ADULT_AGE, ageOn, todayInIndia } from "@/lib/age";
@@ -16,7 +16,7 @@ async function userId() {
   return (session?.user as { id?: string } | undefined)?.id ?? null;
 }
 
-function view(o: Awaited<ReturnType<typeof getOwnProfile>>, under18: boolean) {
+function view(o: Awaited<ReturnType<typeof getOwnProfile>>, under18: boolean, acct: Awaited<ReturnType<typeof getContactSources>>) {
   const p = o.profile;
   return {
     exists: Boolean(p),
@@ -25,12 +25,18 @@ function view(o: Awaited<ReturnType<typeof getOwnProfile>>, under18: boolean) {
     headline: p?.headline ?? "",
     showCity: p?.show_city ?? false,
     showLinks: p?.show_links ?? false,
+    showPhone: p?.show_phone ?? false,
+    showEmail: p?.show_email ?? false,
     hidden: Boolean(p?.hidden_at),
     visibleFrom: p?.visible_from ?? null,
     takenDown: Boolean(p?.disabled_at),
     // Why other members can't see it right now, or null when they can.
     hiddenReason: o.visibility && !o.visibility.visible ? o.visibility.reason : null,
     under18,
+    hasPhone: acct.hasPhone,
+    email: acct.email,
+    emailVerified: acct.emailVerified,
+    hasContent: p?.content != null,
     resumes: o.resumes,
   };
 }
@@ -44,7 +50,7 @@ async function isUnder18(id: string): Promise<boolean> {
 export async function GET() {
   const id = await userId();
   if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  return NextResponse.json(view(await getOwnProfile(id), await isUnder18(id)), { headers: NO_STORE });
+  return NextResponse.json(view(await getOwnProfile(id), await isUnder18(id), await getContactSources(id)), { headers: NO_STORE });
 }
 
 const Body = z
@@ -53,6 +59,8 @@ const Body = z
     headline: z.string().max(HEADLINE_MAX * 4).optional(),
     showCity: z.boolean().optional(),
     showLinks: z.boolean().optional(),
+    showPhone: z.boolean().optional(),
+    showEmail: z.boolean().optional(),
     hidden: z.boolean().optional(),
   })
   .strict();
@@ -70,11 +78,13 @@ export async function PUT(req: Request) {
   if (!out.ok) {
     const error =
       out.error === "no_resume" ? "Make a resume first, then you can share it as a profile."
-      : out.error === "birth_date_needed" ? "Tell us your date of birth first, then you can share a profile."
+      : out.error === "birth_date_needed" ? "Tell us your date of birth first, then you can share a profile or show contact details."
+      : out.error === "under_18" ? "Contact details can only be shown on a profile from age 18."
+      : out.error === "email_unverified" ? "Confirm your email address first, then you can show it on your profile."
       : "Pick one of your own resumes.";
     return NextResponse.json({ error }, { status: 400 });
   }
-  return NextResponse.json(view(await getOwnProfile(id), await isUnder18(id)), { status: out.created ? 201 : 200, headers: NO_STORE });
+  return NextResponse.json(view(await getOwnProfile(id), await isUnder18(id), await getContactSources(id)), { status: out.created ? 201 : 200, headers: NO_STORE });
 }
 
 /** Deletes the profile page. The address stops working for good. */

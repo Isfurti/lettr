@@ -5,7 +5,8 @@ import { auth } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-auth";
 import { getBirthDate } from "@/lib/db";
 import { ADULT_AGE, ageOn, todayInIndia } from "@/lib/age";
-import { getOwnProfile } from "@/lib/member-profile";
+import { getContactSources, getEditorContent, getOwnProfile } from "@/lib/member-profile";
+import { ProfileContentEditor } from "@/components/profile/ProfileContentEditor";
 import { MemberShell } from "@/components/profile/MemberShell";
 import { getOwnCard } from "@/lib/own-card";
 import Link from "next/link";
@@ -21,7 +22,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const session = await auth();
   if (!session?.user) redirect("/login");
   const userId = (session.user as { id: string }).id;
-  const [me, own, birth, suggestedOff] = await Promise.all([getOwnCard(userId), getOwnProfile(userId), getBirthDate(userId), suggestedJobsOff(userId)]);
+  const [me, own, birth, suggestedOff, acct] = await Promise.all([getOwnCard(userId), getOwnProfile(userId), getBirthDate(userId), suggestedJobsOff(userId), getContactSources(userId)]);
+  const editor = await getEditorContent(userId, own.profile);
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const origin = host ? `${h.get("x-forwarded-proto") ?? "https"}://${host}` : "";
@@ -38,7 +40,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         )}
       </div>
       <p className="text-ink-soft mb-6">
-        Changes show on your profile for members. Contact details stay hidden. Your profile is a page with your resume that other signed-in Lettr members can open with your link. It is never shown on Google.
+        Changes show on your profile for members. Contact details are your choice. Your profile is a page with your resume that other signed-in Lettr members can open with your link. It is never shown on Google.
       </p>
         <ProfileSettings
           origin={origin}
@@ -49,6 +51,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             headline: p?.headline ?? "",
             showCity: p?.show_city ?? false,
             showLinks: p?.show_links ?? false,
+            showPhone: p?.show_phone ?? false,
+            showEmail: p?.show_email ?? false,
+            hasPhone: acct.hasPhone,
+            email: acct.email,
+            emailVerified: acct.emailVerified,
+            hasContent: p?.content != null,
             hidden: Boolean(p?.hidden_at),
             takenDown: Boolean(p?.disabled_at),
             hiddenReason: own.visibility && !own.visibility.visible ? own.visibility.reason : null,
@@ -56,6 +64,18 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             resumes: own.resumes,
           }}
         />
+        {p && editor && (
+          <ProfileContentEditor
+            key={`${p.resume_id}:${editor.version}`}
+            initial={editor.content}
+            fromResume={editor.fromResume}
+            version={editor.version}
+            resumes={own.resumes}
+            resumeId={p.resume_id}
+            name={me.name}
+            takenDown={Boolean(p.disabled_at)}
+          />
+        )}
         <p className="mt-5 text-sm">
           <Link href="/dashboard/search-profile" className="font-bold text-brand-blue underline">
             Edit your job search profile
