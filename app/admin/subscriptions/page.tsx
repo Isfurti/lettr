@@ -84,7 +84,7 @@ export default async function AdminSubscriptionsPage() {
 
         <h2 className="font-brand font-extrabold text-xl mt-10 mb-1">Prices by country</h2>
         <p className="text-ink-soft text-sm mb-4">
-          What each country pays for Premium. Signed-out visitors see the USA prices; people who sign in see their own
+          What each country pays for Premium. Signed-out visitors see the price for the country they browse from (USA prices when unknown); people who sign in see their own
           country&apos;s.
         </p>
         <RegionPriceTable />

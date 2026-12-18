@@ -64,7 +64,7 @@ export function getRegionPrices(countryCode: string | null | undefined, savedTie
 
 /**
  * The prices someone sees on the pricing page. Visitors who aren't signed in
- * see US prices; once signed in, people see their own country's prices (their
+ * see the prices of the country they browse from (US prices when unknown); once signed in, people see their own country's prices (their
  * saved country and tier, which is also what checkout charges).
  */
 export function pricesForViewer(

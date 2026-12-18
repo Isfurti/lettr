@@ -8,6 +8,7 @@ import { PublicNav } from "@/components/PublicNav";
 import { auth } from "@/lib/auth";
 import { getActiveSubscriptionForUser, getUserById } from "@/lib/db";
 import { TEMPLATE_IDS } from "@/lib/templates";
+import { getCountryFromHeaders } from "@/lib/pricing-region";
 import { pricesForViewer, savingsPercent, perMonth, REGION_PRICES, toCents } from "@/lib/plans";
 import { isAdminEmail } from "@/lib/admin-auth";
 import { RegionPriceTable } from "@/components/RegionPriceTable";
@@ -19,6 +20,7 @@ import { formatProDate, hasPaidPro } from "@/lib/pro-pass";
 import { ensureUserRegion } from "@/lib/user-region";
 import { DAILY_LIMITS, PLAN_LIMITS, FREE_AI_TRY_LINE } from "@/lib/limits";
 import { PrivacyNote } from "@/components/PrivacyNote";
+import { VisitorPremium, billingLine, type VisitorPlan } from "@/components/pricing/VisitorPremium";
 
 const PLAN_LIMITS_DAILY_PRO = DAILY_LIMITS.pro;
 
@@ -118,13 +120,16 @@ const faqs = (open: boolean, renewing: boolean) => [
 ];
 
 export default async function PricingPage() {
-  // Visitors who aren't signed in see US prices. Signed-in users see their
+  // Visitors who aren't signed in see the price for the country they browse from (US prices when it isn't known). Signed-in users see their
   // country's prices from their SAVED tier (what checkout will actually
   // charge); if they don't have one yet (Google/LinkedIn signups, older
   // accounts) it's detected and saved now.
   const session = await auth();
   const headersList = await headers();
-  let { prices, tier } = pricesForViewer(null);
+  // A visitor gets the price of the country the request comes from (the edge sets the header); with no header it is US dollars.
+  let { prices, tier } = pricesForViewer(
+    session?.user ? null : { country_code: getCountryFromHeaders(headersList), pricing_tier: null }
+  );
   // Once Razorpay Subscriptions is on, every plan renews automatically.
   const renewing = subscriptionsEnabled();
   let compedPro = false;
@@ -191,15 +196,21 @@ export default async function PricingPage() {
     };
   });
 
+  const visitorPlans: VisitorPlan[] = [
+    { id: "monthly", title: "Monthly", price: prices.format(prices.monthly), billing: billingLine("monthly", renewing) },
+    { id: "quarter", title: "Every 3 months", price: prices.format(prices.quarter), billing: billingLine("quarter", renewing) },
+  ];
+
   const H2 = "font-brand font-extrabold text-[32px] sm:text-[44px] leading-[1.05] tracking-tight";
 
   return (
     <main className="flex-1 bg-cream text-ink">
       <PublicNav />
-      <section className="max-w-3xl mx-auto w-full px-4 sm:px-8 pt-12 sm:pt-20 pb-12 sm:pb-16 text-center rise">
+      {!session?.user && <VisitorPremium plans={visitorPlans} checkout={checkout} gst={prices.currency === "INR"} currency={prices.currency} />}
+      {session?.user && <section className="max-w-3xl mx-auto w-full px-4 sm:px-8 pt-12 sm:pt-20 pb-12 sm:pb-16 text-center rise">
         <p className="inline-flex items-center gap-2 bg-gold-soft text-sm font-bold px-3.5 py-1.5 rounded-full mb-6">
           <span className="w-2 h-2 rounded-full bg-gold-deep" aria-hidden="true" />
-          {session?.user ? "Priced for your country" : "Prices in US dollars · Sign in to see your country's price"}
+          Priced for your country
         </p>
         <h1 className="font-brand font-extrabold text-[40px] sm:text-[60px] leading-[1.02] tracking-tight">
           Start free. Upgrade when it&apos;s worth it.
@@ -208,9 +219,9 @@ export default async function PricingPage() {
           Build, score and download one strong resume free, and try the AI free. Premium unlocks unlimited AI (fair use) and
           clean downloads.
         </p>
-      </section>
+      </section>}
 
-      <section className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 lg:px-14 pb-20 sm:pb-24">
+      {session?.user && <section className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 lg:px-14 pb-20 sm:pb-24">
         <ProPlanPicker
           plans={pickerPlans}
           templateCount={TEMPLATE_IDS.length}
@@ -253,15 +264,15 @@ export default async function PricingPage() {
           <div className="mt-14">
             <h2 className="font-brand font-extrabold text-2xl">All prices by country</h2>
             <p className="mt-1 mb-4 text-sm text-slate">
-              Only you see this, as the admin. Visitors who aren&apos;t signed in see the USA prices; signed-in people see
-              their own country&apos;s row (yours is highlighted).
+              Only you see this, as the admin. Visitors who aren&apos;t signed in see the price for the country they browse from (USA
+              prices when it is unknown); signed-in people see their own country&apos;s row (yours is highlighted).
             </p>
             <RegionPriceTable highlight={viewerRegion} />
           </div>
         )}
-      </section>
+      </section>}
 
-      <section className="bg-sand border-y border-rule">
+      <section id="compare" className="bg-sand border-y border-rule scroll-mt-6">
         <div className="max-w-4xl mx-auto w-full px-4 sm:px-8 py-16 sm:py-20">
           <Reveal className="text-center mb-10">
             <h2 className={H2}>Compare plans</h2>
