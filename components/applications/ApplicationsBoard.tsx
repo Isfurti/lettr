@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { ApplicationRow, ApplicationStatus } from "@/lib/db";
 import type { SuggestedJob } from "@/lib/matching";
 import { SuggestedJobs } from "@/components/applications/SuggestedJobs";
+import { FollowUpEmail, type FollowUpResult } from "@/components/applications/FollowUpEmail";
 
 const STATUSES: ApplicationStatus[] = ["saved", "applied", "interview", "offer", "rejected"];
 
@@ -93,12 +94,15 @@ export function ApplicationsBoard({
   suggested,
   hasProfile,
   suggestedOff = false,
+  premium = false,
 }: {
   initial: ApplicationRow[];
   resumes: ResumeOption[];
   suggested: SuggestedJob[];
   hasProfile: boolean;
   suggestedOff?: boolean;
+  /** Premium members can draft follow-up emails; Free members see a Premium prompt instead. */
+  premium?: boolean;
 }) {
   const router = useRouter();
   const [apps, setApps] = useState(initial);
@@ -109,6 +113,8 @@ export function ApplicationsBoard({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsPro, setNeedsPro] = useState(false);
+  const [followUp, setFollowUp] = useState<ApplicationRow | null>(null);
+  const [followUpDrafts, setFollowUpDrafts] = useState<Record<string, FollowUpResult>>({});
   const [query, setQuery] = useState("");
 
   /** After a Suggested job is saved, the tracker list is read again so the new entry shows. */
@@ -285,6 +291,11 @@ export function ApplicationsBoard({
                 Check match
               </button>
             )}
+            {a.status === "applied" && (
+              <button type="button" onClick={() => setFollowUp(a)} className="text-xs font-bold text-brand-blue hover:underline min-h-11">
+                Draft email
+              </button>
+            )}
             {a.resume_id && (a.status === "saved" || a.status === "applied") && (
               <button type="button" onClick={() => openWith(a, "cover-letter")} className="text-xs font-bold text-brand-blue hover:underline min-h-11">
                 Cover letter
@@ -438,6 +449,17 @@ export function ApplicationsBoard({
             );
           })}
         </>
+      )}
+
+      {followUp && (
+        <FollowUpEmail
+          applicationId={followUp.id}
+          title={[followUp.role, followUp.company].filter(Boolean).join(" · ")}
+          premium={premium}
+          cached={followUpDrafts[followUp.id]}
+          onResult={(r) => setFollowUpDrafts((d) => ({ ...d, [followUp.id]: r }))}
+          onClose={() => setFollowUp(null)}
+        />
       )}
 
       {draft && (

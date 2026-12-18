@@ -40,6 +40,8 @@ type Limits = {
   tailor: number;
   /** LinkedIn optimiser runs (headline, About, experience). Premium only (0 on free plans). The score and tips are free and unlimited. */
   linkedin: number;
+  /** Follow-up email drafts for a job in Applied. Premium only (0 on free plans). */
+  followUp: number;
   /** Fresher bullet drafts (guided prompts for students and first jobs). Premium only (0 on free plans). */
   fresherBullets: number;
   /** Missing keywords shown from a job post; the rest are blurred. */
@@ -77,6 +79,7 @@ export const PLAN_LIMITS: Record<LimitTier, Limits> = {
     aiFixes: 0,
     tailor: 0,
     linkedin: 0,
+    followUp: 0,
     fresherBullets: 0,
     keywordsShown: 3,
     trackedJobs: FREE_TRACKED_JOBS,
@@ -99,6 +102,7 @@ export const PLAN_LIMITS: Record<LimitTier, Limits> = {
     aiFixes: 0,
     tailor: 0,
     linkedin: 0,
+    followUp: 0,
     fresherBullets: 0,
     keywordsShown: Infinity,
     trackedJobs: FREE_TRACKED_JOBS,
@@ -122,6 +126,7 @@ export const PLAN_LIMITS: Record<LimitTier, Limits> = {
     aiFixes: 100,
     tailor: 100,
     linkedin: 100,
+    followUp: 100,
     fresherBullets: Infinity,
     keywordsShown: Infinity,
     trackedJobs: Infinity,
@@ -323,6 +328,14 @@ export function canUseLinkedin(tier: LimitTier, used: number, now = new Date()):
           ? `You've used this month's ${limit} LinkedIn rewrites on the free plan. ${moreLine(tier, now)}`
           : `You've used this month's ${limit} LinkedIn rewrites (our fair-use limit). ${moreLine(tier, now)}`,
   };
+}
+
+/** Follow-up email drafts: Premium only (100 a month, fair use). */
+export function canUseFollowUp(tier: LimitTier, used: number, now = new Date()): LimitCheck & { limit: number } {
+  const limit = PLAN_LIMITS[tier].followUp;
+  if (used < limit) return { allowed: true, limit };
+  if (limit === 0) return { allowed: false, limit, reason: "Follow-up email drafts are a Premium feature. Upgrade to Premium to use them." };
+  return { allowed: false, limit, reason: `You've used this month's ${limit} follow-up drafts (our fair-use limit). ${moreLine(tier, now)}` };
 }
 
 /** Fresher bullet drafts: Premium only (unlimited, the daily fair-use cap still applies). */

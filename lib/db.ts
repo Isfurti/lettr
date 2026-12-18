@@ -1393,6 +1393,13 @@ export async function listApplications(userId: string): Promise<ApplicationRow[]
   return res.rows;
 }
 
+/** One of the member's own applications, whatever the 500-row list shows. */
+export async function getApplication(userId: string, id: string): Promise<ApplicationRow | null> {
+  await ensureSchema();
+  const res = await pool.query(`SELECT ${APP_COLUMNS} FROM job_applications WHERE id = $1 AND user_id = $2`, [id, userId]);
+  return res.rows[0] ?? null;
+}
+
 export async function countApplications(userId: string): Promise<number> {
   await ensureSchema();
   const res = await pool.query("SELECT COUNT(*)::int AS n FROM job_applications WHERE user_id = $1", [userId]);

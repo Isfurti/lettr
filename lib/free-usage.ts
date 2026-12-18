@@ -49,7 +49,7 @@ export async function usageContext(user: {
 }
 
 /** Features counted once per person on the free plan. */
-export type FreeFeature = "cover_letter" | "ats_analyst" | "interview" | "interview_feedback" | "rewrite" | "pdf_clean" | "fresher_bullet" | "fix" | "tailor" | "linkedin";
+export type FreeFeature = "cover_letter" | "ats_analyst" | "interview" | "interview_feedback" | "rewrite" | "pdf_clean" | "fresher_bullet" | "fix" | "tailor" | "linkedin" | "follow_up";
 
 /** Uses so far: for life on the free plan, this month otherwise. */
 export async function usedSoFar(ctx: UsageContext, feature: Exclude<FreeFeature, "rewrite" | "pdf_clean">): Promise<number> {

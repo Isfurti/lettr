@@ -152,7 +152,7 @@ export default async function JobPage({ params }: { params: Params }) {
               <div role="status" className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#f3c4bf] bg-[#fde8e6] px-4 py-3.5 text-sm leading-relaxed">
                 <TriangleAlert className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={2} aria-hidden="true" />
                 <p>
-                  <b>Be careful with this job.</b> Real employers do not ask you to pay a fee or to move to WhatsApp or Telegram. If this one does, do not pay, and{" "}
+                  <b>Be careful with this job.</b> Never pay a fee to apply. Be careful if you are asked to move to WhatsApp or Telegram. If something is wrong,{" "}
                   <a href={`/jobs/${job.slug}?action=report`} rel="nofollow" className="font-bold underline">
                     report it
                   </a>

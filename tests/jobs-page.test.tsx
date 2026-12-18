@@ -84,7 +84,8 @@ describe("/jobs/[slug]", () => {
     await pool.query("UPDATE jobs SET scam_warning_at = now() WHERE slug = $1", [a]);
     const marked = await render(a);
     expect(marked).toContain("Be careful with this job.");
-    expect(marked).toContain("Real employers do not ask you to pay a fee or to move to WhatsApp or Telegram.");
+    expect(marked).toContain("Never pay a fee to apply. Be careful if you are asked to move to WhatsApp or Telegram.");
+    expect(marked).not.toContain("Real employers do not");
     expect(marked).toContain(`href="/jobs/${a}?action=report"`);
     expect(await render(b)).not.toContain("Be careful with this job.");
   });

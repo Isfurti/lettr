@@ -26,6 +26,7 @@ const FEATURE_LABELS: Record<string, string> = {
   interview: "Interview questions",
   interview_feedback: "Interview feedback",
   ats_analyst: "ATS score analyst",
+  follow_up: "Follow-up emails",
 };
 
 const usd = (n: number) => (n < 0.01 && n > 0 ? "< $0.01" : `$${n.toFixed(2)}`);
