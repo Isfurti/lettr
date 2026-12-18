@@ -39,7 +39,10 @@ const url = z
     return u ?? "";
   });
 
-const bullets = z.array(text(300).transform((s) => s.trim())).max(6);
+const bullets = z
+  .array(text(300).transform((s) => s.trim()))
+  .max(6)
+  .transform((a) => a.filter(Boolean));
 
 const Experience = z
   .object({ role: short(100), company: short(100), location: short(100).optional(), startDate: short(30), endDate: short(30), bullets })
@@ -136,6 +139,10 @@ function incompleteRow(c: ProfileContent): string | null {
   for (const [i, e] of c.education.entries()) if (!(e.school || e.degree) && anyText(e.startDate, e.endDate, e.grade)) return `Education, entry ${i + 1}: add a school or a degree.`;
   for (const [i, p] of c.projects.entries()) if (!(p.name || p.description) && (anyText(p.link, p.tech) || p.bullets?.length)) return `Projects, entry ${i + 1}: add a name or a description.`;
   for (const [i, l] of c.links.entries()) if (!l.url && l.label) return `Links, entry ${i + 1}: add the web address for "${l.label}", or remove it.`;
+  for (const [i, s] of c.customSections.entries()) {
+    if (!s.heading && s.items.length) return `Your own sections, entry ${i + 1}: add a heading.`;
+    if (s.items.some((it) => !it.title && (anyText(it.subtitle, it.startDate, it.endDate) || it.bullets.length))) return `Your own sections, "${s.heading}": every entry needs a title.`;
+  }
   for (const [i, x] of c.certifications.entries()) if (!x.name && anyText(x.issuer, x.date)) return `Certifications, entry ${i + 1}: add a name.`;
   return null;
 }
@@ -165,7 +172,7 @@ function dropBlank(c: ProfileContent): ProfileContent {
     certifications: c.certifications.filter((x) => x.name),
     languages: c.languages.filter(Boolean),
     achievements: c.achievements.filter(Boolean),
-    customSections: c.customSections.filter((s) => s.heading && s.items.length),
+    customSections: c.customSections.map((s) => ({ ...s, items: s.items.filter((it) => it.title) })).filter((s) => s.heading && s.items.length),
   };
 }
 
@@ -195,7 +202,7 @@ function linkFrom(label: string, value: unknown): ProfileContent["links"][number
 /** The sections a resume holds, as profile content, with every length cut to the profile's limits. Never email, phone, photo, date of birth or city. */
 export function contentFromResume(data: ResumeData): ProfileContent {
   const links = [linkFrom("LinkedIn", data.contact?.linkedin), linkFrom("Website", data.contact?.website)].filter((x): x is NonNullable<typeof x> => Boolean(x));
-  return {
+  return dropBlank({
     about: clip(data.summary, 1500),
     city: "",
     experience: (data.experience ?? []).slice(0, 20).map((e) => ({
@@ -242,7 +249,7 @@ export function contentFromResume(data: ResumeData): ProfileContent {
         bullets: clipBullets(i.bullets),
       })),
     })),
-  };
+  });
 }
 
 export type ImportHow = "replace" | "add" | "skip";

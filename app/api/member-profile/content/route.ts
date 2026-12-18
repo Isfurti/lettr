@@ -17,7 +17,7 @@ export async function PUT(req: Request) {
   if (!limit.allowed) return NextResponse.json({ error: "Too many changes. Please wait a moment." }, { status: 429, headers: { ...NO_STORE, "Retry-After": String(limit.retryAfterSeconds) } });
   if (Number(req.headers.get("content-length") ?? 0) > BODY_MAX) return NextResponse.json({ error: "That is too much text for one profile." }, { status: 413, headers: NO_STORE });
   const body = (await req.json().catch(() => null)) as { content?: unknown; version?: unknown } | null;
-  if (!body || typeof body !== "object" || body.content === undefined || !Number.isInteger(body.version) || (body.version as number) < 0) return NextResponse.json({ error: "Invalid request." }, { status: 400, headers: NO_STORE });
+  if (!body || typeof body !== "object" || body.content === undefined || !Number.isInteger(body.version) || (body.version as number) < 0 || (body.version as number) > 2147483647) return NextResponse.json({ error: "Invalid request." }, { status: 400, headers: NO_STORE });
   const out = await saveContent(id, body.content, body.version as number);
   if (!out.ok) {
     if (out.error === "invalid") return NextResponse.json({ error: out.message ?? "That didn't look right." }, { status: 400, headers: NO_STORE });

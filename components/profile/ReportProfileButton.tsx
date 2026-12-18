@@ -4,7 +4,7 @@ import { useState } from "react";
 import { REPORT_REASONS, REPORT_REASON_LABELS, type ReportReason } from "@/lib/report-reasons";
 
 /** "Report this profile": five reasons and an optional note. An admin looks at every report. */
-export function ReportProfileButton({ slug }: { slug: string }) {
+export function ReportProfileButton({ slug, withSeparator = false }: { slug: string; withSeparator?: boolean }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<ReportReason | "">("");
   const [details, setDetails] = useState("");
@@ -31,13 +31,16 @@ export function ReportProfileButton({ slug }: { slug: string }) {
   if (state === "sent") return <p className="text-sm font-bold">Thanks. We&apos;ll look at this profile.</p>;
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-sm underline text-ink-soft">
-        Report this profile
-      </button>
+      <>
+        {withSeparator && <span aria-hidden="true">·</span>}
+        <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 items-center text-xs underline text-ink-soft">
+          Report profile
+        </button>
+      </>
     );
   }
   return (
-    <div className="w-full mt-2 bg-white border border-rule rounded-2xl p-5">
+    <div className="w-full mt-2 bg-white border border-rule rounded-2xl p-5 text-sm text-ink">
       <p className="font-bold mb-3">What&apos;s wrong with this profile?</p>
       <div className="space-y-2">
         {REPORT_REASONS.map((r) => (

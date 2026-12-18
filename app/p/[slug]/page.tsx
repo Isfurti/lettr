@@ -27,8 +27,8 @@ const Section = ({
   title: string;
   children: React.ReactNode;
 }) => (
-  <section className="mt-3 bg-white border border-rule rounded-2xl p-5">
-    <h2 className="text-xs font-bold uppercase tracking-[0.08em] text-ink-soft mb-2">
+  <section className="mt-3 bg-white border border-rule rounded-2xl px-5 sm:px-6 py-[18px] text-sm leading-[1.55]">
+    <h2 className="text-xs font-bold uppercase tracking-[0.08em] text-ink-soft mb-1.5">
       {title}
     </h2>
     {children}
@@ -43,6 +43,17 @@ const hostOf = (u: string) => {
   }
 };
 
+/** The line under the page: what this member keeps to themselves, and what they chose to share. */
+function hiddenNote(
+  c: { phone?: string; email: string },
+  first: string,
+): string {
+  const hidden = [!c.phone && "Phone", !c.email && "Email"].filter(Boolean);
+  if (hidden.length === 2) return `Phone and email hidden by ${first}`;
+  if (hidden.length === 1) return `${hidden[0]} hidden by ${first}`;
+  return `Phone and email shared by ${first}`;
+}
+
 const dates = (a?: string, b?: string) =>
   [a, b].filter((x) => x && x.trim()).join(" – ");
 
@@ -50,7 +61,7 @@ function Bullets({ items }: { items: string[] }) {
   const list = items.filter((b) => b.trim());
   if (!list.length) return null;
   return (
-    <ul className="mt-1.5 list-disc pl-5 space-y-1 text-[15px]">
+    <ul className="mt-1 list-disc pl-5 space-y-1 text-[#33415a]">
       {list.map((b, i) => (
         <li key={i}>{b}</li>
       ))}
@@ -73,8 +84,8 @@ function ResumeBody({ r }: { r: SharedResume }) {
   return (
     <>
       {r.summary.trim() && (
-        <Section title="Summary">
-          <p className="whitespace-pre-wrap text-[15px]">{r.summary}</p>
+        <Section title="About">
+          <p className="whitespace-pre-wrap text-[#33415a]">{r.summary}</p>
         </Section>
       )}
       {exp.length > 0 && (
@@ -82,11 +93,16 @@ function ResumeBody({ r }: { r: SharedResume }) {
           <div className="space-y-5">
             {exp.map((e) => (
               <div key={e.id}>
-                <p className="font-bold">{e.role}</p>
-                <p className="text-sm text-ink-soft">
-                  {[e.company, e.location, dates(e.startDate, e.endDate)]
+                <p>
+                  <b>{e.role || e.company}</b>
+                  {[
+                    e.role ? e.company : "",
+                    e.location,
+                    dates(e.startDate, e.endDate),
+                  ]
                     .filter(Boolean)
-                    .join(" · ")}
+                    .map((x) => ` · ${x}`)
+                    .join("")}
                 </p>
                 <Bullets items={e.bullets} />
               </div>
@@ -99,15 +115,16 @@ function ResumeBody({ r }: { r: SharedResume }) {
           <div className="space-y-3">
             {edu.map((e) => (
               <div key={e.id}>
-                <p className="font-bold">{e.degree || e.school}</p>
-                <p className="text-sm text-ink-soft">
+                <p>
+                  <b>{e.degree || e.school}</b>
                   {[
                     e.degree ? e.school : "",
                     dates(e.startDate, e.endDate),
                     e.grade,
                   ]
                     .filter(Boolean)
-                    .join(" · ")}
+                    .map((x) => ` · ${x}`)
+                    .join("")}
                 </p>
               </div>
             ))}
@@ -122,7 +139,7 @@ function ResumeBody({ r }: { r: SharedResume }) {
               .map((s, i) => (
                 <li
                   key={i}
-                  className="bg-brand-blue-soft text-brand-blue rounded-lg px-2.5 py-1 text-xs font-bold"
+                  className="bg-brand-blue-soft text-brand-blue rounded-lg px-2.5 py-[5px] text-xs font-bold"
                 >
                   {s}
                 </li>
@@ -153,9 +170,7 @@ function ResumeBody({ r }: { r: SharedResume }) {
                 </p>
                 {p.tech && <p className="text-sm text-ink-soft">{p.tech}</p>}
                 {p.description.trim() && (
-                  <p className="text-[15px] mt-1 whitespace-pre-wrap">
-                    {p.description}
-                  </p>
+                  <p className="mt-1 whitespace-pre-wrap">{p.description}</p>
                 )}
                 <Bullets items={p.bullets ?? []} />
               </div>
@@ -165,7 +180,7 @@ function ResumeBody({ r }: { r: SharedResume }) {
       )}
       {certs.length > 0 && (
         <Section title="Certifications">
-          <ul className="space-y-1 text-[15px]">
+          <ul className="space-y-1">
             {certs.map((c) => (
               <li key={c.id}>
                 {[c.name, c.issuer, c.date].filter(Boolean).join(" · ")}
@@ -176,7 +191,7 @@ function ResumeBody({ r }: { r: SharedResume }) {
       )}
       {languages.length > 0 && (
         <Section title="Languages">
-          <p className="text-[15px]">{languages.join(", ")}</p>
+          <p className="">{languages.join(", ")}</p>
         </Section>
       )}
       {achievements.length > 0 && (
@@ -266,12 +281,13 @@ export default async function MemberProfilePage({ params }: Props) {
   const { profile, isOwner, visibility } = loaded;
   const c = profile.resume.contact;
 
+  const firstName = (c.fullName || "").trim().split(/\s+/)[0] || "this member";
   const initials = (n: string) =>
     n
       .split(/\s+/)
       .filter(Boolean)
       .slice(0, 2)
-      .map((w) => w[0]!.toUpperCase())
+      .map((w) => Array.from(w)[0]!.toUpperCase())
       .join("") || "L";
 
   return (
@@ -283,57 +299,56 @@ export default async function MemberProfilePage({ params }: Props) {
           </p>
         )}
         <header className="bg-white border border-rule rounded-2xl overflow-hidden">
-          <div className="h-20 sm:h-24 bg-ink" />
-          <div className="px-5 pb-5">
+          <div className="h-16 sm:h-[90px] bg-ink" />
+          <div className="px-4 sm:px-6 pb-[18px]">
             <div
               aria-hidden="true"
-              className="-mt-10 w-20 h-20 rounded-full bg-brand-blue-soft border-4 border-white flex items-center justify-center font-bold text-2xl text-brand-blue"
+              className="-mt-[38px] sm:-mt-12 w-[76px] h-[76px] sm:w-24 sm:h-24 rounded-full bg-brand-blue-soft border-4 border-white flex items-center justify-center font-bold text-2xl sm:text-[32px] text-brand-blue"
             >
               {initials(c.fullName || "")}
             </div>
-            <h1 className="mt-2 font-brand font-extrabold text-[30px] sm:text-[38px] leading-tight tracking-tight">
-              {c.fullName || "Lettr member"}
-            </h1>
-            {profile.headline && (
-              <p className="text-base mt-1">{profile.headline}</p>
-            )}
-            {(c.location || c.linkedin || c.website) && (
-              <p className="text-sm text-ink-soft mt-2">
-                {[c.location, c.linkedin, c.website]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            )}
-            {(c.phone || c.email) && (
-              <p className="text-sm mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                {c.phone && <span>{c.phone}</span>}
-                {c.email && (
-                  <a href={`mailto:${encodeURIComponent(c.email).replace(/%40/g, "@")}`} className="underline">
-                    {c.email}
-                  </a>
+            <div className="mt-2 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+              <div className="min-w-0 break-words [overflow-wrap:anywhere]">
+                <h1 className="font-brand font-bold text-[22px] sm:text-[26px] leading-tight">
+                  {c.fullName || "Lettr member"}
+                </h1>
+                {(profile.headline || c.location) && (
+                  <p className="mt-0.5 text-sm sm:text-[15px]">
+                    {[profile.headline, c.location].filter(Boolean).join(" · ")}
+                  </p>
                 )}
-              </p>
-            )}
-            <div className="mt-4 flex flex-wrap items-center gap-3">
+                {(c.linkedin || c.website) && (
+                  <p className="mt-1.5 text-[13px] text-ink-soft">
+                    {[c.linkedin, c.website].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+                {(c.phone || c.email) && (
+                  <p className="mt-1.5 text-[13px] flex flex-wrap gap-x-4 gap-y-1">
+                    {c.phone && <span>{c.phone}</span>}
+                    {c.email && (
+                      <a
+                        href={`mailto:${encodeURIComponent(c.email).replace(/%40/g, "@")}`}
+                        className="underline"
+                      >
+                        {c.email}
+                      </a>
+                    )}
+                  </p>
+                )}
+              </div>
               <a
                 href={`/api/member-profile/resume?slug=${encodeURIComponent(profile.slug)}`}
-                className="inline-flex items-center rounded-full bg-ink text-white font-bold px-5 py-2.5 text-sm"
+                className="inline-flex min-h-11 items-center rounded-full border border-[#c9c2b0] px-[14px] text-[13px] font-bold whitespace-nowrap"
               >
-                Download resume (PDF)
+                Download resume
               </a>
-              {!isOwner && <ReportProfileButton slug={profile.slug} />}
             </div>
-            <p className="text-xs text-ink-soft mt-3">
-              {c.phone || c.email
-                ? "Shared by this member. Only contact them about work."
-                : "This member has not shared a phone number or email on Lettr."}
-            </p>
           </div>
         </header>
         <ResumeBody r={profile.resume} />
         {profile.links.length > 0 && (
           <Section title="Links">
-            <ul className="space-y-1 text-[15px]">
+            <ul className="space-y-1">
               {profile.links.map((l, i) => (
                 <li key={i}>
                   <a
@@ -353,6 +368,12 @@ export default async function MemberProfilePage({ params }: Props) {
             </ul>
           </Section>
         )}
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs text-ink-soft">
+          <p>{hiddenNote(c, firstName)}</p>
+          {!isOwner && (
+            <ReportProfileButton slug={profile.slug} withSeparator />
+          )}
+        </div>
       </MemberShell>
     </>
   );

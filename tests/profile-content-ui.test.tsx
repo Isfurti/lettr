@@ -78,7 +78,7 @@ describe("the visitor page", () => {
     expect(off).toContain("Own words here.");
     expect(off).not.toContain(PHONE);
     expect(off).not.toContain(`po-${s.tag}@example.com`);
-    expect(off).toContain("has not shared a phone number or email");
+    expect(off).toContain("Phone and email hidden by Pia");
     expect(off).not.toContain("blog.example.com"); // links are off
 
     await saveProfile(
@@ -91,8 +91,57 @@ describe("the visitor page", () => {
     expect(on).toContain(`mailto:po-${s.tag}@example.com`);
     expect(on).toContain("My blog");
     expect(on).toContain("(blog.example.com)"); // the real host is shown next to the name
-    expect(on).toContain("Shared by this member");
-    expect(on).not.toContain("not shown on Lettr profiles");
+    expect(on).toContain("Phone and email shared by Pia");
+    expect(on).not.toContain("hidden by Pia");
+  });
+});
+
+describe("the visitor page layout", () => {
+  it("follows the design: name, headline and city on one line, About card, plain Download resume, footer line with Report only for others", async () => {
+    const tag = randomUUID().slice(0, 8);
+    const owner = await member("Pia Owner", `lo-${tag}@example.com`);
+    const viewer = await member("Vik Viewer", `lv-${tag}@example.com`);
+    const resumeId = randomUUID();
+    await upsertResume({
+      id: resumeId,
+      userId: owner,
+      title: "Main",
+      template: "classic",
+      data: JSON.stringify({
+        ...emptyResume,
+        contact: {
+          ...emptyResume.contact,
+          fullName: "Pia Owner",
+          location: "Pune",
+        },
+        summary: "From the resume.",
+      }),
+    });
+    const saved = await saveProfile(
+      owner,
+      { resumeId, headline: "Data Analyst", showCity: true },
+      new Date("2026-12-15T06:30:00Z"),
+    );
+    if (!saved.ok) throw new Error("profile not saved");
+    const at = async (id: string, email: string) => {
+      signedIn = { id, email };
+      return renderToStaticMarkup(
+        await ProfilePage({
+          params: Promise.resolve({ slug: saved.profile.slug }),
+        }),
+      );
+    };
+    const other = await at(viewer, `lv-${tag}@example.com`);
+    expect(other).toContain("Data Analyst · Pune");
+    expect(other).toContain(">About<");
+    expect(other).not.toContain(">Summary<");
+    expect(other).toContain(">Download resume<");
+    expect(other).not.toContain("Open to work");
+    expect(other).toContain("Phone and email hidden by Pia");
+    expect(other).toContain("Report profile");
+    const own = await at(owner, `lo-${tag}@example.com`);
+    expect(own).toContain("Phone and email hidden by Pia");
+    expect(own).not.toContain("Report profile");
   });
 });
 

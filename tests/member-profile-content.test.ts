@@ -275,6 +275,57 @@ describe("the content rules", () => {
     ).toBe(0);
   });
 
+  it("refuses a custom section with no heading or an entry with no title, and ignores blank bullets", () => {
+    const item = { title: "", subtitle: "X", bullets: [] as string[] };
+    const noHeading = parseContent({
+      ...emptyContent(),
+      customSections: [{ heading: "", items: [{ title: "T", bullets: [] }] }],
+    });
+    expect(!noHeading.ok && noHeading.error).toMatch(
+      /Your own sections, entry 1: add a heading/,
+    );
+    const noTitle = parseContent({
+      ...emptyContent(),
+      customSections: [{ heading: "Awards", items: [item] }],
+    });
+    expect(!noTitle.ok && noTitle.error).toMatch(/Awards.*needs a title/);
+    const blank = parseContent({
+      ...emptyContent(),
+      experience: [
+        {
+          role: "",
+          company: "",
+          startDate: "",
+          endDate: "",
+          bullets: [" ", ""],
+        },
+      ],
+    });
+    expect(blank.ok && blank.content.experience).toEqual([]);
+  });
+
+  it("an import leaves out blank resume rows, so the counts match what will be saved", () => {
+    const d = resumeData();
+    d.experience = [
+      ...d.experience,
+      {
+        id: "x",
+        company: "",
+        role: "",
+        startDate: "",
+        endDate: "",
+        bullets: [],
+      },
+    ];
+    d.customSections = [
+      { id: "c", heading: "", items: [{ id: "i", title: "T", bullets: [] }] },
+    ];
+    const c = contentFromResume(d);
+    expect(c.experience).toHaveLength(1);
+    expect(c.customSections).toHaveLength(0);
+    expect(sectionCounts(c).experience).toBe(1);
+  });
+
   it("names the section and entry that broke a rule", () => {
     const long = parseContent({ ...emptyContent(), about: "x".repeat(2000) });
     expect(!long.ok && long.error).toMatch(/^About:/);
@@ -315,7 +366,10 @@ describe("the content rules", () => {
     };
     const r = parseContent(big);
     expect(r.ok).toBe(false);
-    expect(CONTENT_MAX_BYTES).toBe(64 * 1024);
+    expect(!r.ok && r.error).toMatch(/too much text/);
+    expect(Buffer.byteLength(JSON.stringify(big))).toBeGreaterThan(
+      CONTENT_MAX_BYTES,
+    );
   });
 
   it("allows only http and https addresses", () => {

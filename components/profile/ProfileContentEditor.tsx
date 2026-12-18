@@ -404,14 +404,27 @@ export function ProfileContentEditor({
   function runImport() {
     if (!imp.imported) return;
     const out = mergeSections(c, imp.imported, imp.picked, imp.how);
+    const changed = imp.picked.filter(
+      (k) => JSON.stringify(out.content[k]) !== JSON.stringify(c[k]),
+    ).length;
     setC(out.content);
-    setDirty(true);
+    if (changed) setDirty(true);
     setImp((s) => ({ ...s, open: false }));
     setMsg(
-      `Imported ${imp.picked.length} section${imp.picked.length === 1 ? "" : "s"}.${out.trimmed ? " Some entries were left out to stay within the limits." : ""} Check them below, then press Save changes.`,
+      changed === 0
+        ? "Nothing was imported: those sections already had text and you chose to skip them, or the resume had nothing in them."
+        : `Imported ${changed} section${changed === 1 ? "" : "s"}.${out.trimmed ? " Some entries were left out to stay within the limits." : ""} Check them below, then press Save changes.`,
     );
     importBtn.current?.focus();
   }
+
+  // Leaving or reloading with text that is not saved asks first.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   // The dialog is a native modal: the page behind it is inert and Tab stays inside. Only opening and closing are handled here.
   useEffect(() => {
@@ -923,6 +936,7 @@ export function ProfileContentEditor({
       <dialog
         ref={dialog}
         aria-labelledby="import-title"
+        onClose={() => setImp((s) => ({ ...s, open: false }))}
         onCancel={(e) => {
           if (imp.busy) e.preventDefault();
           else {
