@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { OAuthButtons } from "@/components/OAuthButtons";
 import { afterSignIn, jobContinue, type JobAction } from "@/lib/after-sign-in";
 import { SignInPrompt } from "@/components/jobs/SignInPrompt";
+import { ReportJob } from "@/components/jobs/ReportJob";
 
 const PROMPT: Record<JobAction, string> = {
   save: "Sign up to save this job",
@@ -174,7 +175,10 @@ function MemberActions({ slug, title, country, company, applyUrl, applyLabel }: 
       )}
       {confirming === "hide" && (
         <div role="dialog" aria-label="Hide this job" className="mb-3 rounded-xl border border-rule bg-white p-4">
-          <p className="font-bold">Hide this job? It never comes back in your feeds.</p>
+          <p className="font-brand text-lg font-extrabold">Hide this job?</p>
+          <p className="mt-1 text-slate">
+            {title} · {company} never comes back in your feeds.
+          </p>
           <div className="mt-3 flex gap-3">
             <button type="button" onClick={hide} disabled={busy} autoFocus className="rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink disabled:opacity-60">
               Hide job
@@ -255,6 +259,7 @@ function MemberActions({ slug, title, country, company, applyUrl, applyLabel }: 
           </Link>
         )}
       </div>
+      <ReportJob slug={slug} title={title} company={company} />
       {message && (
         <p role="alert" className="mt-3 text-slate">
           {message.text}{" "}

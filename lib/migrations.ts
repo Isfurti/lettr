@@ -582,6 +582,21 @@ UPDATE member_profiles SET show_email = FALSE WHERE show_email AND contact_email
 ALTER TABLE jobs DROP CONSTRAINT IF EXISTS jobs_job_type_check;
 ALTER TABLE jobs ADD CONSTRAINT jobs_job_type_check CHECK (job_type IS NULL OR job_type IN ('full-time', 'part-time', 'contract', 'internship')) NOT VALID;`,
   },
+  {
+    // Report a job (new pages 2): a member says why a job looks wrong. One row per member and job. The member link is cleared, not the
+    // report, when an account is deleted, so a report keeps counting without pointing at anyone. A new table only, so the previous
+    // deployment's code is unaffected.
+    id: "0017_job_reports",
+    sql: `CREATE TABLE IF NOT EXISTS job_reports (
+  id BIGSERIAL PRIMARY KEY,
+  job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+  user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+  reason TEXT NOT NULL CHECK (reason IN ('fee', 'messaging', 'fake', 'closed', 'other')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT job_reports_job_user_key UNIQUE (job_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_job_reports_job ON job_reports (job_id);`,
+  },
 ];
 
 export function checksum(sql: string): string {

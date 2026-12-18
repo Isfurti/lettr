@@ -172,15 +172,13 @@ export default async function JobPage({ params }: { params: Params }) {
 
             <section className="mt-10" aria-label="Job description">
               {job.descriptionText ? (
-                <>
-                  {job.display === "excerpt" && <p className="mb-3 text-sm font-bold text-slate">Short excerpt from {credit.label}</p>}
-                  <Description text={job.descriptionText} />
-                </>
+                <Description text={job.descriptionText} />
               ) : (
                 <p className="text-slate">The source did not send a description. Open the job on {credit.label} to read it.</p>
               )}
-              {job.display === "excerpt" && (
-                <p className="mt-4">
+              {job.display === "excerpt" && job.descriptionText && (
+                <p className="mt-4 text-slate">
+                  Lettr shows a short excerpt of this job. The full description is on {credit.label}.{" "}
                   <a href={job.applyUrl} target="_blank" rel="nofollow noopener noreferrer" className="font-bold text-brand-blue underline">
                     Read the full job on {credit.label}
                   </a>

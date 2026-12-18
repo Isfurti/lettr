@@ -4,7 +4,7 @@ import pool, { ensureSchema } from "./db";
  * What the jobs feature holds about a member, for "Download my job data" and "Delete all my job data" (task 18).
  *
  * Covered, because each is a table or column the jobs feature added: the search profile, Suggested / dismissed / saved
- * matches, job alerts, the member's profile page, and the date of birth (export only: it goes with the account).
+ * matches, job alerts, the jobs the member reported (on delete the report stays for the count, with the link to the member cleared), the member's profile page, and the date of birth (export only: it goes with the account).
  *
  * NOT covered, by decision: the tracker (applications, saved-job snapshots) and resumes, including tailored copies. They
  * are older features with their own delete buttons. Reports other members made about a profile also stay: they are a
@@ -39,6 +39,7 @@ export type JobDataExport = {
     actedAt: Iso;
   }[];
   jobAlerts: { search: unknown; frequency: string; paused: boolean; lastSentAt: Iso; createdAt: Iso }[];
+  jobReports: { jobTitle: string; company: string; jobPage: string; reason: string; reportedAt: Iso }[];
   profilePage: {
     address: string;
     headline: string;
@@ -61,7 +62,7 @@ export async function exportJobData(userId: string, now: Date = new Date()): Pro
   await ensureSchema();
   // One snapshot: all five reads see the same moment, even if the member changes something while this runs.
   const client = await pool.connect();
-  let u, sp, matches, alerts, prof;
+  let u, sp, matches, alerts, prof, reports;
   try {
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     u = await client.query("SELECT to_char(birth_date, 'YYYY-MM-DD') AS birth_date, suggested_off_at FROM users WHERE id = $1", [userId]);
@@ -77,6 +78,11 @@ export async function exportJobData(userId: string, now: Date = new Date()): Pro
     );
     alerts = await client.query("SELECT query, frequency, paused_at, last_sent_at, created_at FROM job_alerts WHERE user_id = $1 ORDER BY created_at, id", [userId]);
     prof = await client.query("SELECT * FROM member_profiles WHERE user_id = $1", [userId]);
+    reports = await client.query(
+      `SELECT r.reason, r.created_at, j.title, j.company_name, j.slug
+         FROM job_reports r JOIN jobs j ON j.id = r.job_id WHERE r.user_id = $1 ORDER BY r.created_at DESC, r.id`,
+      [userId]
+    );
     await client.query("COMMIT");
   } catch (e) {
     await client.query("ROLLBACK").catch(() => {});
@@ -119,6 +125,13 @@ export async function exportJobData(userId: string, now: Date = new Date()): Pro
       lastSentAt: iso(a.last_sent_at),
       createdAt: iso(a.created_at),
     })),
+    jobReports: reports.rows.map((r) => ({
+      jobTitle: r.title,
+      company: r.company_name,
+      jobPage: `/jobs/${r.slug}`,
+      reason: r.reason,
+      reportedAt: iso(r.created_at),
+    })),
     profilePage: p
       ? {
           address: `/p/${p.slug}`,
@@ -138,7 +151,7 @@ export async function exportJobData(userId: string, now: Date = new Date()): Pro
   };
 }
 
-export type DeleteJobDataResult = { searchProfile: number; jobMatches: number; jobAlerts: number; profilePage: number };
+export type DeleteJobDataResult = { searchProfile: number; jobMatches: number; jobAlerts: number; jobReports: number; profilePage: number };
 
 /**
  * Empties every jobs table for this member, in one transaction, and turns Suggested jobs off so nothing is rebuilt
@@ -160,6 +173,8 @@ export async function deleteAllJobData(userId: string, now: Date = new Date()): 
     const sp = await client.query("DELETE FROM search_profiles WHERE user_id = $1", [userId]);
     const jm = await client.query("DELETE FROM job_matches WHERE user_id = $1", [userId]);
     const ja = await client.query("DELETE FROM job_alerts WHERE user_id = $1", [userId]);
+    // A report is kept for the count (it may be a scam warning for other members), but no longer points at this member.
+    const jr = await client.query("UPDATE job_reports SET user_id = NULL WHERE user_id = $1", [userId]);
     const gone = await client.query("DELETE FROM member_profiles WHERE user_id = $1 AND disabled_at IS NULL", [userId]);
     const emptied = await client.query(
       `UPDATE member_profiles SET resume_id = NULL, headline = '', show_city = false, show_links = false, show_phone = false, show_email = false, contact_email = NULL, content = NULL, hidden_at = COALESCE(hidden_at, $2),
@@ -173,6 +188,7 @@ export async function deleteAllJobData(userId: string, now: Date = new Date()): 
       searchProfile: sp.rowCount ?? 0,
       jobMatches: jm.rowCount ?? 0,
       jobAlerts: ja.rowCount ?? 0,
+      jobReports: jr.rowCount ?? 0,
       profilePage: (gone.rowCount ?? 0) + (emptied.rowCount ?? 0),
     };
   } catch (e) {

@@ -91,7 +91,7 @@ describe("Delete all my job data", () => {
     const b = await fullMember();
     for (const t of JOB_TABLES) expect(await count(t, a.id)).toBeGreaterThan(0);
     const res = await deleteAllJobData(a.id);
-    expect(res).toEqual({ searchProfile: 1, jobMatches: 2, jobAlerts: 1, profilePage: 1 });
+    expect(res).toEqual({ searchProfile: 1, jobMatches: 2, jobAlerts: 1, jobReports: 0, profilePage: 1 });
     for (const t of JOB_TABLES) {
       expect(await count(t, a.id)).toBe(0);
       expect(await count(t, b.id)).toBeGreaterThan(0);
@@ -107,7 +107,7 @@ describe("Delete all my job data", () => {
   it("is safe to repeat and says nothing is left", async () => {
     const a = await fullMember();
     await deleteAllJobData(a.id);
-    expect(await deleteAllJobData(a.id)).toEqual({ searchProfile: 0, jobMatches: 0, jobAlerts: 0, profilePage: 0 });
+    expect(await deleteAllJobData(a.id)).toEqual({ searchProfile: 0, jobMatches: 0, jobAlerts: 0, jobReports: 0, profilePage: 0 });
     expect(await deleteAllJobData(randomUUID())).toBeNull();
   });
 

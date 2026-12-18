@@ -5,6 +5,8 @@ import { AdminStatCard } from "@/components/AdminWidgets";
 import { jobsStorage, latestRunPerSource } from "@/lib/jobs-db";
 import { providerOf } from "@/lib/jobs/sources";
 import { formatDateTime } from "@/lib/format-date";
+import { reportedJobs } from "@/lib/job-reports";
+import { REPORT_REASONS, REPORT_REASON_LABEL } from "@/lib/job-report-reasons";
 
 export const metadata: Metadata = { title: "Jobs | Lettr Admin" };
 export const dynamic = "force-dynamic";
@@ -20,7 +22,7 @@ function seconds(start: Date, end: Date | null): string {
 
 export default async function AdminJobsPage() {
   await requireAdmin();
-  const [runs, storage] = await Promise.all([latestRunPerSource(), jobsStorage()]);
+  const [runs, storage, reported] = await Promise.all([latestRunPerSource(), jobsStorage(), reportedJobs(50)]);
 
   const failing = runs.filter((r) => r.error && !r.error.startsWith("removal skipped"));
   const notes = runs.filter((r) => r.error?.startsWith("removal skipped"));
@@ -52,6 +54,47 @@ export default async function AdminJobsPage() {
           <AdminStatCard label="Sources" value={runs.length.toLocaleString()} sub={`${failing.length} failed on the last run`} />
           <AdminStatCard label="Jobs table" value={mb(storage.jobsBytes)} sub={`with indexes · average description ${Math.round(storage.avgDescriptionBytes / 1024)} KB`} />
           <AdminStatCard label="Whole database" value={mb(storage.databaseBytes)} sub="measure this against your plan's limit" />
+        </div>
+
+        <div className="bg-white border border-rule rounded-xl overflow-x-auto mb-8">
+          <div className="px-6 py-3 border-b border-rule">
+            <p className="text-xs uppercase tracking-wide text-ink-soft font-medium">Reported by members</p>
+          </div>
+          {reported.length === 0 ? (
+            <p className="px-6 py-4 text-sm text-ink-soft">No job has been reported.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs uppercase tracking-wide text-ink-soft">
+                  <th className="px-6 py-2 font-medium">Job</th>
+                  <th className="px-3 py-2 font-medium">Reports</th>
+                  <th className="px-3 py-2 font-medium">Reasons</th>
+                  <th className="px-3 py-2 font-medium">Last</th>
+                  <th className="px-3 py-2 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reported.map((r) => (
+                  <tr key={r.slug} className="border-t border-rule align-top">
+                    <td className="px-6 py-2">
+                      <a href={`/jobs/${r.slug}`} className="underline">
+                        {r.title}
+                      </a>
+                      <span className="block text-xs text-ink-soft">{r.companyName}</span>
+                    </td>
+                    <td className="px-3 py-2 font-medium">{r.total}</td>
+                    <td className="px-3 py-2 text-xs">
+                      {REPORT_REASONS.filter((k) => r.byReason[k] > 0)
+                        .map((k) => `${REPORT_REASON_LABEL[k]}: ${r.byReason[k]}`)
+                        .join(" · ")}
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">{formatDateTime(r.lastReportedAt)}</td>
+                    <td className="px-3 py-2">{r.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
 
         {runs.length === 0 ? (

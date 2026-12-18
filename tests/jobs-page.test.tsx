@@ -54,17 +54,27 @@ describe("/jobs/[slug]", () => {
     expect(html).toContain('href="https://example.com/apply/1"');
     expect(html).toContain("Apply on Greenhouse");
     expect(html).toContain("<li>SQL</li>");
-    expect(html).not.toContain("Short excerpt");
+    expect(html).not.toContain("short excerpt of this job");
   });
 
   it("an excerpt-only job is labelled as an excerpt and links to the source for the rest", async () => {
     const source = newSource("remoteok");
     await load(source, [job(1, { description: "A".repeat(2000) })], "excerpt");
     const html = await render(await slugOf(source, "j1"));
-    expect(html).toContain("Short excerpt from Remote OK");
+    expect(html).toContain("Lettr shows a short excerpt of this job. The full description is on Remote OK.");
     expect(html).toContain("Read the full job on Remote OK");
     expect(html).toContain("https://remoteok.com");
     expect(html).not.toContain("A".repeat(700));
+  });
+
+  it("an excerpt job whose description is gone says so once, and not that it shows an excerpt", async () => {
+    const source = newSource("remoteok");
+    await load(source, [job(1, { description: "A".repeat(2000) })], "excerpt");
+    const slug = await slugOf(source, "j1");
+    await pool.query("UPDATE jobs SET description_text = NULL WHERE slug = $1", [slug]);
+    const html = await render(slug);
+    expect(html).toContain("The source did not send a description");
+    expect(html).not.toContain("short excerpt of this job");
   });
 
   it("never turns description text into markup", async () => {
