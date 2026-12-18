@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { SectionIcon, type SectionIconName } from "@/components/settings/SectionIcon";
 
 function Row({
   id,
+  icon,
   title,
   text,
   on,
@@ -11,6 +13,7 @@ function Row({
   onToggle,
 }: {
   id: string;
+  icon: SectionIconName;
   title: string;
   text: string;
   on: boolean;
@@ -19,13 +22,18 @@ function Row({
 }) {
   return (
     <div className="flex items-start justify-between gap-4 py-4 border-t border-rule first:border-t-0 first:pt-0">
-      <div>
-        <p id={`${id}-label`} className="font-bold">
-          {title}
-        </p>
-        <p id={`${id}-text`} className="text-sm text-ink-soft mt-0.5">
-          {text}
-        </p>
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-blue-soft text-brand-blue">
+          <SectionIcon name={icon} className="w-4 h-4" />
+        </span>
+        <div>
+          <p id={`${id}-label`} className="font-bold">
+            {title}
+          </p>
+          <p id={`${id}-text`} className="text-sm text-ink-soft mt-0.5">
+            {text}
+          </p>
+        </div>
       </div>
       <button
         type="button"
@@ -86,12 +94,14 @@ export function PreferenceSwitches({
     >
       <h2
         id="settings-alerts"
-        className="font-brand font-extrabold text-xl mb-4"
+        className="font-brand font-extrabold text-xl mb-4 inline-flex items-center gap-2.5"
       >
+        <SectionIcon name="alerts" />
         Email and alerts
       </h2>
       <Row
         id="sw-alerts"
+        icon="jobAlerts"
         title="Job alerts"
         text="Off stops every alert email. Your saved alerts are kept, and nothing that came in meanwhile is sent when you turn this back on."
         on={alerts}
@@ -102,6 +112,7 @@ export function PreferenceSwitches({
       />
       <Row
         id="sw-suggested"
+        icon="suggestedJobs"
         title="Suggested jobs"
         text="Off stops new suggestions and hides the list. Nothing is deleted; turn it on to see them again."
         on={suggested}

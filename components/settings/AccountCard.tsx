@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SectionIcon } from "@/components/settings/SectionIcon";
 
 const input =
   "w-full min-h-11 rounded-lg border border-rule bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-gold";
@@ -96,7 +97,8 @@ export function AccountCard({
       aria-labelledby="settings-account"
       className="bg-white border border-rule rounded-2xl p-5 sm:p-6 scroll-mt-4"
     >
-      <h2 id="settings-account" className="font-brand font-extrabold text-xl">
+      <h2 id="settings-account" className="font-brand font-extrabold text-xl inline-flex items-center gap-2.5">
+        <SectionIcon name="account" />
         Account
       </h2>
       <form onSubmit={save} className="mt-4 grid gap-4 max-w-xl">

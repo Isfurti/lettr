@@ -12,6 +12,7 @@ import { DeleteAccountButton } from "@/components/DeleteAccountButton";
 import { AccountCard } from "@/components/settings/AccountCard";
 import { PreferenceSwitches } from "@/components/settings/PreferenceSwitches";
 import { DownloadMyData } from "@/components/settings/DownloadMyData";
+import { SectionIcon, type SectionIconName } from "@/components/settings/SectionIcon";
 
 export const metadata: Metadata = {
   title: "Settings | Lettr",
@@ -19,13 +20,15 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-const NAV = [
-  ["Account", "#account"],
-  ["Email and alerts", "#alerts"],
-  ["Privacy", "#privacy"],
-  ["Plan", "#plan"],
-  ["Your data", "#data"],
-] as const;
+const NAV: readonly (readonly [string, string, SectionIconName])[] = [
+  ["Account", "#account", "account"],
+  ["Email and alerts", "#alerts", "alerts"],
+  ["Privacy", "#privacy", "privacy"],
+  ["Plan", "#plan", "plan"],
+  ["Your data", "#data", "data"],
+];
+
+const heading = "font-brand font-extrabold text-xl inline-flex items-center gap-2.5";
 
 const card = "bg-white border border-rule rounded-2xl p-5 sm:p-6 scroll-mt-4";
 
@@ -54,12 +57,13 @@ export default async function SettingsPage({
         Settings
       </h1>
       <nav aria-label="Settings sections" className="flex flex-wrap gap-2 mb-6">
-        {NAV.map(([t, h]) => (
+        {NAV.map(([t, h, icon]) => (
           <a
             key={h}
             href={h}
-            className="rounded-full border border-rule bg-white px-4 min-h-11 inline-flex items-center text-sm font-bold hover:border-ink"
+            className="rounded-full border border-rule bg-white px-4 min-h-11 inline-flex items-center gap-2 text-sm font-bold hover:border-ink"
           >
+            <SectionIcon name={icon} className="w-4 h-4" />
             {t}
           </a>
         ))}
@@ -85,10 +89,8 @@ export default async function SettingsPage({
           aria-labelledby="settings-privacy"
           className={card}
         >
-          <h2
-            id="settings-privacy"
-            className="font-brand font-extrabold text-xl"
-          >
+          <h2 id="settings-privacy" className={heading}>
+            <SectionIcon name="privacy" />
             Privacy
           </h2>
           <p className="mt-3">
@@ -111,7 +113,8 @@ export default async function SettingsPage({
         </section>
 
         <section id="plan" aria-labelledby="settings-plan" className={card}>
-          <h2 id="settings-plan" className="font-brand font-extrabold text-xl">
+          <h2 id="settings-plan" className={heading}>
+            <SectionIcon name="plan" />
             Plan
           </h2>
           <p className="mt-3">
@@ -130,7 +133,8 @@ export default async function SettingsPage({
         </section>
 
         <section id="data" aria-labelledby="settings-data" className={card}>
-          <h2 id="settings-data" className="font-brand font-extrabold text-xl">
+          <h2 id="settings-data" className={heading}>
+            <SectionIcon name="data" />
             Your data
           </h2>
           <div className="mt-4 grid gap-6">
