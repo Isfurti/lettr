@@ -9,22 +9,22 @@ import { siteUrl } from "@/lib/site-url";
 import { breadcrumbJsonLd, faqPageJsonLd, jsonLdString } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
-  title: "Free ATS Resume Checker for India: Score Your Resume | Lettr",
+  title: "ATS Resume Checker for India: Score Your Resume | Lettr",
   description:
-    "Free ATS resume checker for freshers and experienced job seekers in India. Upload your resume, see what hiring software reads, and get an ATS score with fixes. No sign-up.",
+    "ATS resume checker for freshers and experienced job seekers in India. Upload your resume, see what hiring software reads, and get an ATS score with fixes. Part of Lettr Premium.",
   alternates: { canonical: "/resume-checker" },
   openGraph: {
     images: [OG_IMAGE],
-    title: "Free ATS Resume & CV Checker | Lettr",
-    description: "See what job sites read from your resume or CV, get a free ATS score and the fixes that matter. No signup.",
+    title: "ATS Resume & CV Checker | Lettr",
+    description: "See what job sites read from your resume or CV, with an ATS score and the fixes that matter. Part of Lettr Premium.",
     url: "/resume-checker",
   },
 };
 
 const FAQ = [
   {
-    q: "Is it really free?",
-    a: "Yes. You can check your resume without an account. We limit how many checks one person can run in a day to keep it free for everyone.",
+    q: "Is it free?",
+    a: "The checker is part of Premium, because AI reads your file. The live ATS score inside the resume builder is free for everyone.",
   },
   {
     q: "Do you keep my resume?",
@@ -35,8 +35,8 @@ const FAQ = [
     a: "That's the point: it's the plain text hiring software pulls out of your file. Fancy layouts, tables and icons often come out jumbled or missing.",
   },
   {
-    q: "Is this ATS resume checker free for freshers in India?",
-    a: "Yes. Freshers and experienced applicants can check a resume without an account. Upload a PDF or Word file and you get a score and a list of what to fix first.",
+    q: "Does this ATS resume checker work for freshers in India?",
+    a: "Yes. Freshers and experienced applicants can check a resume with Premium. Upload a PDF or Word file and you get a score and a list of what to fix first.",
   },
   {
     q: "What is an ATS score?",
@@ -59,17 +59,16 @@ export default async function ResumeCheckerPage({ searchParams }: { searchParams
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
-      name: "Lettr free ATS resume checker",
+      name: "Lettr ATS resume checker",
       url: `${base}/resume-checker`,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Any",
       description: metadata.description,
-      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     },
     faqPageJsonLd(FAQ),
     breadcrumbJsonLd(base, [
       { name: "Home", path: "/" },
-      { name: "Free ATS resume checker", path: "/resume-checker" },
+      { name: "ATS resume checker", path: "/resume-checker" },
     ]),
   ];
   return (
@@ -79,7 +78,7 @@ export default async function ResumeCheckerPage({ searchParams }: { searchParams
         <div className="max-w-2xl mb-10 rise">
           <p className="inline-flex items-center gap-2 bg-gold-soft text-sm font-bold px-3.5 py-1.5 rounded-full mb-5">
             <span className="w-2 h-2 rounded-full bg-gold-deep" aria-hidden="true" />
-            Free ATS resume &amp; CV checker · No account needed
+            ATS resume &amp; CV checker · Part of Premium
           </p>
           <h1 className="font-brand font-extrabold text-[40px] sm:text-[58px] leading-[1.02] tracking-tight">
             See what job sites see.
@@ -89,7 +88,7 @@ export default async function ResumeCheckerPage({ searchParams }: { searchParams
             common problems, and gives you a score with the fixes that matter.
           </p>
           <HeroCtas />
-          <p className="mt-4 text-sm text-slate">Free · No card · Takes about a minute</p>
+          <p className="mt-4 text-sm text-slate">Premium · Takes about a minute</p>
         </div>
 
         <div id="checker" className="scroll-mt-6">

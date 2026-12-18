@@ -45,10 +45,14 @@ describe("job applications", () => {
 });
 
 describe("interview practice limits", () => {
-  it("gives free users a few sets a month and Pro many more", () => {
-    expect(canUseInterviewPractice("free_legacy", "set", 1).allowed).toBe(true);
-    expect(canUseInterviewPractice("free_legacy", "set", 2).allowed).toBe(false);
+  it("is Premium only (since 18 Dec 2026): no sets or feedback on either free plan, 40 sets a month on Pro", () => {
+    for (const tier of ["free", "free_legacy"] as const) {
+      const set = canUseInterviewPractice(tier, "set", 0);
+      expect(set.allowed).toBe(false);
+      if (!set.allowed) expect(set.reason).toMatch(/part of Premium/);
+      expect(canUseInterviewPractice(tier, "feedback", 0).allowed).toBe(false);
+    }
     expect(canUseInterviewPractice("pro", "set", 39).allowed).toBe(true);
-    expect(canUseInterviewPractice("free_legacy", "feedback", 15).allowed).toBe(false);
+    expect(canUseInterviewPractice("pro", "set", 40).allowed).toBe(false);
   });
 });

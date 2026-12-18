@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const PROMISES = [
   { t: "We never invent your experience", b: "The AI rewrites what you tell it. It doesn't make up jobs, numbers or skills, and it marks where you need to add a real detail." },
   { t: "Your data stays yours", b: "We don't sell your data or show ads. Resumes are private to your account, and you can delete everything yourself, any time." },
-  { t: "Try before you sign up", b: "Build a resume, check your ATS score and get a free AI rewrite without an account." },
+  { t: "Try before you sign up", b: "Build a resume and see its ATS score without an account." },
   { t: "Priced for where you live", b: "Prices are set for your country and include GST in India, with proper GST invoices." },
   { t: "No fake numbers", b: "You won't see made-up user counts, fake reviews or borrowed company logos on Lettr. Reviews come from real users who agreed to be shown." },
 ];

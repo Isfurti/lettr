@@ -18,20 +18,20 @@ import type { CheckoutState } from "@/components/ProCheckoutButton";
 import { currencyAllowed, razorpayConfigured, subscriptionsEnabled } from "@/lib/razorpay";
 import { formatProDate, hasPaidPro } from "@/lib/pro-pass";
 import { ensureUserRegion } from "@/lib/user-region";
-import { DAILY_LIMITS, PLAN_LIMITS, FREE_AI_TRY_LINE, FREE_TRACKED_JOBS } from "@/lib/limits";
+import { DAILY_LIMITS, PLAN_LIMITS, FREE_TRACKED_JOBS } from "@/lib/limits";
 import { PrivacyNote } from "@/components/PrivacyNote";
 import { VisitorPremium, billingLine, type VisitorPlan } from "@/components/pricing/VisitorPremium";
 
 const PLAN_LIMITS_DAILY_PRO = DAILY_LIMITS.pro;
 
 export const metadata: Metadata = {
-  title: "Pricing | Lettr — Free AI Resume Builder",
-  description: "Free resume builder with a live ATS score, unlimited clean PDFs and a free try of the AI. Upgrade to Premium for unlimited AI writing (fair use) and exports.",
+  title: "Pricing | Lettr: Free Resume Builder, AI with Premium",
+  description: "Free resume builder with a live ATS score and unlimited clean PDFs. Every AI tool is part of Premium: AI writing (fair use), cover letters, interview practice and exports.",
   alternates: { canonical: "/pricing" },
   openGraph: {
     images: [OG_IMAGE],
     title: "Lettr Pricing — Free to start, upgrade anytime",
-    description: "Build and score your resume free, download unlimited clean PDFs, and try the AI free. Premium adds unlimited AI writing (fair use), every template and exports. Regional pricing available.",
+    description: "Build and score your resume free and download unlimited clean PDFs. Premium adds every AI tool (fair use), every template and exports. Regional pricing available.",
     url: "/pricing",
   },
 };
@@ -47,14 +47,17 @@ const COMPARISON: { feature: string; free: string | boolean; pro: string | boole
   { feature: "Live ATS score", free: true, pro: true },
   { feature: "Missing keywords for a job post", free: `First ${FREE.keywordsShown}`, pro: "All of them" },
   { feature: "Resume quality score", free: "Score + next best fix", pro: "Full breakdown" },
-  { feature: "AI bullet & summary rewriting", free: `${FREE.maxAiWritingAssists} free`, pro: "Unlimited (fair use)" },
-  { feature: "AI cover letters", free: `${FREE.coverLetters} free`, pro: "Unlimited (fair use), best writing model" },
-  { feature: "ATS analyst (AI advice and rewrites)", free: `${FREE.atsAnalyst} free`, pro: `${PRO.atsAnalyst} a month` },
+  { feature: "AI bullet & summary rewriting", free: false, pro: "Unlimited (fair use)" },
+  { feature: "AI cover letters", free: false, pro: "Unlimited (fair use), best writing model" },
+  { feature: "ATS analyst (AI advice and rewrites)", free: false, pro: `${PRO.atsAnalyst} a month` },
+  { feature: "Import a resume from PDF or Word (AI)", free: false, pro: true },
+  { feature: "Resume checker (upload a file)", free: false, pro: true },
   { feature: "Tailor your resume to a job post (saved versions)", free: false, pro: `${PRO.tailor} a month` },
   { feature: "AI resume fixer (one-click rewrites for tips)", free: "Rule-based fixes only", pro: `${PRO.aiFixes} a month` },
   { feature: "Fresher bullet drafts (guided, for first resumes)", free: "Layout only", pro: "Unlimited (fair use)" },
   { feature: "LinkedIn profile rewrite", free: false, pro: `${PRO.linkedin} a month` },
-  { feature: "Interview practice with AI feedback", free: `${FREE.interviewSets} free interview`, pro: `${PRO.interviewSets} a month` },
+  { feature: "Interview practice with AI feedback", free: false, pro: `${PRO.interviewSets} a month` },
+  { feature: "Follow-up email drafts for jobs you applied to", free: false, pro: `${PRO.followUp} a month` },
   { feature: "AI Resume Agent (chat editing)", free: false, pro: true },
   { feature: "AI resignation letters", free: false, pro: true },
   { feature: "Job application tracker", free: `Up to ${FREE_TRACKED_JOBS} jobs`, pro: "Unlimited" },
@@ -96,11 +99,11 @@ const faqs = (open: boolean, renewing: boolean) => [
       },
   {
     q: "Is there a free plan?",
-    a: `Yes. 1 resume, 2 templates, the live ATS score, unlimited clean PDF downloads, and a free try of every AI tool: ${FREE.maxAiWritingAssists} rewrites, a cover letter, an ATS analyst review and a practice interview. No credit card needed.`,
+    a: `Yes. ${FREE.maxResumes} resume, 2 templates, the live ATS score, unlimited clean PDF downloads and a job tracker for up to ${FREE_TRACKED_JOBS} jobs. The AI tools are part of Premium. No credit card needed.`,
   },
   {
-    q: "What does \"free once\" mean?",
-    a: "Each AI tool can be tried free once per person, not once per account, so please don't make extra accounts. After that, Premium unlocks it. Free accounts made before 7 October 2026 keep the monthly allowances they signed up with.",
+    q: "Why is the AI only in Premium?",
+    a: "Every AI request costs us money, so all the AI tools come with Premium. Everything else on the free plan stays free.",
   },
   {
     q: "Do you offer refunds?",
@@ -216,8 +219,8 @@ export default async function PricingPage() {
           Start free. Upgrade when it&apos;s worth it.
         </h1>
         <p className="mt-5 text-slate text-lg max-w-xl mx-auto">
-          Build, score and download one strong resume free, and try the AI free. Premium unlocks unlimited AI (fair use) and
-          clean downloads.
+          Build, score and download one strong resume free. Premium unlocks every AI tool (fair use), every template and
+          exports.
         </p>
       </section>}
 
@@ -241,7 +244,8 @@ export default async function PricingPage() {
               <FeatureLine included>1 resume, Classic and Modern templates</FeatureLine>
               <FeatureLine included>Live ATS score and resume score</FeatureLine>
               <FeatureLine included>Unlimited clean PDF downloads, no watermark</FeatureLine>
-              <FeatureLine included>{FREE_AI_TRY_LINE}</FeatureLine>
+              <FeatureLine included>Job tracker for up to {FREE_TRACKED_JOBS} jobs</FeatureLine>
+              <FeatureLine>AI tools come with Premium</FeatureLine>
             </ul>
             <Link
               href="/signup"

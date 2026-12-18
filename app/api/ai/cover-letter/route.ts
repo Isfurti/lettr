@@ -28,6 +28,9 @@ export async function POST(req: Request) {
   const user = await getUserById(userId);
   const plan = (user?.plan ?? "free") as Plan;
   const ctx = await usageContext(user ?? { id: userId, email: session.user.email });
+  // Premium only, checked before anything else (a saved letter is not handed back to a free account either).
+  const gate = canUseCoverLetterBuilder(ctx.tier, 0);
+  if (!gate.allowed) return NextResponse.json({ error: gate.reason, upgradeRequired: true }, { status: 402 });
 
   const rateLimit = await checkAndRecordRateLimit(userId, "cover-letter", 15, 10);
   if (!rateLimit.allowed) {

@@ -5,7 +5,8 @@ import { extractTextFromFile } from "@/lib/extract-text";
 import { extractResumeFromText } from "@/lib/ai";
 import { analyzeResumeText } from "@/lib/ats-read";
 import { scoreResumeQuality } from "@/lib/resume-score";
-import { anonymousClientKey } from "@/lib/client-key";
+import { getUserById } from "@/lib/db";
+import { canUsePremiumAi, limitTier, PREMIUM_AI_REASON } from "@/lib/limits";
 import { trackAiUsage } from "@/lib/ai-usage";
 import { publicMessage } from "@/lib/public-error";
 
@@ -14,7 +15,7 @@ export const runtime = "nodejs";
 const MAX_SIZE = 5 * 1024 * 1024;
 
 /**
- * Free resume checker - works without an account.
+ * Resume checker - Premium only (since 18 Dec 2026), because it uses the AI import step.
  * Returns what hiring software reads from the file, simple read checks, and
  * (when the AI step succeeds) the structured resume plus its Lettr score.
  * Nothing is saved: the file and results only live in this request.
@@ -22,18 +23,21 @@ const MAX_SIZE = 5 * 1024 * 1024;
 export async function POST(req: Request) {
   const session = await auth();
   const userId = (session?.user as { id?: string } | undefined)?.id;
-  const key = userId ?? anonymousClientKey(req.headers);
+  // Premium only (since 18 Dec 2026): the check uses the AI import step.
+  if (!userId) return NextResponse.json({ error: PREMIUM_AI_REASON.checker, signup: true }, { status: 401 });
+  const premium = canUsePremiumAi(limitTier(await getUserById(userId)), "checker");
+  if (!premium.allowed) return NextResponse.json({ error: premium.reason, upgradeRequired: true }, { status: 402 });
+  const key = userId;
 
-  // Uses the AI import step, so keep it cheap to offer for free:
-  // a few checks an hour, and a daily cap, per person.
-  const hourly = await checkAndRecordRateLimit(key, "resume-check-hour", userId ? 10 : 5, 60);
+  // A few checks an hour, and a daily cap, per person.
+  const hourly = await checkAndRecordRateLimit(key, "resume-check-hour", 10, 60);
   if (!hourly.allowed) {
     return NextResponse.json(
       { error: `You've checked a few resumes already. Try again in ${Math.ceil(hourly.retryAfterSeconds / 60)} minutes.` },
       { status: 429, headers: { "Retry-After": String(hourly.retryAfterSeconds) } }
     );
   }
-  const daily = await checkAndRecordRateLimit(key, "resume-check-day", userId ? 30 : 15, 24 * 60);
+  const daily = await checkAndRecordRateLimit(key, "resume-check-day", 30, 24 * 60);
   if (!daily.allowed) {
     return NextResponse.json(
       { error: "That's the most checks we can do today. Please try again tomorrow." },

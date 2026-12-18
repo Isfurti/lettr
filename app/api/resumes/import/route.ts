@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { checkDailyAiCap } from "@/lib/daily-caps";
 import { auth } from "@/lib/auth";
 import { getUserById, countResumesForUser, upsertResume, logActivity, getCachedAiResult, saveCachedAiResult } from "@/lib/db";
-import { canCreateResume, limitTier, type Plan } from "@/lib/limits";
+import { canCreateResume, canUsePremiumAi, limitTier, type Plan } from "@/lib/limits";
 import { checkAndRecordRateLimit } from "@/lib/rate-limit";
 import { extractTextFromFile } from "@/lib/extract-text";
 import { extractResumeFromText, normalizeExtractedResume, IMPORT_MODEL } from "@/lib/ai";
@@ -28,6 +28,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Your account was not found. Please sign in again." }, { status: 401 });
   }
   const plan = (user.plan ?? "free") as Plan;
+  // Reading the file is an AI step, and AI is Premium only (since 18 Dec 2026).
+  const premium = canUsePremiumAi(limitTier(user), "import");
+  if (!premium.allowed) return NextResponse.json({ error: premium.reason, upgradeRequired: true }, { status: 402 });
   const currentCount = await countResumesForUser(userId);
   const limitCheck = canCreateResume(plan, currentCount);
   if (!limitCheck.allowed) {

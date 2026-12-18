@@ -3,7 +3,6 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin-auth";
 import { listAllUsers, type AdminUserRow } from "@/lib/db";
 import { monthlyPriceForUser } from "@/lib/plans";
-import { FREE_AI_REWRITES } from "@/lib/free-plan";
 import { formatDate } from "@/lib/format-date";
 import { timeAgo } from "@/lib/activity-format";
 import { AdminSidebar } from "@/components/AdminSidebar";
@@ -157,8 +156,8 @@ export default async function AdminUsersPage({
           </table>
         </div>
         <p className="text-xs text-ink-soft mt-3">
-          AI uses are only counted on the free plan (it&apos;s what the {FREE_AI_REWRITES}-rewrite limit is based on; free accounts made
-          before 7 October 2026 have 5).
+          AI uses are only counted on the free plan. Since 18 December 2026 the AI is Premium only, so this count stops growing
+          for free accounts.
         </p>
       </main>
     </div>

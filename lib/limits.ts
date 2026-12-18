@@ -1,6 +1,5 @@
 import { isTemplateFree } from "./templates";
 import { agentMonthlyCap, nextResetLabel } from "./ai-costs";
-import { FREE_AI_REWRITES } from "./free-plan";
 
 export type Plan = "free" | "pro";
 
@@ -66,16 +65,17 @@ export const FREE_SUGGESTED_PER_DAY = 5;
 export const FREE_JOB_ALERTS = 5;
 
 export const PLAN_LIMITS: Record<LimitTier, Limits> = {
+  // Every AI feature is Premium only (decided 18 Dec 2026), so the AI allowances on both free tiers are 0.
   free: {
     period: "lifetime",
     maxResumes: 1,
     cleanPdfDownloads: Infinity,
-    maxAiWritingAssists: FREE_AI_REWRITES,
+    maxAiWritingAssists: 0,
     aiAgent: false,
-    coverLetters: 1,
-    interviewSets: 1,
-    interviewFeedback: 6, // the 6 questions in that one set
-    atsAnalyst: 1,
+    coverLetters: 0,
+    interviewSets: 0,
+    interviewFeedback: 0,
+    atsAnalyst: 0,
     aiFixes: 0,
     tailor: 0,
     linkedin: 0,
@@ -93,12 +93,12 @@ export const PLAN_LIMITS: Record<LimitTier, Limits> = {
     period: "month",
     maxResumes: 1,
     cleanPdfDownloads: Infinity,
-    maxAiWritingAssists: 5,
+    maxAiWritingAssists: 0,
     aiAgent: false,
-    coverLetters: 3,
-    interviewSets: 2,
-    interviewFeedback: 15,
-    atsAnalyst: 3,
+    coverLetters: 0,
+    interviewSets: 0,
+    interviewFeedback: 0,
+    atsAnalyst: 0,
     aiFixes: 0,
     tailor: 0,
     linkedin: 0,
@@ -140,6 +140,23 @@ export const PLAN_LIMITS: Record<LimitTier, Limits> = {
 
 export type LimitCheck = { allowed: true } | { allowed: false; reason: string };
 
+/** What a Free member is told when they reach for an AI feature. Every AI feature is Premium only (decided 18 Dec 2026). */
+export const PREMIUM_AI_REASON = {
+  rewrite: "AI rewriting is part of Premium. Upgrade to Premium to use it.",
+  coverLetter: "AI cover letters are part of Premium. Upgrade to Premium to write one.",
+  interview: "Interview practice with AI feedback is part of Premium. Upgrade to Premium to use it.",
+  atsAnalyst: "The AI analyst is part of Premium. Upgrade to Premium to use it. Your ATS score stays free.",
+  import: "Importing a resume uses AI, which is part of Premium. Upgrade to Premium, or build your resume here by hand.",
+  checker: "The resume checker uses AI, which is part of Premium. Upgrade to Premium to check a resume.",
+  example: "AI example resumes are part of Premium. Upgrade to Premium to make one.",
+} as const;
+
+/** For AI features with no allowance of their own (import, the resume checker, examples): Premium or nothing. */
+export function canUsePremiumAi(tier: LimitTier, feature: keyof typeof PREMIUM_AI_REASON): LimitCheck {
+  if (tier === "pro") return { allowed: true };
+  return { allowed: false, reason: PREMIUM_AI_REASON[feature] };
+}
+
 /** "1 free" / "3 a month" style wording for an allowance. */
 export function allowanceLabel(n: number, period: UsagePeriod): string {
   if (!Number.isFinite(n)) return "Unlimited";
@@ -170,6 +187,7 @@ export function pdfNeedsFooter(tier: LimitTier, downloadsSoFar: number): boolean
 export function canUseAiWritingAssist(tier: LimitTier, currentCount: number): LimitCheck {
   const limit = PLAN_LIMITS[tier].maxAiWritingAssists;
   if (currentCount < limit) return { allowed: true };
+  if (limit === 0) return { allowed: false, reason: PREMIUM_AI_REASON.rewrite };
   return {
     allowed: false,
     reason: `You've used your ${limit} free AI rewrites. Upgrade to Premium for unlimited AI bullet and summary rewriting.`,
@@ -194,6 +212,7 @@ export function canUseTemplate(tier: LimitTier, templateId: string): LimitCheck 
 export function canUseCoverLetterBuilder(tier: LimitTier, used = 0, now = new Date()): LimitCheck {
   const { coverLetters: limit } = PLAN_LIMITS[tier];
   if (used < limit) return { allowed: true };
+  if (limit === 0) return { allowed: false, reason: PREMIUM_AI_REASON.coverLetter };
   return {
     allowed: false,
     reason:
@@ -242,6 +261,7 @@ export function canUseInterviewPractice(
 ): LimitCheck & { limit: number } {
   const limit = kind === "set" ? PLAN_LIMITS[tier].interviewSets : PLAN_LIMITS[tier].interviewFeedback;
   if (used < limit) return { allowed: true, limit };
+  if (limit === 0) return { allowed: false, limit, reason: PREMIUM_AI_REASON.interview };
   if (tier === "free") {
     return {
       allowed: false,
@@ -267,6 +287,7 @@ export function canUseInterviewPractice(
 export function canUseAtsAnalyst(tier: LimitTier, used: number, now = new Date()): LimitCheck & { limit: number } {
   const limit = PLAN_LIMITS[tier].atsAnalyst;
   if (used < limit) return { allowed: true, limit };
+  if (limit === 0) return { allowed: false, limit, reason: PREMIUM_AI_REASON.atsAnalyst };
   return {
     allowed: false,
     limit,
@@ -411,37 +432,38 @@ export const DAILY_FEATURE_LABELS: Record<DailyFeature, string> = {
 };
 
 export const DAILY_LIMITS: Record<LimitTier, Record<DailyFeature, number> & { total: number }> = {
+  // No AI on the free plans (Premium only since 18 Dec 2026).
   free: {
     agent: 0,
-    rewrite: 3,
-    cover_letter: 1,
+    rewrite: 0,
+    cover_letter: 0,
     resignation_letter: 0,
-    ats_analyst: 1,
-    interview: 1,
-    interview_feedback: 6,
-    import: 3,
-    fresher_bullet: 3,
-    fix: 1,
-    tailor: 1,
-    linkedin: 1,
-    example: 2,
-    total: 15,
+    ats_analyst: 0,
+    interview: 0,
+    interview_feedback: 0,
+    import: 0,
+    fresher_bullet: 0,
+    fix: 0,
+    tailor: 0,
+    linkedin: 0,
+    example: 0,
+    total: 0,
   },
   free_legacy: {
     agent: 0,
-    rewrite: 5,
-    cover_letter: 3,
+    rewrite: 0,
+    cover_letter: 0,
     resignation_letter: 0,
-    ats_analyst: 3,
-    interview: 2,
-    interview_feedback: 15,
-    import: 3,
-    fresher_bullet: 5,
-    fix: 3,
-    tailor: 3,
-    linkedin: 3,
-    example: 3,
-    total: 25,
+    ats_analyst: 0,
+    interview: 0,
+    interview_feedback: 0,
+    import: 0,
+    fresher_bullet: 0,
+    fix: 0,
+    tailor: 0,
+    linkedin: 0,
+    example: 0,
+    total: 0,
   },
   pro: {
     agent: 40,

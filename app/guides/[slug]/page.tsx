@@ -117,7 +117,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
 
           <div className="mt-12 bg-white border border-rule rounded-2xl p-6 sm:p-7">
             <p className="font-extrabold text-lg">Ready to put this into practice?</p>
-            <p className="mt-2 text-slate">Lettr gives you ATS-friendly templates, a live score and AI help that never makes things up. Free to start.</p>
+            <p className="mt-2 text-slate">Lettr gives you ATS-friendly templates and a live score, free to start. Premium adds AI help that never makes things up.</p>
             <Link href={g.cta.href} className={`${BTN_BLUE} mt-5`}>
               {g.cta.label}
             </Link>
@@ -179,7 +179,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
         </Link>
       </section>
 
-      <CtaBand title="Build a resume that gets read" text="Clean templates, a live ATS score and AI help, all free to start." />
+      <CtaBand title="Build a resume that gets read" text="Clean templates and a live ATS score, free to start. AI help with Premium." />
     </MarketingPage>
   );
 }

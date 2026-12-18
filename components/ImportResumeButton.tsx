@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { UploadNote } from "@/components/PrivacyNote";
 
@@ -11,9 +12,11 @@ export function ImportResumeButton() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsPro, setNeedsPro] = useState(false);
 
   async function handleFile(file: File) {
     setError(null);
+    setNeedsPro(false);
     const ext = file.name.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
     if (ext === "doc") {
       setError("Old .doc files can't be read. Save it as .docx or PDF in Word, then try again.");
@@ -37,7 +40,10 @@ export function ImportResumeButton() {
       const body = await res.json().catch(() => ({}));
 
       if (res.status === 402) {
-        router.push("/pricing");
+        // Premium only (import uses AI), or the free plan's one-resume limit: say which, with the way to Premium.
+        setError(body.error ?? "Importing a resume is part of Premium.");
+        setNeedsPro(true);
+        setLoading(false);
         return;
       }
       if (!res.ok || !body.id) {
@@ -77,7 +83,12 @@ export function ImportResumeButton() {
       <UploadNote className="mt-2 max-w-xs" />
       {error && (
         <p role="alert" className="text-xs text-red-600 mt-1.5 max-w-xs">
-          {error}
+          {error}{" "}
+          {needsPro && (
+            <Link href="/pricing" className="font-bold underline">
+              See Premium
+            </Link>
+          )}
         </p>
       )}
     </div>

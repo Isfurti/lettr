@@ -14,7 +14,7 @@ type Made = { resume: ResumeData; template: string; brief: string };
 export function ExampleGenerator() {
   const [brief, setBrief] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ text: string; signup?: boolean } | null>(null);
+  const [error, setError] = useState<{ text: string; signup?: boolean; premium?: boolean } | null>(null);
   const [made, setMade] = useState<Made | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
@@ -31,7 +31,11 @@ export function ExampleGenerator() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.resume) {
-        setError({ text: json.error ?? "Couldn't build an example right now. Try again in a moment.", signup: Boolean(json.signup) });
+        setError({
+          text: json.error ?? "Couldn't build an example right now. Try again in a moment.",
+          signup: Boolean(json.signup),
+          premium: Boolean(json.signup || json.upgradeRequired),
+        });
       } else {
         setMade({ resume: json.resume, template: json.template, brief: c.brief });
         setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 50);
@@ -45,7 +49,7 @@ export function ExampleGenerator() {
   return (
     <section aria-labelledby="gen-h" className="bg-white border border-rule rounded-2xl p-5 sm:p-8 mb-12">
       <h2 id="gen-h" className="font-brand font-extrabold text-2xl">Don&apos;t see your job? Generate an example.</h2>
-      <p className="mt-2 text-slate">Describe the job in one line. We write a complete sample resume for a made-up person.</p>
+      <p className="mt-2 text-slate">Describe the job in one line. AI writes a complete sample resume for a made-up person. Part of Premium.</p>
       <form
         className="mt-5 flex flex-col sm:flex-row gap-3"
         onSubmit={(e) => {
@@ -91,8 +95,14 @@ export function ExampleGenerator() {
           <p role="alert" className="mt-4 bg-red-50 text-red-700 font-bold rounded-2xl px-5 py-3">
             {error.text}{" "}
             {error.signup && (
-              <Link href="/signup" className="underline">
-                Create a free account
+              <Link href="/login" className="underline">
+                Sign in
+              </Link>
+            )}
+            {error.signup && error.premium && " · "}
+            {error.premium && (
+              <Link href="/pricing" className="underline">
+                See Premium
               </Link>
             )}
           </p>

@@ -155,7 +155,7 @@ export function GuestResumeEditor({ initialTemplate }: { initialTemplate: string
             href="/signup?continue=builder"
             className="inline-flex items-center min-h-10 px-4 rounded-full bg-gold-soft text-ink text-sm font-bold hover:bg-gold transition-colors"
           >
-            ✦ Unlock AI<span className="hidden sm:inline">&nbsp;writing: free account</span>
+            Save my resume<span className="hidden sm:inline">: free account</span>
           </Link>
         }
       />
@@ -195,8 +195,8 @@ export function GuestResumeEditor({ initialTemplate }: { initialTemplate: string
               <div>
                 <p className="font-extrabold text-lg mb-1">Already have a resume?</p>
                 <p className="text-slate">
-                  Upload your PDF, Word file or LinkedIn profile. Lettr reads it, scores it and fills everything in here.
-                  No account needed.
+                  With Premium, upload your PDF, Word file or LinkedIn profile. Lettr reads it with AI, scores it and fills
+                  everything in.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Link

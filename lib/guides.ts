@@ -274,11 +274,11 @@ export const GUIDES: Guide[] = [
       {
         heading: "Test it before you send it",
         paragraphs: [
-          "The easiest check is to see what the software actually reads. Lettr's free ATS checker shows the text an ATS pulls from your resume, flags what's missing and gives you fixes, with no account needed.",
+          "The easiest check is to see what the software actually reads. Lettr's ATS checker (part of Premium) shows the text an ATS pulls from your resume, flags what's missing and gives you fixes.",
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["data-analyst", "business-analyst", "hr-executive", "digital-marketing-executive"],
   },
   {
@@ -465,11 +465,11 @@ export const GUIDES: Guide[] = [
       {
         heading: "Check yours",
         paragraphs: [
-          "Upload your resume to Lettr's free ATS checker to see the exact text hiring software reads, your score and the fixes that matter. No account needed.",
+          "Upload your resume to Lettr's ATS checker (part of Premium) to see the exact text hiring software reads, your score and the fixes that matter.",
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["data-analyst", "business-analyst", "digital-marketing-executive"],
   },
   {
@@ -579,11 +579,11 @@ export const GUIDES: Guide[] = [
       {
         heading: "Let a tool run the checks",
         paragraphs: [
-          "Lettr's free ATS checker runs these checks for you. Upload your file and you'll see the plain text the software reads, a score and the fixes in order of importance.",
+          "Lettr's ATS checker (part of Premium) runs these checks for you. Upload your file and you'll see the plain text the software reads, a score and the fixes in order of importance.",
         ],
       },
     ],
-    cta: { label: "Run the free ATS check", href: "/resume-checker" },
+    cta: { label: "Run the ATS check", href: "/resume-checker" },
     relatedExamples: ["hr-executive", "accountant", "product-manager"],
   },
   {
@@ -643,7 +643,7 @@ export const GUIDES: Guide[] = [
       {
         heading: "Build yours with help",
         paragraphs: [
-          "Lettr's resume builder has fresher templates and an AI helper that turns rough notes into clear bullets without inventing facts. It's free to start.",
+          "Lettr's resume builder has fresher templates and, with Premium, an AI helper that turns rough notes into clear bullets without inventing facts. The builder is free to start.",
         ],
       },
     ],
@@ -710,7 +710,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["accountant", "chartered-accountant", "hr-executive"],
   },
   {
@@ -777,7 +777,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["law-graduate", "accountant", "chartered-accountant"],
   },
   {
@@ -838,7 +838,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my law resume for free", href: "/resume-checker" },
+    cta: { label: "Check my law resume", href: "/resume-checker" },
     relatedExamples: ["law-graduate"],
   },
   {
@@ -891,7 +891,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["law-graduate"],
   },
   {
@@ -945,7 +945,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["law-graduate"],
   },
   {
@@ -1015,7 +1015,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["software-engineer", "accountant", "data-analyst"],
   },
   {
@@ -1082,7 +1082,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["data-analyst", "business-analyst", "software-engineer"],
   },
   {
@@ -1134,7 +1134,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["returning-after-career-break"],
   },
   {
@@ -1197,7 +1197,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["data-analyst", "software-engineer", "business-analyst"],
   },
   {
@@ -1262,7 +1262,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["law-graduate"],
   },
   {
@@ -1333,7 +1333,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["operations-manager", "product-manager", "business-analyst", "project-manager-canada"],
   },
   {
@@ -1398,7 +1398,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["campus-placement-software-engineer", "mechanical-engineer-fresher", "software-engineer"],
   },
   {
@@ -1464,7 +1464,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["bcom-fresher-accounts", "mba-fresher-marketing", "hr-executive", "accountant"],
   },
   {
@@ -1784,11 +1784,11 @@ export const GUIDES: Guide[] = [
       {
         heading: "Check the rest of your resume",
         paragraphs: [
-          "After you change the verbs, run your resume through a free ATS check to see how it reads as plain text.",
+          "After you change the verbs, run your resume through an ATS check to see how it reads as plain text.",
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
   },
   {
     slug: "synonyms-for-led-on-a-resume",
@@ -1836,11 +1836,11 @@ export const GUIDES: Guide[] = [
       {
         heading: "Check the rest of your resume",
         paragraphs: [
-          "After you change the verbs, run your resume through a free ATS check to see how it reads as plain text.",
+          "After you change the verbs, run your resume through an ATS check to see how it reads as plain text.",
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
   },
   {
     slug: "synonyms-for-responsible-for-on-a-resume",
@@ -1888,11 +1888,11 @@ export const GUIDES: Guide[] = [
       {
         heading: "Check the rest of your resume",
         paragraphs: [
-          "After you change the verbs, run your resume through a free ATS check to see how it reads as plain text.",
+          "After you change the verbs, run your resume through an ATS check to see how it reads as plain text.",
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
   },
   {
     slug: "synonyms-for-helped-on-a-resume",
@@ -1940,11 +1940,11 @@ export const GUIDES: Guide[] = [
       {
         heading: "Check the rest of your resume",
         paragraphs: [
-          "After you change the verbs, run your resume through a free ATS check to see how it reads as plain text.",
+          "After you change the verbs, run your resume through an ATS check to see how it reads as plain text.",
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
   },
   {
     slug: "resume-format-usa",
@@ -2005,7 +2005,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["software-engineer-usa", "customer-service-representative-usa"],
   },
   {
@@ -2105,7 +2105,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["software-engineer", "data-analyst"],
   },
   {
@@ -2167,7 +2167,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["data-analyst-uk", "graduate-cv-uk"],
   },
   {
@@ -2223,7 +2223,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["graduate-cv-uk", "data-analyst-uk"],
   },
   {
@@ -2277,7 +2277,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
   },
   {
     slug: "personal-statement-for-cv-uk",
@@ -2319,7 +2319,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
   },
   {
     slug: "cover-letter-format-uk",
@@ -2416,7 +2416,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
     relatedExamples: ["registered-nurse-uk-nhs"],
   },
   {
@@ -2458,7 +2458,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
   },
   {
     slug: "resume-rules-by-country",
@@ -2506,7 +2506,7 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
-    cta: { label: "Check my resume for free", href: "/resume-checker" },
+    cta: { label: "Check my resume", href: "/resume-checker" },
   },
 ];
 

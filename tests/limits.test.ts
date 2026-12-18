@@ -1,5 +1,4 @@
 import { describe, it, expect } from "vitest";
-import { FREE_AI_REWRITES } from "@/lib/free-plan";
 import {
   canCreateResume,
   pdfNeedsFooter,
@@ -55,16 +54,12 @@ describe("limitTier", () => {
 });
 
 describe("once-per-person free plan", () => {
-  it("allows each AI feature once", () => {
-    expect(canUseCoverLetterBuilder("free", 0).allowed).toBe(true);
-    expect(canUseCoverLetterBuilder("free", 1).allowed).toBe(false);
-    expect(canUseAtsAnalyst("free", 0).allowed).toBe(true);
-    expect(canUseAtsAnalyst("free", 1).allowed).toBe(false);
-    expect(canUseInterviewPractice("free", "set", 1).allowed).toBe(false);
-    expect(canUseInterviewPractice("free", "feedback", 5).allowed).toBe(true);
-    expect(canUseInterviewPractice("free", "feedback", 6).allowed).toBe(false);
-    expect(canUseAiWritingAssist("free", 2).allowed).toBe(true);
-    expect(canUseAiWritingAssist("free", 3).allowed).toBe(false);
+  it("allows no AI feature at all (Premium only since 18 Dec 2026)", () => {
+    expect(canUseCoverLetterBuilder("free", 0).allowed).toBe(false);
+    expect(canUseAtsAnalyst("free", 0).allowed).toBe(false);
+    expect(canUseInterviewPractice("free", "set", 0).allowed).toBe(false);
+    expect(canUseInterviewPractice("free", "feedback", 0).allowed).toBe(false);
+    expect(canUseAiWritingAssist("free", 0).allowed).toBe(false);
   });
   it("says to upgrade, not to wait for next month", () => {
     const r = canUseCoverLetterBuilder("free", 1);
@@ -84,12 +79,8 @@ describe("once-per-person free plan", () => {
 });
 
 describe("pro-only feature gates", () => {
-  it("gives older free accounts 3 cover letters a month", () => {
-    expect(canUseCoverLetterBuilder("free_legacy", 0).allowed).toBe(true);
-    expect(canUseCoverLetterBuilder("free_legacy", 2).allowed).toBe(true);
-    const blocked = canUseCoverLetterBuilder("free_legacy", 3, new Date("2026-10-20T10:00:00Z"));
-    expect(blocked.allowed).toBe(false);
-    if (!blocked.allowed) expect(blocked.reason).toContain("1 November");
+  it("gives older free accounts no cover letters either (same rule for everyone since 18 Dec 2026)", () => {
+    expect(canUseCoverLetterBuilder("free_legacy", 0).allowed).toBe(false);
   });
   it("allows cover letter builder on pro without a monthly limit", () => {
     expect(canUseCoverLetterBuilder("pro", 5000).allowed).toBe(true);
@@ -111,10 +102,10 @@ describe("pro-only feature gates", () => {
 });
 
 describe("canUseAiWritingAssist - lifetime cap, not a rate limit", () => {
-  it("allows a free user under the 3-call lifetime cap (5 for older accounts)", () => {
-    expect(canUseAiWritingAssist("free", 0).allowed).toBe(true);
-    expect(canUseAiWritingAssist("free", 2).allowed).toBe(true);
-    expect(canUseAiWritingAssist("free_legacy", 4).allowed).toBe(true);
+  it("gives free users no AI rewrites (Premium only since 18 Dec 2026)", () => {
+    expect(canUseAiWritingAssist("free", 0).allowed).toBe(false);
+    expect(canUseAiWritingAssist("free_legacy", 0).allowed).toBe(false);
+    expect(canUseAiWritingAssist("pro", 5000).allowed).toBe(true);
   });
 
   it("blocks a free user at exactly the lifetime cap", () => {
@@ -202,13 +193,39 @@ describe("daily AI limits", () => {
   });
 });
 
-describe("free AI rewrite allowance", () => {
-  it("is the single number the app, pricing page and sign-up hints all use", () => {
-    expect(PLAN_LIMITS.free.maxAiWritingAssists).toBe(FREE_AI_REWRITES);
+describe("AI is Premium only (18 Dec 2026)", () => {
+  it("gives both free plans 0 of every AI allowance, and 0 in every daily AI cap", () => {
+    for (const tier of ["free", "free_legacy"] as const) {
+      const L = PLAN_LIMITS[tier];
+      expect([L.maxAiWritingAssists, L.coverLetters, L.interviewSets, L.interviewFeedback, L.atsAnalyst, L.aiFixes, L.tailor, L.linkedin, L.fresherBullets, L.followUp]).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+      expect(L.aiAgent).toBe(false);
+      expect(Object.values(DAILY_LIMITS[tier]).every((n) => n === 0)).toBe(true);
+    }
+  });
+  it("says Premium, not 'you've used your free…', when a free member reaches for AI", () => {
+    for (const r of [
+      canUseAiWritingAssist("free", 0),
+      canUseCoverLetterBuilder("free", 0),
+      canUseAtsAnalyst("free", 0),
+      canUseInterviewPractice("free_legacy", "set", 0),
+    ]) {
+      expect(r.allowed).toBe(false);
+      if (!r.allowed) {
+        expect(r.reason).toMatch(/part of Premium/);
+        expect(r.reason).not.toMatch(/used your/);
+      }
+    }
+  });
+  it("lets only Premium use import, the resume checker and example resumes", () => {
+    for (const f of ["import", "checker", "example"] as const) {
+      expect(canUsePremiumAi("pro", f).allowed).toBe(true);
+      expect(canUsePremiumAi("free", f).allowed).toBe(false);
+      expect(canUsePremiumAi("free_legacy", f).allowed).toBe(false);
+    }
   });
 });
 
-import { canUseTailor } from "@/lib/limits";
+import { canUseTailor, canUsePremiumAi } from "@/lib/limits";
 
 describe("tailor allowance", () => {
   it("Pro only: blocked on both free tiers, 100 a month on Pro", () => {

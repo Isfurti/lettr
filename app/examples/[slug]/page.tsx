@@ -94,12 +94,12 @@ export default async function ExamplePage({ params }: { params: Promise<{ slug: 
 
             <div className="bg-brand-blue-soft rounded-2xl p-6">
               <p className="font-extrabold">Already have a resume?</p>
-              <p className="mt-1 text-slate">See how it compares: get a free score and the fixes that matter.</p>
+              <p className="mt-1 text-slate">See how it compares: get a score and the fixes that matter with the checker (Premium).</p>
               <Link
                 href="/resume-checker"
                 className="mt-4 inline-flex items-center min-h-11 px-5 rounded-full bg-white border border-ink font-bold"
               >
-                Check my resume free
+                Check my resume
               </Link>
             </div>
           </div>

@@ -98,7 +98,7 @@ export function AtsPanel({
 
   async function askAnalyst() {
     if (guest) {
-      setError({ text: "The analyst's advice comes with a free account.", signup: true });
+      setError({ text: "The AI analyst is part of Premium.", signup: true, upgrade: true });
       return;
     }
     setBusy(true);
@@ -288,9 +288,10 @@ export function AtsPanel({
             {error.text}{" "}
             {error.signup && (
               <Link href="/signup?continue=builder" className="font-bold underline">
-                Create a free account
+                Create an account
               </Link>
             )}
+            {error.signup && error.upgrade && " · "}
             {error.upgrade && (
               <Link href="/pricing" className="font-bold underline">
                 See Premium
@@ -334,8 +335,9 @@ function CheckRow({ c, fix }: { c: AtsCheck; fix: React.ReactNode }) {
 }
 
 function analystNote(a: { used: number; limit: number; period: "lifetime" | "month" } | undefined, guest: boolean): string {
-  if (guest) return "Free accounts get one review.";
+  if (guest) return "Part of Premium.";
   if (!a || !Number.isFinite(a.limit)) return "";
+  if (a.limit === 0) return "Part of Premium. Your ATS score above stays free.";
   if (a.period === "month") return `Your plan includes ${a.limit} a month.`;
   return a.used >= a.limit ? "You've used your free review." : `You have ${a.limit - a.used} free review${a.limit - a.used === 1 ? "" : "s"}.`;
 }

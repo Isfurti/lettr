@@ -52,7 +52,7 @@ const SECTIONS: LegalSection[] = [
         <li>
           <strong>Files you upload:</strong> resumes and LinkedIn PDFs you import or check. We read the text from the file
           and don&apos;t keep the file itself. When you import, the resume we build from it is saved to your account. The
-          free checker doesn&apos;t save anything.
+          resume checker doesn&apos;t save anything.
         </li>
         <li>
           <strong>Job posts and letter details</strong> you paste in for job match, cover letters or resignation letters.

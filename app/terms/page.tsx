@@ -52,7 +52,7 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>
           You must be at least 16 years old to create an account. If you are 16 or 17, your profile page stays hidden from other members until you turn 18. You can try parts of Lettr without an account, such as
-          the builder and the free resume checker.
+          the builder.
         </p>
         <p>
           Keep your login details safe. You&apos;re responsible for what happens in your account. Tell us through {mail} if you
@@ -118,19 +118,18 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          The Free plan includes {PLAN_LIMITS.free.maxResumes} resume, the Classic and Modern templates, the ATS score and a
-          one-time free try of the AI features ({PLAN_LIMITS.free.maxAiWritingAssists} AI rewrites, 1 cover letter, 1 ATS
-          analyst review and 1 practice interview). PDF downloads are unlimited and free of any Lettr branding. Premium unlocks the
-          rest.{" "}
+          The Free plan includes {PLAN_LIMITS.free.maxResumes} resume, the Classic and Modern templates and the ATS score. PDF
+          downloads are unlimited and free of any Lettr branding. The AI features, including importing a resume and the resume
+          checker, are part of Premium only. Premium unlocks the rest.{" "}
           {RENEWING
             ? "Premium is sold as plans that renew automatically every month, every 3 months or every year"
             : "Premium is sold as one-time passes for 1 or 3 months"}
           , with prices shown on our <Link href="/pricing">pricing page</Link>.
         </p>
         <p>
-          The free allowances are once per person, not per account. Creating extra accounts to get more free use isn&apos;t
-          allowed; we may match accounts by email address and browser to apply this. Free accounts created before 7 October
-          2026 keep the monthly allowances they signed up with.
+          The free plan is one per person, not per account. Creating extra accounts to get more free use isn&apos;t
+          allowed; we may match accounts by email address and browser to apply this. From 18 December 2026 the AI features are
+          part of Premium for every account, including free accounts created before 7 October 2026.
         </p>
         {RENEWING ? (
           <p>
@@ -289,7 +288,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of Service"
-      updated="12 November 2026"
+      updated="18 December 2026"
       intro={<p>The rules for using Lettr, in plain language. Please read them before you sign up or pay.</p>}
       sections={SECTIONS}
     />

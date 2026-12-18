@@ -3,19 +3,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingPage, WRAP, H2, Faq, faqJsonLd, CtaBand, BTN_BLUE, BTN_OUTLINE } from "@/components/marketing/MarketingPage";
 import { EXAMPLES } from "@/lib/examples";
-import { FREE_AI_REWRITES } from "@/lib/free-plan";
 
 // "CV" is what people search for in the UK, Ireland and most of Europe; the
 // rest of the site says "resume", so this page is the CV-language entry point.
 export const metadata: Metadata = {
   title: "Free CV Builder with ATS CV Checker (UK & Europe) | Lettr",
   description:
-    "Make a professional CV in minutes: ATS-friendly CV templates, a live ATS score and AI help with your personal statement. A4 PDF download. Free to start.",
+    "Make a professional CV in minutes: ATS-friendly CV templates, a live ATS score and A4 PDF download, free to start. AI help with your personal statement comes with Premium.",
   alternates: { canonical: "/cv-builder" },
   openGraph: {
     images: [OG_IMAGE],
     title: "Free CV Builder with ATS CV Checker",
-    description: "ATS-friendly CV templates, a live ATS score and AI help with your personal statement. Free to start.",
+    description: "ATS-friendly CV templates and a live ATS score, free to start. AI help comes with Premium.",
     url: "/cv-builder",
   },
 };
@@ -39,10 +38,10 @@ const CV_VS_RESUME = [
 const FAQ = [
   {
     q: "Is Lettr's CV builder free?",
-    a: `Yes. The free plan gives you one CV, the Classic and Modern templates, the live ATS score, a PDF download and a free try of every AI tool (${FREE_AI_REWRITES} rewrites, a cover letter, an ATS review and a practice interview). No card needed.`,
+    a: "Yes. The free plan gives you one CV, the Classic and Modern templates, the live ATS score and PDF downloads. The AI tools are part of Premium. No card needed.",
   },
   { q: "What's the difference between a CV and a resume?", a: "Mostly the name and the length. The UK, Ireland and most of Europe say CV and accept two pages; the USA and Canada say resume and expect one. Lettr builds both: pick A4 or US Letter and the length that suits where you're applying." },
-  { q: "Will my CV get through applicant tracking systems (ATS)?", a: "Lettr's templates use real, single-column text that ATS software reads correctly, and the live ATS score shows what job sites will read and what to fix. You can also upload an existing CV to the free ATS CV checker." },
+  { q: "Will my CV get through applicant tracking systems (ATS)?", a: "Lettr's templates use real, single-column text that ATS software reads correctly, and the live ATS score shows what job sites will read and what to fix. With Premium you can also upload an existing CV to the ATS CV checker." },
   { q: "Should I put a photo on my CV?", a: "In the UK and Ireland, no: employers don't expect it. In Germany, Austria and Switzerland a professional photo is still common. Lettr lets you add one or leave it off." },
   { q: "Do I need a Europass CV?", a: "Only if the employer or programme asks for one, which is mostly EU institutions and some study or exchange schemes. Most companies across Europe are happy with a clear, standard CV." },
   { q: "Can I download my CV in Word?", a: "PDF is free. Word download comes with Premium, for employers or agencies that ask for a .docx file." },
@@ -59,8 +58,8 @@ export default function CvBuilderPage() {
       title="Free CV builder"
       intro={
         <p>
-          Make a professional CV that both recruiters and ATS software can read. Pick an ATS-friendly CV template, write with AI help, see your score
-          as you type, then download an A4 PDF. Free to start, no card needed.
+          Make a professional CV that both recruiters and ATS software can read. Pick an ATS-friendly CV template, see your score
+          as you type, then download an A4 PDF. Free to start, no card needed. AI help comes with Premium.
         </p>
       }
       jsonLd={faqJsonLd(FAQ)}
@@ -70,7 +69,7 @@ export default function CvBuilderPage() {
           Build my CV
         </Link>
         <Link href="/resume-checker" className={BTN_OUTLINE}>
-          Check my CV for free
+          Check my CV
         </Link>
       </section>
 
@@ -181,7 +180,7 @@ export default function CvBuilderPage() {
         <Faq items={FAQ} />
       </section>
 
-      <CtaBand title="Make a CV that gets read" text="ATS-friendly CV templates, a live score and AI help. Free to start." />
+      <CtaBand title="Make a CV that gets read" text="ATS-friendly CV templates and a live score, free to start. AI help with Premium." />
     </MarketingPage>
   );
 }

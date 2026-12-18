@@ -94,11 +94,13 @@ describe("example generator: safety", () => {
 
 describe("example generator: limits", () => {
   it("has a daily cap for every plan, inside the all-AI total", () => {
-    expect(DAILY_LIMITS.free.example).toBe(2);
+    // AI is Premium only since 18 Dec 2026: no examples on the free plans.
+    expect(DAILY_LIMITS.free.example).toBe(0);
+    expect(DAILY_LIMITS.free_legacy.example).toBe(0);
     expect(DAILY_LIMITS.pro.example).toBe(10);
-    expect(canUseAiToday("free", "example", 2, 0).allowed).toBe(false);
-    expect(canUseAiToday("free", "example", 1, 0).allowed).toBe(true);
-    expect(canUseAiToday("free", "example", 0, DAILY_LIMITS.free.total).allowed).toBe(false);
+    expect(canUseAiToday("free", "example", 0, 0).allowed).toBe(false);
+    expect(canUseAiToday("pro", "example", 9, 0).allowed).toBe(true);
+    expect(canUseAiToday("pro", "example", 0, DAILY_LIMITS.pro.total).allowed).toBe(false);
   });
 });
 

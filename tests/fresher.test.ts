@@ -199,9 +199,9 @@ describe("fresher bullet limits (owner table, 2026-11-22)", () => {
     expect(canUseFresherBullets("free_legacy", 0).allowed).toBe(false);
     expect(canUseFresherBullets("pro", 100000).allowed).toBe(true);
   });
-  it("daily caps: 3 / 5 / 60, and still inside the all-AI total", () => {
-    expect(DAILY_LIMITS.free.fresher_bullet).toBe(3);
-    expect(DAILY_LIMITS.free_legacy.fresher_bullet).toBe(5);
+  it("daily caps: 0 / 0 / 60 (AI is Premium only since 18 Dec 2026), and still inside the all-AI total", () => {
+    expect(DAILY_LIMITS.free.fresher_bullet).toBe(0);
+    expect(DAILY_LIMITS.free_legacy.fresher_bullet).toBe(0);
     expect(DAILY_LIMITS.pro.fresher_bullet).toBe(60);
     expect(canUseAiToday("pro", "fresher_bullet", 59, 10).allowed).toBe(true);
     expect(canUseAiToday("pro", "fresher_bullet", 60, 10).allowed).toBe(false);

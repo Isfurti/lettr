@@ -9,7 +9,7 @@ const COLUMNS = [
     title: "Product",
     links: [
       { href: "/builder/new", label: "Resume builder" },
-      { href: "/resume-checker", label: "Free ATS checker" },
+      { href: "/resume-checker", label: "ATS checker" },
       { href: "/resume-builder-for-freshers", label: "Resume builder for freshers" },
       { href: "/cv-builder", label: "CV builder (UK & Europe)" },
       { href: "/resume-builder", label: "Resume builder by country" },

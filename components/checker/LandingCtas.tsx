@@ -13,14 +13,14 @@ export function HeroCtas() {
         onClick={() => trackLandingCta("hero_check")}
         className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold"
       >
-        Check my resume free
+        Check my resume
       </a>
       <Link
         href="/signup"
         onClick={() => trackLandingCta("hero_build")}
         className="inline-flex items-center min-h-12 px-5 rounded-full border border-ink font-bold hover:bg-ink hover:text-white transition-colors"
       >
-        No file? Build one with AI
+        No file? Build one free
       </Link>
     </div>
   );
@@ -35,7 +35,7 @@ export function NoFileStrip() {
       <div className="max-w-xl">
         <p className="font-brand font-extrabold text-xl leading-tight">Don&apos;t have a resume file handy?</p>
         <p className="mt-1 text-[15px] text-slate leading-snug">
-          Create a free account and let AI help you write one from scratch. It scores itself as you type. No card needed.
+          Create a free account and build one in the editor. It scores itself as you type. No card needed.
         </p>
       </div>
       <Link
@@ -57,7 +57,7 @@ export function StickySignup() {
     <>
     <div aria-hidden="true" className="sm:hidden h-20" />
     <div className="sm:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t border-rule px-4 py-3 flex items-center justify-between gap-3 pb-[max(12px,env(safe-area-inset-bottom))]">
-      <p className="text-sm font-bold leading-tight">Free account: build and fix your resume with AI</p>
+      <p className="text-sm font-bold leading-tight">Free account: build your resume and see its ATS score</p>
       <Link
         href="/signup"
         onClick={() => trackLandingCta("sticky_signup")}

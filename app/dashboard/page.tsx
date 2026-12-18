@@ -89,7 +89,7 @@ export default async function DashboardPage({
 
   return (
     <MemberShell me={me} isAdmin={isAdmin}>
-        {allowances && (
+        {allowances && allowances.rewrites.limit > 0 && (
           <p className="mb-4 text-sm text-ink-soft">
             AI rewrites used on the free plan: {allowances.rewrites.used} of {allowances.rewrites.limit}
           </p>
@@ -164,6 +164,7 @@ export default async function DashboardPage({
               <p className="mt-1 text-slate">
                 Upload a PDF or Word file, or your LinkedIn profile saved as a PDF, and Lettr fills in every section for you.
                 Or start from a blank, guided form.
+                {plan !== "pro" && " Reading a file uses AI, so uploading is part of Premium."}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -231,11 +232,8 @@ export default async function DashboardPage({
                 Need a cover letter?
                 {allowances && (
                   <span className="bg-ink text-gold text-xs font-extrabold px-2 py-0.5 rounded-full">
-                    {allowances.period === "month"
-                      ? `${allowances.coverLetters.limit} free a month`
-                      : allowances.coverLetters.used >= allowances.coverLetters.limit
-                        ? "Premium"
-                        : "1 free"}
+                    {/* AI is Premium only since 18 Dec 2026: free plans have no letters. */}
+                    {allowances.coverLetters.limit === 0 ? "Premium" : "Included"}
                   </span>
                 )}
               </p>
@@ -329,7 +327,8 @@ export default async function DashboardPage({
                   { label: allowances.period === "month" ? "Cover letters this month" : "AI cover letter", ...allowances.coverLetters },
                   { label: allowances.period === "month" ? "ATS analyst reviews this month" : "ATS analyst review", ...allowances.atsAnalyst },
                   { label: allowances.period === "month" ? "Practice interviews this month" : "Practice interview", ...allowances.interviewSets },
-                ].map((u) => {
+                  // AI is Premium only since 18 Dec 2026: an allowance of 0 is not shown as a bar.
+                ].filter((u) => u.limit > 0).map((u) => {
                   const used = Math.min(u.used, u.limit);
                   return (
                     <div key={u.label}>
@@ -348,6 +347,7 @@ export default async function DashboardPage({
                     </div>
                   );
                 })}
+                <p className="text-slate">AI tools (rewrites, cover letters, the ATS analyst, interview practice and resume import) come with Premium.</p>
               </div>
             </section>
           )}

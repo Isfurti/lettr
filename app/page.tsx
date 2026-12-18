@@ -16,7 +16,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: `${TAGLINE.replace(/\.$/, "")} | Lettr AI Resume & CV Builder`,
   description:
-    `${TAGLINE} Free AI resume builder and CV maker. Check your ATS score against any job, rewrite bullet points with AI and write a tailored cover letter.`,
+    `${TAGLINE} Free resume builder and CV maker. Check your ATS score against any job; Premium adds AI bullet rewrites and tailored cover letters.`,
   alternates: { canonical: "/" },
   openGraph: {
     title: `${TAGLINE.replace(/\.$/, "")} | Lettr AI Resume & CV Builder`,
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: `${TAGLINE} Lettr AI Resume & CV Builder`,
-    description: `${TAGLINE} Build an ATS-friendly resume or CV with AI. Free to start.`,
+    description: `${TAGLINE} Build an ATS-friendly resume or CV. Free to start, AI with Premium.`,
   },
 };
 
@@ -82,7 +82,7 @@ export default async function Home() {
             Jobs, a resume that fits each one, and a tracker that keeps every application in order. Sign in to see jobs picked for you.
           </p>
           <p className="mt-2 text-sm text-ink-soft">
-            Also free: an AI resume builder and CV maker. <Link href="/builder/new" className="font-bold text-brand-blue hover:underline">Build my resume</Link> or <Link href="/resume-checker" className="font-bold text-brand-blue hover:underline">get a free resume score</Link>.
+            Also free: a resume builder and CV maker with a live ATS score. <Link href="/builder/new" className="font-bold text-brand-blue hover:underline">Build my resume</Link>.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link href="/signup" className="inline-flex items-center justify-center min-h-11 px-6 rounded-full bg-ink text-cream font-bold hover:bg-brand-blue">

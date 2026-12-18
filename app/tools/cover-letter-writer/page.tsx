@@ -8,12 +8,12 @@ import { LETTER_TEMPLATES } from "@/lib/letter-templates";
 import { MarketingPage, WRAP, H2, Faq, faqJsonLd, CtaBand, BTN_BLUE, BTN_OUTLINE } from "@/components/marketing/MarketingPage";
 
 export const metadata: Metadata = {
-  title: "Free AI Cover Letter Writer | Lettr",
+  title: "AI Cover Letter Writer | Lettr",
   description:
-    "Write a tailored cover letter from your resume and the job post in under a minute. Your first one is free, no card needed. Includes a cover letter format guide and example.",
+    "Write a tailored cover letter from your resume and the job post in under a minute. Part of Lettr Premium. Includes a cover letter format guide and example.",
   alternates: { canonical: "/tools/cover-letter-writer" },
   openGraph: {
-    images: [OG_IMAGE], title: "Free AI Cover Letter Writer", description: "Your resume + the job post = a tailored cover letter. Your first one is free.", url: "/tools/cover-letter-writer" },
+    images: [OG_IMAGE], title: "AI Cover Letter Writer", description: "Your resume + the job post = a tailored cover letter. Part of Lettr Premium.", url: "/tools/cover-letter-writer" },
 };
 
 const STEPS = [
@@ -26,7 +26,7 @@ const STEPS = [
 const FAQ = [
   { q: "Do I still need a cover letter?", a: "Often, yes. Many recruiters skip them, but for competitive roles, career changes and small companies a short, specific letter can tip the balance. A generic one does nothing, which is why Lettr writes it from your own resume and the actual job post." },
   { q: "How long should a cover letter be?", a: "Under a page: three or four short paragraphs, about 200-320 words." },
-  { q: "Is it free?", a: "A free Lettr account writes your first cover letter free. Premium includes unlimited cover letters (fair-use limits apply) and uses our best writing model." },
+  { q: "Is it free?", a: "No. AI cover letters are part of Premium: unlimited letters (fair-use limits apply) from our best writing model. The format guide and example on this page are free to read." },
   { q: "Will it make things up?", a: "No. It only uses achievements that are in your resume. Read it through and add a personal line before you send it." },
 ];
 
@@ -42,12 +42,11 @@ export default async function CoverLetterWriterPage() {
 
   return (
     <MarketingPage
-      eyebrow="Free tool"
+      eyebrow="Premium tool"
       title="Cover letter writer"
       intro={
         <p>
           Paste the job post. Lettr writes a short, specific cover letter from your own resume, ready to edit and send.
-          {!pro && " Your first one is free."}
         </p>
       }
       jsonLd={faqJsonLd(FAQ)}
@@ -60,7 +59,7 @@ export default async function CoverLetterWriterPage() {
         ) : (
           <>
             <Link href="/signup" className={BTN_BLUE}>
-              Write my cover letter, free
+              Write my cover letter
             </Link>
             <Link href="/builder/new" className={BTN_OUTLINE}>
               Build my resume first

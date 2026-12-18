@@ -27,7 +27,6 @@ import { resolveAccent, getFontPair, darkenHex, softenHex, readableAccent, accen
 import { RibbonPreview, SplitPreview, ScholarPreview, FresherPreview, GridPreview, SpotlightPreview, HighlightsPreview, RailPreview, PortraitPreview, HairlinePreview } from "@/components/templates/NewPreviews";
 
 import { TEMPLATE_IDS, isTemplateFree } from "@/lib/templates";
-import { FREE_AI_REWRITES } from "@/lib/free-plan";
 import { findBlanks } from "@/lib/blanks";
 import { trackResumeDownload } from "@/lib/analytics";
 import { ProBadge } from "@/components/ProBadge";
@@ -963,7 +962,13 @@ export function EditForm({
 
   return (
     <div className="space-y-10 max-w-xl mx-auto lg:mx-0">
-      {plan === "free" && rewrites && Number.isFinite(rewrites.limit) && (
+      {plan === "free" && rewrites && rewrites.limit === 0 && (
+        <div className="bg-white border border-rule rounded-xl p-3 flex items-center justify-between text-xs">
+          <span className="text-ink-soft">AI bullet and summary rewrites are part of Premium.</span>
+          <Link href="/pricing" className="text-brand-blue font-medium hover:underline">See Premium →</Link>
+        </div>
+      )}
+      {plan === "free" && rewrites && rewrites.limit > 0 && Number.isFinite(rewrites.limit) && (
         <div className="bg-white border border-rule rounded-xl p-3 flex items-center justify-between text-xs">
           <span className="text-ink-soft">
             AI bullet/summary rewrites:{" "}
@@ -1449,9 +1454,6 @@ function EmptyHint({ text, onClick }: { text: string; onClick: () => void }) {
   );
 }
 
-/** Shown in place of a real AI call when nobody is signed in - an explanation, not an error. */
-const GUEST_AI_KEY = "lettr_guest_ai_used";
-
 /** Learning loop: tell the server whether an AI suggestion was kept, edited or rejected. Fire and forget. */
 function sendAiFeedback(body: {
   feature: "bullets" | "summary";
@@ -1467,45 +1469,15 @@ function sendAiFeedback(body: {
   );
 }
 
-function guestAiUsed(): boolean {
-  try {
-    return window.localStorage.getItem(GUEST_AI_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-/** A visitor's one free AI rewrite (before signing up). Returns options, or null with the hint to show. */
-async function guestRewrite(body: unknown): Promise<{ options: string[] } | { error: string }> {
-  try {
-    const res = await fetch("/api/ai/guest-rewrite", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const out = await res.json().catch(() => ({}));
-    if (res.ok || res.status === 429) {
-      try {
-        window.localStorage.setItem(GUEST_AI_KEY, "1");
-      } catch {
-        // storage blocked
-      }
-    }
-    if (!res.ok) return { error: out.error ?? "Couldn't rewrite that right now." };
-    return { options: out.options as string[] };
-  } catch {
-    return { error: "Couldn't reach the server. Try again." };
-  }
-}
-
-function AiSignInHint({ used = true }: { used?: boolean }) {
+/** Shown to a visitor who clicks an AI button: AI is part of Premium (since 18 Dec 2026). */
+function AiSignInHint() {
   return (
     <p className="text-xs text-ink-soft mt-1.5 bg-brand-blue-soft rounded-xl px-2 py-1.5">
-      ✦ {used ? "That was your free AI rewrite. " : ""}AI writing is free with an account ({FREE_AI_REWRITES} rewrites included).{" "}
+      ✦ AI writing is part of Premium.{" "}
       <Link href="/signup?continue=builder" className="text-brand-blue font-medium hover:underline">
-        Create a free account
+        Create an account
       </Link>{" "}
-      — your draft comes with you.
+      and upgrade to use it. Your draft comes with you.
     </p>
   );
 }
@@ -1530,21 +1502,7 @@ function SummaryField({
 
   async function generate() {
     if (guest) {
-      if (guestAiUsed()) {
-        setShowSignInHint(true);
-        return;
-      }
-      setLoading(true);
-      const out = await guestRewrite({
-        kind: "summary",
-        role: data.experience[0]?.role,
-        experience: data.experience.map((e) => ({ role: e.role, company: e.company, startDate: e.startDate, endDate: e.endDate, bullets: e.bullets })),
-        skills: data.skills,
-        market: data.customization?.market,
-      });
-      setLoading(false);
-      if ("options" in out) setOptions(out.options);
-      else setShowSignInHint(true);
+      setShowSignInHint(true);
       return;
     }
     setError(null);
@@ -1683,15 +1641,7 @@ function ExperienceCard({
       return;
     }
     if (guest) {
-      if (guestAiUsed()) {
-        setSignInHintFor(index);
-        return;
-      }
-      setLoadingBullet(index);
-      const out = await guestRewrite({ kind: "bullet", text: bullet, role: role || undefined, detail: details[index]?.trim() || undefined, market });
-      setLoadingBullet(null);
-      if ("options" in out) setAiOptions((o) => ({ ...o, [index]: out.options }));
-      else setSignInHintFor(index);
+      setSignInHintFor(index);
       return;
     }
     setBulletError((e) => ({ ...e, [index]: "" }));
@@ -2113,7 +2063,6 @@ export function ScorePanel({
 function CoverLetterPanel({
   data,
   plan,
-  allowance,
   period = "lifetime",
   jd,
   setJd,
@@ -2185,13 +2134,11 @@ function CoverLetterPanel({
     <div className="max-w-xl space-y-4">
       {plan === "free" && (
         <p className="text-sm text-slate bg-white border border-rule rounded-xl px-4 py-3">
-          {period === "lifetime"
-            ? `Free plan: ${allowance?.limit ?? 1} free cover letter${(allowance?.limit ?? 1) === 1 ? "" : "s"}${allowance && allowance.used >= allowance.limit ? " (used)" : ""}.`
-            : `Free plan: ${allowance?.limit ?? 3} cover letters a month.`}{" "}
+          AI cover letters are part of{" "}
           <Link href="/pricing" className="font-bold text-brand-blue underline">
             Premium
-          </Link>{" "}
-          includes unlimited cover letters (fair-use limits apply) and uses our best writing model.
+          </Link>
+          : unlimited letters (fair-use limits apply) from our best writing model.
         </p>
       )}
       <Section title="Target role">

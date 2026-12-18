@@ -44,7 +44,7 @@ function StatusIcon({ status }: { status: ReadCheckStatus }) {
   );
 }
 
-/** Upload a resume (or LinkedIn PDF), see what job sites read, and get a free score - no account needed. */
+/** Upload a resume (or LinkedIn PDF), see what job sites read, and get a score. Premium only (it uses AI). */
 export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" | "linkedin" }) {
   const router = useRouter();
   const { status: authStatus } = useSession();
@@ -53,12 +53,15 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Why the check was refused: not signed in, or not on Premium (the checker uses AI, which is Premium only). */
+  const [gate, setGate] = useState<"signin" | "premium" | null>(null);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
 
   async function check(file: File) {
     setError(null);
+    setGate(null);
     setResult(null);
     setBusy(true);
     try {
@@ -68,6 +71,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(body.error ?? "Something went wrong. Please try again.");
+        setGate(res.status === 401 ? "signin" : res.status === 402 ? "premium" : null);
         return;
       }
       setResult(body as CheckResult);
@@ -219,12 +223,23 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
           )}
         </label>
         <p className="mt-4 text-sm text-slate text-center">
-          Free, no account needed. We don&apos;t keep your file: it&apos;s read once and thrown away.
+          Part of Premium, because AI reads your file. We don&apos;t keep your file: it&apos;s read once and thrown away.
         </p>
         <UploadNote className="mt-2 text-center" />
         {error && (
           <p role="alert" className="mt-4 bg-red-50 text-red-700 font-bold rounded-2xl px-5 py-4">
-            {error}
+            {error}{" "}
+            {gate === "signin" && (
+              <Link href="/login" className="underline">
+                Sign in
+              </Link>
+            )}
+            {gate === "signin" && " · "}
+            {gate && (
+              <Link href="/pricing" className="underline">
+                See Premium
+              </Link>
+            )}
           </p>
         )}
       </div>
@@ -289,7 +304,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
                   <p className="text-[15px] text-slate leading-snug">
                     {result.data
                       ? "Create a free account and this resume opens in the editor with every fix listed. No card needed."
-                      : "Create a free account to build an ATS-friendly version with AI help. No card needed."}
+                      : "Create a free account to build an ATS-friendly version. No card needed."}
                   </p>
                   <div className="flex flex-wrap items-center gap-3">
                     <button
