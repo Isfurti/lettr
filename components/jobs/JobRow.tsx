@@ -2,14 +2,15 @@ import Link from "next/link";
 import type { FeedJob } from "@/lib/job-feed";
 import { factsLine } from "@/lib/job-row";
 import { LetterTile } from "@/components/home/FeedRows";
+import { VisitorApply } from "@/components/jobs/VisitorApply";
+import { VisitorRowIcons } from "@/components/jobs/VisitorRowIcons";
 
 const btn =
   "inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-11 md:min-h-9 text-[13px] font-bold border transition-colors";
 
 /**
  * One job as the Search page shows it: the same row as the Home feed (title, "Company · place · mode · salary", hours ago
- * and where it came from, "N of 5 skills", Apply or View, Tailor my resume) without Save and Hide, which need a signed-in
- * member. It is a server component, so the whole list is real links for search engines.
+ * and where it came from, "N of 5 skills", Apply or View, Tailor my resume) without Save and Hide for members (a visitor gets the two icons, which open the sign-in prompt). It is a server component, so the whole list is real links for search engines.
  */
 export function JobRow({ job: j }: { job: FeedJob }) {
   return (
@@ -42,18 +43,19 @@ export function JobRow({ job: j }: { job: FeedJob }) {
           )}
         </p>
         <div className="mt-2.5 flex flex-wrap gap-2">
-          <a
+          <VisitorApply
             href={j.applyUrl}
-            target="_blank"
-            rel="nofollow noopener noreferrer"
-            aria-label={`${j.applyLabel} ${j.title} on ${j.sourceLabel}`}
+            label={j.applyLabel}
+            ariaLabel={`${j.applyLabel} ${j.title} on ${j.sourceLabel}`}
             className={`${btn} bg-ink text-cream border-ink`}
-          >
-            {j.applyLabel}
-          </a>
+            slug={j.slug}
+            title={j.title}
+            company={j.companyName}
+          />
           <Link href={`/jobs/${j.slug}/tailor`} className={`${btn} border-ink`}>
             Tailor my resume
           </Link>
+          <VisitorRowIcons slug={j.slug} title={j.title} company={j.companyName} />
         </div>
       </div>
     </li>

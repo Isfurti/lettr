@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { OAuthButtons } from "@/components/OAuthButtons";
 import { afterSignIn, jobContinue, type JobAction } from "@/lib/after-sign-in";
+import { SignInPrompt } from "@/components/jobs/SignInPrompt";
 
 const PROMPT: Record<JobAction, string> = {
   save: "Sign up to save this job",
@@ -12,6 +13,9 @@ const PROMPT: Record<JobAction, string> = {
   alert: "Sign up to create a job alert",
   // Not shown by any prompt: the "Your match" card has its own wording. It is here because every action needs a line.
   match: "Sign up to see how well you match this job",
+  // Apply and Hide open the SignInPrompt, not this gate; they are here because every action needs a line.
+  apply: "Sign up to apply",
+  hide: "Sign up to hide this job",
 };
 
 /**
@@ -59,11 +63,14 @@ type Saved = "unknown" | "no" | "yes";
  * Save button (?action=save) asks once for confirmation instead of saving on its own, so a link can never save a
  * job for someone who only opened it.
  */
-function MemberActions({ slug, title, country }: { slug: string; title: string; country: string | null }) {
+type JobFacts = { slug: string; title: string; country: string | null; company: string; applyUrl: string; applyLabel: string };
+
+function MemberActions({ slug, title, country, company, applyUrl, applyLabel }: JobFacts) {
   const [saved, setSaved] = useState<Saved>("unknown");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; upgrade: boolean } | null>(null);
-  const [confirming, setConfirming] = useState<"save" | "tailor" | "alert" | null>(null);
+  const [confirming, setConfirming] = useState<"save" | "tailor" | "alert" | "apply" | "hide" | null>(null);
+  const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -77,6 +84,8 @@ function MemberActions({ slug, title, country }: { slug: string; title: string; 
         else if (action === "alert") setConfirming("alert");
         else if (action === "save" && !b.saved) setConfirming("save");
         else if (action === "match") clearAction(); // only brings the member back here: the match card shows on its own
+        else if (action === "apply") setConfirming("apply");
+        else if (action === "hide") setConfirming("hide");
       })
       .catch(() => {});
     return () => {
@@ -116,9 +125,65 @@ function MemberActions({ slug, title, country }: { slug: string; title: string; 
     setBusy(false);
   }
 
+  async function hide() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/jobs/${encodeURIComponent(slug)}/dismiss`, { method: "POST" });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setHidden(true);
+        setConfirming(null);
+        clearAction();
+      } else {
+        setMessage({ text: body.error ?? "Couldn't hide this job. Try again.", upgrade: false });
+      }
+    } catch {
+      setMessage({ text: "Couldn't reach the server. Try again.", upgrade: false });
+    }
+    setBusy(false);
+  }
+
   if (saved === "unknown") return null;
   return (
     <div>
+      {confirming === "apply" && (
+        <div role="dialog" aria-label="Apply" className="mb-3 rounded-xl border border-rule bg-white p-4">
+          <p className="font-bold">You are signed in. Open {company}&apos;s own page for {title}?</p>
+          <div className="mt-3 flex items-center gap-3">
+            <a
+              href={applyUrl}
+              target="_blank"
+              rel="nofollow noopener noreferrer"
+              onClick={dismissConfirm}
+              className="rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink"
+            >
+              {applyLabel}
+            </a>
+            <button type="button" onClick={dismissConfirm} className="font-bold text-brand-blue underline">
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
+      {confirming === "hide" && (
+        <div role="dialog" aria-label="Hide this job" className="mb-3 rounded-xl border border-rule bg-white p-4">
+          <p className="font-bold">Hide this job? It never comes back in your feeds.</p>
+          <div className="mt-3 flex gap-3">
+            <button type="button" onClick={hide} disabled={busy} className="rounded-lg bg-gold px-5 py-2.5 font-extrabold text-ink disabled:opacity-60">
+              Hide job
+            </button>
+            <button type="button" onClick={dismissConfirm} className="font-bold text-brand-blue underline">
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
+      {hidden && (
+        <p role="status" className="mb-3 rounded-lg border border-rule bg-white px-5 py-3 font-bold">
+          Hidden. <Link href="/jobs" className="text-brand-blue underline">Back to jobs</Link>
+        </p>
+      )}
       {confirming === "save" && saved === "no" && (
         <div role="dialog" aria-label="Save this job" className="mb-3 rounded-xl border border-rule bg-white p-4">
           <p className="font-bold">Save this job to your tracker?</p>
@@ -202,10 +267,11 @@ function MemberActions({ slug, title, country }: { slug: string; title: string; 
  * Save and Tailor on a job page. The page itself is cached for everyone, so this decides in the browser who is
  * looking. Signed-out visitors get the gate; members get Save and a link to the Tailor page.
  */
-export function JobActions({ slug, title, country }: { slug: string; title: string; country: string | null }) {
+export function JobActions(props: JobFacts) {
+  const { slug, title, company } = props;
   const { status } = useSession();
   const [asked, setAsked] = useState<JobAction | null>(null);
-  if (status === "authenticated") return <MemberActions slug={slug} title={title} country={country} />;
+  if (status === "authenticated") return <MemberActions {...props} />;
   if (status !== "unauthenticated") return null;
   return (
     <div>
@@ -221,7 +287,8 @@ export function JobActions({ slug, title, country }: { slug: string; title: stri
           </button>
         ))}
       </div>
-      {asked && <GatePrompt slug={slug} action={asked} />}
+      {asked === "save" && <SignInPrompt action="save" slug={slug} title={title} company={company} onClose={() => setAsked(null)} />}
+      {asked && asked !== "save" && <GatePrompt slug={slug} action={asked} />}
     </div>
   );
 }

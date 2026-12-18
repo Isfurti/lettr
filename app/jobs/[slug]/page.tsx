@@ -9,6 +9,7 @@ import { getJobBySlug, similarJobs, type JobDetail } from "@/lib/jobs-search";
 import { sourceCredit } from "@/lib/jobs/sources";
 import { clip } from "@/lib/jobs/normalize";
 import { JobActions } from "@/components/jobs/JobActions";
+import { VisitorApply } from "@/components/jobs/VisitorApply";
 import { YourMatch } from "@/components/jobs/YourMatch";
 import { MAX_SKILLS_COMPARED } from "@/lib/job-match-rules";
 import { factsLine } from "@/lib/job-row";
@@ -156,17 +157,17 @@ export default async function JobPage({ params }: { params: Params }) {
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3" data-job-actions>
-              <a
+              <VisitorApply
                 href={job.applyUrl}
-                target="_blank"
-                rel="nofollow noopener noreferrer"
+                label={`Apply on ${credit.label}`}
                 className="rounded-lg bg-gold px-6 py-3 font-extrabold text-ink"
-              >
-                Apply on {credit.label}
-              </a>
+                slug={job.slug}
+                title={job.title}
+                company={job.companyName}
+              />
             </div>
             <div className="mt-3">
-              <JobActions slug={job.slug} title={job.title} country={job.countryCode} />
+              <JobActions slug={job.slug} title={job.title} country={job.countryCode} company={job.companyName} applyUrl={job.applyUrl} applyLabel={`Apply on ${credit.label}`} />
             </div>
 
             <section className="mt-10" aria-label="Job description">

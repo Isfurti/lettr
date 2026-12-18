@@ -92,12 +92,12 @@ describe("Save, Tailor and Create alert on the job page", () => {
   it("are offered to a signed-out visitor, and to nobody while the session is unknown", async () => {
     const { JobActions } = await import("@/components/jobs/JobActions");
     status = "unauthenticated";
-    const out = renderToStaticMarkup(<JobActions slug={SLUG} title="Designer" country="IN" />);
+    const out = renderToStaticMarkup(<JobActions slug={SLUG} title="Designer" country="IN" company="Acme" applyUrl="https://acme.example/jobs/1" applyLabel="Apply on Acme" />);
     expect(out).toContain("Save job");
     expect(out).toContain("Tailor my resume");
     expect(out).toContain("Create alert");
     expect(out).not.toContain("Sign up to"); // the prompt opens on click
     status = "loading";
-    expect(renderToStaticMarkup(<JobActions slug={SLUG} title="Designer" country="IN" />)).toBe("");
+    expect(renderToStaticMarkup(<JobActions slug={SLUG} title="Designer" country="IN" company="Acme" applyUrl="https://acme.example/jobs/1" applyLabel="Apply on Acme" />)).toBe("");
   });
 });
