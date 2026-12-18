@@ -50,7 +50,7 @@ import { POST as confirmPost } from "@/app/api/settings/work-email/confirm/route
 import { PUT as prefsPut } from "@/app/api/settings/preferences/route";
 import { GET as exportGet } from "@/app/api/account/export/route";
 import { MemberTopBar } from "@/components/profile/MemberTopBar";
-import { MeNavItem } from "@/components/profile/MeNavItem";
+import { MeMenuList, MeNavItem } from "@/components/profile/MeNavItem";
 import { existsSync } from "node:fs";
 
 const users: string[] = [];
@@ -506,5 +506,44 @@ describe("Me menu", () => {
     expect(
       (mod.metadata as { robots?: { index?: boolean } }).robots?.index,
     ).toBe(false);
+  });
+});
+
+describe("the account list in the top bar", () => {
+  const html = (isAdmin: boolean) =>
+    renderToStaticMarkup(
+      <MeMenuList
+        info={{
+          name: "Sagar",
+          headline: "",
+          plan: "free",
+          proUntil: null,
+          isAdmin,
+        }}
+      />,
+    );
+
+  it("gives every row an icon that screen readers skip, and keeps the words", () => {
+    const h = html(true);
+    for (const label of [
+      "Edit profile",
+      "Job alerts",
+      "Settings",
+      "Manage plan",
+      "Support",
+      "Admin Portal",
+      "Sign out",
+    ]) {
+      expect(h).toContain(label);
+    }
+    // Seven rows, seven icons, none of them announced.
+    expect((h.match(/<svg[^>]*aria-hidden="true"/g) ?? []).length).toBe(7);
+    expect((h.match(/<svg/g) ?? []).length).toBe(7);
+  });
+
+  it("shows Admin Portal to admins only, so a member sees six rows with six icons", () => {
+    const h = html(false);
+    expect(h).not.toContain("Admin Portal");
+    expect((h.match(/<svg/g) ?? []).length).toBe(6);
   });
 });
