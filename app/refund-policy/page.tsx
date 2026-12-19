@@ -26,7 +26,7 @@ const SECTIONS: LegalSection[] = [
     title: "How Premium is sold",
     body: RENEWING ? (
       <p>
-        Lettr Premium is sold as plans that renew automatically every month, every 3 months or every year, with prices on our{" "}
+        Lettr Premium is sold as plans that renew automatically every month or every 3 months, with prices on our{" "}
         <Link href="/pricing">pricing page</Link>. You&apos;re charged at the start of each period until you cancel, and we
         email you 3 days before each renewal. If a renewal can&apos;t be charged, Razorpay retries it over the next few days,
         and Premium ends if it still fails. One-time passes bought earlier run until their end date as before.
@@ -60,7 +60,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          You can try every Premium feature on the free plan before paying, so payments are not refundable once Premium has
+          The AI tools are Premium only, so try the free resume builder first. Payments are not refundable once Premium has
           started, except where the law requires it.
         </p>
         <p>

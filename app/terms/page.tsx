@@ -122,7 +122,7 @@ const SECTIONS: LegalSection[] = [
           downloads are unlimited and free of any Lettr branding. The AI features, including importing a resume and the resume
           checker, are part of Premium only. Premium unlocks the rest.{" "}
           {RENEWING
-            ? "Premium is sold as plans that renew automatically every month, every 3 months or every year"
+            ? "Premium is sold as plans that renew automatically every month or every 3 months"
             : "Premium is sold as one-time passes for 1 or 3 months"}
           , with prices shown on our <Link href="/pricing">pricing page</Link>.
         </p>
@@ -134,7 +134,7 @@ const SECTIONS: LegalSection[] = [
         {RENEWING ? (
           <p>
             Prices are set for your country. Prices in Indian rupees include GST. Your plan renews automatically: you&apos;re
-            charged the price shown at checkout at the start of each period (every month, every 3 months or every year)
+            charged the price shown at checkout at the start of each period (every month or every 3 months)
             until you cancel, and we email you 3 days before each renewal. You can cancel any time from your dashboard;
             you won&apos;t be charged again and Premium runs until the end of the time you&apos;ve paid for. If a renewal
             can&apos;t be charged, Razorpay retries it over the next few days, and Premium ends if it still fails. One-time

@@ -36,4 +36,15 @@ describe("free plan wording", () => {
       );
     }
   });
+
+  // We sell Monthly and Every 3 months only, and the free plan has no AI to try.
+  it("the refund policy and Terms do not promise a free Premium try or a yearly plan", () => {
+    for (const f of ["app/refund-policy/page.tsx", "app/terms/page.tsx"]) {
+      const src = readFileSync(f, "utf8");
+      expect(src, f).not.toMatch(/every year|try every Premium feature/i);
+    }
+    expect(readFileSync("app/refund-policy/page.tsx", "utf8")).toContain(
+      "try the free resume builder first",
+    );
+  });
 });
