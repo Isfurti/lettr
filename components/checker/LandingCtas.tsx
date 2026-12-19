@@ -4,25 +4,25 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { trackLandingCta } from "@/lib/analytics";
 
-/** The two buttons under the checker's headline: check a file now, or start a resume from scratch. */
+/** The two buttons in the checker hero (they sit on the navy card): check a file now, or start a resume from scratch. */
 export function HeroCtas() {
   return (
-    <div className="mt-7 flex flex-wrap items-center gap-3">
+    <>
       <a
         href="#checker"
         onClick={() => trackLandingCta("hero_check")}
-        className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold"
+        className="inline-flex items-center justify-center min-h-12 px-7 rounded-full bg-gold text-ink font-bold"
       >
         Check my resume
       </a>
       <Link
         href="/signup"
         onClick={() => trackLandingCta("hero_build")}
-        className="inline-flex items-center min-h-12 px-5 rounded-full border border-ink font-bold hover:bg-ink hover:text-white transition-colors"
+        className="inline-flex items-center justify-center min-h-12 px-6 rounded-full border border-white/40 text-white font-bold hover:bg-white hover:text-ink transition-colors"
       >
         No file? Build one free
       </Link>
-    </div>
+    </>
   );
 }
 
