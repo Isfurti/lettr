@@ -57,13 +57,13 @@ describe("public home page job feed", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
   });
 
-  it("shows the real jobs with a link to each, crediting the source, and a Jobs link in the header", async () => {
+  it("shows the real jobs with a link to each, crediting the source, and a link to the full jobs list", async () => {
     await listedJob("Home Feed Engineer");
     const html = renderToStaticMarkup(await Home());
     expect(html).toContain("Home Feed Engineer");
     expect(html).toMatch(/href="\/jobs\/hp-[a-z0-9]+"/);
     expect(html).toMatch(/via <a href="https:\/\/[^"]+"[^>]*rel="nofollow noopener noreferrer"[^>]*>Greenhouse<\/a>/);
     expect(html).toContain('href="/jobs"');
-    expect(html).toMatch(/>Jobs<\/a>/);
+    expect(html).toMatch(/>\s*See all jobs\s*<\/a>/);
   });
 });

@@ -149,7 +149,8 @@ describe("the pricing page for a visitor", () => {
   it("shows the public header to a visitor, with no member search bar", async () => {
     const h = await html();
     expect(h).not.toContain('id="member-search"');
-    expect(h).toContain("Start free");
+    expect(h).toContain('aria-label="Lettr, go to Home"');
+    expect(h).toContain(">Join free</a>");
   });
 
   it("has one h1", async () => {
@@ -173,7 +174,7 @@ describe("the pricing page for a visitor", () => {
     // A member sees the member view. Their user row does not exist in this test, so it is drawn with the visitor's prices.
     const h = await html();
     expect(h).toContain("Choose a plan");
-    // The sign-in nav at the top has its own Start free; the visitor hero's button is the one a member must not see.
+    // The header's button now says Join free; the visitor hero's Start free button is the one a member must not see.
     expect(h.slice(h.indexOf("AI help for every application."))).not.toContain(
       "Start free",
     );

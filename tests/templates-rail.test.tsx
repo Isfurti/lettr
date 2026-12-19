@@ -126,9 +126,13 @@ describe("SiteHeader", () => {
   });
   it("shows the public header to a visitor", () => {
     const html = renderToStaticMarkup(<SiteHeader signedIn={false} />);
-    expect(html).toContain("Services");
-    expect(html).toContain("Pricing");
-    expect(html).toContain("Start free");
+    // The designed visitor header: wordmark, Guides, Premium, Sign in and Join free. No logo square, no dropdown menus.
+    expect(html).toContain('aria-label="Lettr, go to Home"');
+    for (const [href, label] of [["/guides", "Guides"], ["/pricing", "Premium"], ["/login", "Sign in"], ["/signup", "Join free"]]) {
+      expect(html).toMatch(new RegExp(`href="${href}"[^>]*>${label}</a>`));
+    }
+    expect(html).not.toContain("Start free");
+    expect(html).not.toContain("Templates</button>");
   });
 });
 
