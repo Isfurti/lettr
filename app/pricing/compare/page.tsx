@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Footer } from "@/components/Footer";
-import { PublicNav } from "@/components/PublicNav";
+import { SiteHeader } from "@/components/SiteHeader";
 import { CompareTable } from "@/components/pricing/CompareTable";
 import { auth } from "@/lib/auth";
 import { getUserById } from "@/lib/db";
@@ -23,7 +23,7 @@ export default async function ComparePlansPage() {
   }
   return (
     <main className="flex-1 bg-cream text-ink">
-      <PublicNav />
+      <SiteHeader signedIn={Boolean(session?.user)} active="Me" />
       <div className="max-w-[1000px] mx-auto w-full px-4 sm:px-8 pt-10 sm:pt-14 pb-16 sm:pb-24">
         <h1 className="font-brand font-extrabold text-[32px] sm:text-[40px] leading-tight tracking-tight">
           Free and Premium

@@ -304,6 +304,13 @@ describe("Compare plans", () => {
     expect(h).not.toMatch(/fit label/i);
   });
 
+  it("shows the public header to a visitor and the member header to a member", async () => {
+    expect(await page()).not.toContain('id="member-search"');
+    state.session = { user: { id: "u1", email: "p@example.com" } };
+    state.user = { id: "u1", plan: "free" };
+    expect(await page()).toContain('id="member-search"');
+  });
+
   it("does not ask a Premium member to upgrade", async () => {
     state.session = { user: { id: "u1", email: "p@example.com" } };
     state.user = { id: "u1", plan: "pro" };

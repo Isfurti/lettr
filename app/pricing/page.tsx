@@ -4,7 +4,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { Reveal } from "@/components/Reveal";
 import { Footer } from "@/components/Footer";
-import { PublicNav } from "@/components/PublicNav";
+import { SiteHeader } from "@/components/SiteHeader";
 import { auth } from "@/lib/auth";
 import { getActiveSubscriptionForUser, getUserById } from "@/lib/db";
 import { getCountryFromHeaders } from "@/lib/pricing-region";
@@ -172,7 +172,7 @@ export default async function PricingPage() {
 
   return (
     <main className="flex-1 bg-cream text-ink">
-      <PublicNav />
+      <SiteHeader signedIn={Boolean(session?.user)} active="Me" />
       {!session?.user && <VisitorPremium plans={visitorPlans} checkout={checkout} gst={prices.currency === "INR"} currency={prices.currency} />}
       {session?.user && (
         <MemberPremium

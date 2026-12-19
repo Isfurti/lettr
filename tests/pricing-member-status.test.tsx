@@ -180,6 +180,12 @@ describe("the pricing page for each kind of member", () => {
     expect(buttons(h)).toEqual([]);
   });
 
+  it("shows the member header, not the public one", async () => {
+    const h = await html();
+    expect(h).toContain('id="member-search"');
+    expect(h).not.toContain("Start free");
+  });
+
   it("keeps the questions, with no table and no sign-up banner", async () => {
     const h = await html();
     expect(h).toContain("Questions");

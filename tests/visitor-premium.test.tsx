@@ -146,6 +146,12 @@ describe("the pricing page for a visitor", () => {
     expect(h).toContain('href="/signup"');
   });
 
+  it("shows the public header to a visitor, with no member search bar", async () => {
+    const h = await html();
+    expect(h).not.toContain('id="member-search"');
+    expect(h).toContain("Start free");
+  });
+
   it("has one h1", async () => {
     expect((await html()).match(/<h1[ >]/g)).toHaveLength(1);
   });
