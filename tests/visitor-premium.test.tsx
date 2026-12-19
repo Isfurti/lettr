@@ -58,7 +58,7 @@ describe("the pricing page for a visitor", () => {
     }
     expect(h).toContain(`${FREE_SUGGESTED_PER_DAY} suggested jobs a day`);
     expect(h).toContain('href="/pricing/compare"');
-    expect(h).not.toContain('id="compare"');
+    expect(h).toContain('id="compare"');
   });
 
   it("leaves out the AI fit label, which does not exist", async () => {
@@ -156,11 +156,15 @@ describe("the pricing page for a visitor", () => {
     expect((await html()).match(/<h1[ >]/g)).toHaveLength(1);
   });
 
-  it("links to the Compare plans page and keeps the questions below, with no table and no sign-up banner", async () => {
+  it("shows the Free and Premium table on the page, links to the Compare plans page, and keeps the questions below, with no sign-up banner", async () => {
     const h = await html();
     expect(h).toContain("Compare plans");
+    expect(h).toContain('id="compare"');
+    expect(h).toContain("Free and Premium");
+    expect(h).toContain("What you get");
+    expect(h).toContain("Suggested jobs each day");
+    expect(h.indexOf("What you get")).toBeLessThan(h.indexOf(">Questions<"));
     expect(h).toContain("Questions");
-    expect(h).not.toContain("What you get");
     expect(h).not.toContain("Ready to write your next chapter");
   });
 
@@ -170,7 +174,9 @@ describe("the pricing page for a visitor", () => {
     const h = await html();
     expect(h).toContain("Choose a plan");
     // The sign-in nav at the top has its own Start free; the visitor hero's button is the one a member must not see.
-    expect(h.slice(h.indexOf("AI help for every application."))).not.toContain("Start free");
+    expect(h.slice(h.indexOf("AI help for every application."))).not.toContain(
+      "Start free",
+    );
     expect(h).not.toContain("Priced for your country");
   });
 });

@@ -186,10 +186,11 @@ describe("the pricing page for each kind of member", () => {
     expect(h).not.toContain("Start free");
   });
 
-  it("keeps the questions, with no table and no sign-up banner", async () => {
+  it("shows the Free and Premium table above the questions, with no sign-up banner", async () => {
     const h = await html();
     expect(h).toContain("Questions");
-    expect(h).not.toContain("What you get");
+    expect(h).toContain("What you get");
+    expect(h.indexOf("What you get")).toBeLessThan(h.indexOf(">Questions<"));
     expect(h).not.toContain("Ready to write your next chapter");
   });
 });

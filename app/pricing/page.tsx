@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { Reveal } from "@/components/Reveal";
 import { Footer } from "@/components/Footer";
 import { SiteHeader } from "@/components/SiteHeader";
+import { CompareTable } from "@/components/pricing/CompareTable";
 import { auth } from "@/lib/auth";
 import { getActiveSubscriptionForUser, getUserById } from "@/lib/db";
 import { getCountryFromHeaders } from "@/lib/pricing-region";
@@ -194,6 +195,12 @@ export default async function PricingPage() {
           <RegionPriceTable highlight={viewerRegion} />
         </section>
       )}
+
+      <section id="compare" className="max-w-[1000px] mx-auto w-full px-4 sm:px-8 pb-12 sm:pb-16 scroll-mt-6">
+        <h2 className="font-brand font-extrabold text-2xl">Free and Premium</h2>
+        <p className="mt-1 mb-4 text-slate">Basic job search is free. AI help is Premium.</p>
+        <CompareTable />
+      </section>
 
       <section className="max-w-5xl mx-auto w-full px-4 sm:px-8 py-16 sm:py-20">
         <div className="grid lg:grid-cols-[1fr_1.6fr] gap-10">
