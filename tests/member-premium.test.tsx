@@ -38,6 +38,7 @@ import {
 } from "@/components/pricing/MemberPremium";
 import type { CheckoutState } from "@/components/ProCheckoutButton";
 import { COMPARE_ROWS } from "@/lib/pricing-compare";
+import { FREE_TEMPLATE_IDS, TEMPLATE_IDS } from "@/lib/templates";
 import { PLAN_LIMITS, FREE_SUGGESTED_PER_DAY } from "@/lib/limits";
 import ComparePlansPage from "@/app/pricing/compare/page";
 import sitemap from "@/app/sitemap";
@@ -238,8 +239,12 @@ describe("the Premium page for a Premium member", () => {
 });
 
 describe("Compare plans", () => {
-  it("lists the rows of the design in order, without the AI fit label", () => {
+  it("lists the resume rows first, then the rows of the design in order, without the AI fit label", () => {
     expect(COMPARE_ROWS.map((r) => r.feature)).toEqual([
+      "Resumes",
+      "Templates",
+      "PDF download",
+      "Word (.docx) download",
       "Job feed and search",
       "Job alerts by email",
       "Suggested jobs each day",
@@ -279,6 +284,23 @@ describe("Compare plans", () => {
     );
     expect(PLAN_LIMITS.pro.jobAlerts).toBe(Infinity);
     expect(row("Job alerts by email").pro).toBe("Unlimited");
+  });
+
+  it("the resume rows match what the builder enforces", () => {
+    const row = (name: string) => COMPARE_ROWS.find((r) => r.feature === name)!;
+    expect(row("Resumes").free).toBe(`${PLAN_LIMITS.free.maxResumes} resume`);
+    expect(PLAN_LIMITS.pro.maxResumes).toBe(Infinity);
+    expect(row("Resumes").pro).toBe("Unlimited");
+    expect(row("Templates").free).toBe(`${FREE_TEMPLATE_IDS.length} templates`);
+    expect(TEMPLATE_IDS.length).toBeGreaterThan(FREE_TEMPLATE_IDS.length);
+    expect(PLAN_LIMITS.free.cleanPdfDownloads).toBe(Infinity);
+    expect(row("PDF download")).toMatchObject({ free: true, pro: true });
+    expect(row("Word (.docx) download")).toMatchObject({
+      free: PLAN_LIMITS.free.docxExport,
+      pro: PLAN_LIMITS.pro.docxExport,
+    });
+    expect(PLAN_LIMITS.free.docxExport).toBe(false);
+    expect(PLAN_LIMITS.pro.docxExport).toBe(true);
   });
 
   beforeEach(() => {
