@@ -14,7 +14,7 @@ export function AdminUserActions({
   userId: string;
   currentPlan: string;
   emailVerified: boolean;
-  /** On a Pro pass they paid for (passes don't renew, so there's nothing to cancel). */
+  /** On a Premium pass they paid for (passes don't renew, so there's nothing to cancel). */
   paidPro?: boolean;
   /** Asked support to stop keeping their AI examples. */
   aiOptOut?: boolean;
@@ -52,10 +52,10 @@ export function AdminUserActions({
   async function togglePlan() {
     const toPro = currentPlan !== "pro";
     const message = toPro
-      ? "Give this user Pro for free? They won't be charged, and it shows as \"Pro · comp\"."
+      ? "Give this user Premium for free? They won't be charged, and it shows as \"Premium · comp\"."
       : paidPro
-      ? "This user paid for Pro. Only remove it after refunding them in Razorpay. Remove Pro now?"
-      : "Remove this user's Pro access? They'll go back to the Free plan limits straight away.";
+      ? "This user paid for Premium. Only remove it after refunding them in Razorpay. Remove Premium now?"
+      : "Remove this user's Premium access? They'll go back to the Free plan limits straight away.";
     if (!confirm(message)) return;
     if (await call(`/api/admin/users/${userId}/plan`, { plan: toPro ? "pro" : "free" })) router.refresh();
   }
@@ -97,7 +97,7 @@ export function AdminUserActions({
           </button>
         )}
         <button onClick={togglePlan} disabled={loading} className={btn}>
-          {currentPlan === "pro" ? (paidPro ? "Remove Pro (after a refund)" : "Remove comped Pro") : "Give Pro (comp)"}
+          {currentPlan === "pro" ? (paidPro ? "Remove Premium (after a refund)" : "Remove comped Premium") : "Give Premium (comp)"}
         </button>
         <button onClick={toggleAiOptOut} disabled={loading} className={btn}>
           {aiOptOut ? "Resume AI examples" : "Opt out of AI examples"}

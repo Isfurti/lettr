@@ -98,7 +98,7 @@ export function AtsPanel({
 
   async function askAnalyst() {
     if (guest) {
-      setError({ text: "The analyst's advice comes with a free account.", signup: true });
+      setError({ text: "The AI analyst is part of Premium.", signup: true, upgrade: true });
       return;
     }
     setBusy(true);
@@ -124,14 +124,14 @@ export function AtsPanel({
 
   const fixButton = (c: AtsCheck) =>
     c.section ? (
-      <button type="button" onClick={() => onFix(c.section!)} className="shrink-0 min-h-9 px-3 rounded-full border-2 border-ink text-xs font-bold bg-white hover:bg-sand">
+      <button type="button" onClick={() => onFix(c.section!)} className="shrink-0 min-h-9 px-3 rounded-full border border-ink text-xs font-bold bg-white hover:bg-sand">
         Fix
       </button>
     ) : null;
 
   return (
     <div className="max-w-xl space-y-5">
-      <section className="bg-white border-2 border-ink rounded-[24px] shadow-[5px_5px_0_var(--ink)] p-5">
+      <section className="bg-white border border-rule rounded-2xl p-5">
         <div className="flex items-center gap-4">
           <ScoreRing value={report.overall} size={92} strokeWidth={9} />
           <div className="min-w-0">
@@ -181,7 +181,7 @@ export function AtsPanel({
       </section>
 
       {report.topFixes.length > 0 && (
-        <section className="bg-white border border-rule rounded-[24px] p-5">
+        <section className="bg-white border border-rule rounded-2xl p-5">
           <h2 className="font-extrabold mb-3">Fix these first</h2>
           <ul className="space-y-3">
             {report.topFixes.map((c) => (
@@ -191,7 +191,7 @@ export function AtsPanel({
         </section>
       )}
 
-      <section className="bg-white border border-rule rounded-[24px] p-5">
+      <section className="bg-white border border-rule rounded-2xl p-5">
         <h2 className="font-extrabold">Match it to a job</h2>
         <p className="text-sm text-slate mt-1 mb-2">Paste the job post. Lettr checks the key terms the company&apos;s system will look for.</p>
         <textarea
@@ -200,7 +200,7 @@ export function AtsPanel({
           rows={6}
           aria-label="Job post"
           placeholder="Paste the full job posting here…"
-          className="w-full border-2 border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+          className="w-full border border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
         />
         {report.keywords && (
           <div className="mt-4">
@@ -246,7 +246,7 @@ export function AtsPanel({
                     <strong>{report.keywords.missingKeywords.length - keywordsShown} more missing keywords</strong> are hidden on the
                     free plan.{" "}
                     <Link href={guest ? "/signup?continue=builder" : "/pricing"} className="font-bold text-brand-blue underline">
-                      {guest ? "Create a free account" : "See them all with Pro"}
+                      {guest ? "Create a free account" : "See them all with Premium"}
                     </Link>
                   </p>
                 )}
@@ -268,7 +268,7 @@ export function AtsPanel({
         )}
       </section>
 
-      <section className="bg-gold-soft rounded-[24px] p-5">
+      <section className="bg-gold-soft rounded-2xl p-5">
         <h2 className="font-extrabold">✦ Ask the ATS analyst</h2>
         <p className="text-sm text-slate mt-1">
           Get a plain-English read of your score and rewrites of your own bullets that would rank better.{" "}
@@ -278,7 +278,7 @@ export function AtsPanel({
           type="button"
           onClick={askAnalyst}
           disabled={busy || blank}
-          className="btn-press mt-3 inline-flex items-center min-h-11 px-5 rounded-full bg-ink text-white font-bold disabled:opacity-60"
+          className="mt-3 inline-flex items-center min-h-11 px-5 rounded-full bg-ink text-white font-bold disabled:opacity-60"
         >
           {busy ? "Analysing…" : advice ? "Ask again" : "Ask the analyst"}
         </button>
@@ -288,12 +288,13 @@ export function AtsPanel({
             {error.text}{" "}
             {error.signup && (
               <Link href="/signup?continue=builder" className="font-bold underline">
-                Create a free account
+                Create an account
               </Link>
             )}
+            {error.signup && error.upgrade && " · "}
             {error.upgrade && (
               <Link href="/pricing" className="font-bold underline">
-                See Pro
+                See Premium
               </Link>
             )}
           </p>
@@ -334,8 +335,9 @@ function CheckRow({ c, fix }: { c: AtsCheck; fix: React.ReactNode }) {
 }
 
 function analystNote(a: { used: number; limit: number; period: "lifetime" | "month" } | undefined, guest: boolean): string {
-  if (guest) return "Free accounts get one review.";
+  if (guest) return "Part of Premium.";
   if (!a || !Number.isFinite(a.limit)) return "";
+  if (a.limit === 0) return "Part of Premium. Your ATS score above stays free.";
   if (a.period === "month") return `Your plan includes ${a.limit} a month.`;
   return a.used >= a.limit ? "You've used your free review." : `You have ${a.limit - a.used} free review${a.limit - a.used === 1 ? "" : "s"}.`;
 }

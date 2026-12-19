@@ -50,7 +50,7 @@ export function StartInterview({
   }
 
   return (
-    <div className="bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-5 sm:p-7">
+    <div className="bg-white border border-rule rounded-2xl p-5 sm:p-7">
       <h2 className="font-brand font-extrabold text-2xl">Start a practice interview</h2>
       <p className="text-slate mt-1 mb-5">You get 6 questions like a real interviewer would ask. Answer in your own words, out loud or typed, and get honest feedback on each.</p>
       <div className="grid sm:grid-cols-2 gap-3">
@@ -107,7 +107,7 @@ export function StartInterview({
           {error.text}{" "}
           {error.upgrade && (
             <Link href="/pricing" className="font-bold underline">
-              See Pro
+              See Premium
             </Link>
           )}
         </p>
@@ -117,7 +117,7 @@ export function StartInterview({
           type="button"
           onClick={start}
           disabled={busy || role.trim().length < 2}
-          className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_4px_0_var(--brand-blue-deep)] disabled:opacity-60"
+          className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
         >
           {busy ? "Writing your questions…" : "Start practising"}
         </button>
@@ -224,7 +224,7 @@ export function InterviewSession({ initial }: { initial: InterviewSessionRow }) 
 
   return (
     <div className="grid lg:grid-cols-[1fr_18rem] gap-6 items-start">
-      <section className="bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-5 sm:p-7">
+      <section className="bg-white border border-rule rounded-2xl p-5 sm:p-7">
         <p className="text-sm font-bold text-slate">
           Question {index + 1} of {questions.length} · {KIND_LABEL[q.kind] ?? "Question"}
         </p>
@@ -241,7 +241,7 @@ export function InterviewSession({ initial }: { initial: InterviewSessionRow }) 
             type="button"
             onClick={submit}
             disabled={busy || answer.trim().length < 20}
-            className="btn-press inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold shadow-[0_4px_0_var(--brand-blue-deep)] disabled:opacity-60"
+            className="inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
           >
             {busy ? "Reviewing…" : q.feedback ? "Review again" : "Get feedback"}
           </button>
@@ -263,7 +263,7 @@ export function InterviewSession({ initial }: { initial: InterviewSessionRow }) 
             {error.text}{" "}
             {error.upgrade && (
               <Link href="/pricing" className="font-bold underline">
-                See Pro
+                See Premium
               </Link>
             )}
           </p>
@@ -313,18 +313,18 @@ export function InterviewSession({ initial }: { initial: InterviewSessionRow }) 
             ← Previous
           </button>
           {index < questions.length - 1 ? (
-            <button type="button" onClick={() => go(index + 1)} className="min-h-11 px-5 rounded-full border-2 border-ink font-bold bg-white">
+            <button type="button" onClick={() => go(index + 1)} className="min-h-11 px-5 rounded-full border border-ink font-bold bg-white">
               Next question →
             </button>
           ) : (
-            <Link href="/dashboard/interview" className="min-h-11 px-5 rounded-full border-2 border-ink font-bold bg-white inline-flex items-center">
+            <Link href="/dashboard/interview" className="min-h-11 px-5 rounded-full border border-ink font-bold bg-white inline-flex items-center">
               Finish
             </Link>
           )}
         </div>
       </section>
 
-      <aside aria-label="Questions" className="bg-white border border-rule rounded-[24px] p-5">
+      <aside aria-label="Questions" className="bg-white border border-rule rounded-2xl p-5">
         <p className="font-extrabold">{initial.role}</p>
         {initial.company && <p className="text-sm text-slate">{initial.company}</p>}
         {avg !== null && (

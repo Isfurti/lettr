@@ -7,7 +7,7 @@ import { fulfilProPayment } from "@/lib/pro-payments";
 
 /**
  * Called by the browser right after Razorpay Checkout succeeds. The signature
- * proves Razorpay took the payment for this order, so Pro is switched on at
+ * proves Razorpay took the payment for this order, so Premium is switched on at
  * once instead of waiting for the webhook.
  */
 export async function POST(req: Request) {
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   } catch (err) {
     Sentry.captureException(err, { extra: { orderId, paymentId } });
     return NextResponse.json(
-      { error: "Your payment went through, but Pro didn't switch on yet. It will within a few minutes, or contact support." },
+      { error: "Your payment went through, but Premium didn't switch on yet. It will within a few minutes, or contact support." },
       { status: 500 }
     );
   }

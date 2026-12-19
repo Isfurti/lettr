@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   const problem = fresherAnswersProblem(answers);
   if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
-  // Plan allowance first: 3 for life on free, 5 a month on legacy free, unlimited on Pro.
+  // Plan allowance first: 3 for life on free, 5 a month on legacy free, unlimited on Premium.
   const user = await getUserById(userId);
   const ctx = await usageContext(user ?? { id: userId, email: session.user.email });
   const allowance = canUseFresherBullets(ctx.tier, await usedSoFar(ctx, "fresher_bullet"));

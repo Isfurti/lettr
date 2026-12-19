@@ -92,7 +92,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
           <Link href="/guides" className="inline-flex items-center gap-2 min-h-11 mb-2 font-bold text-brand-blue hover:underline">
             <span aria-hidden="true">←</span> All guides
           </Link>
-          <GuideCover slug={g.slug} className="rounded-[24px] border-2 border-ink mb-2" />
+          <GuideCover slug={g.slug} className="rounded-2xl border border-rule mb-2" />
           <GuideShot slug={g.slug} />
           {g.sections.map((s) => {
             const ListTag = s.ordered ? "ol" : "ul";
@@ -115,9 +115,9 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             );
           })}
 
-          <div className="mt-12 bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-6 sm:p-7">
+          <div className="mt-12 bg-white border border-rule rounded-2xl p-6 sm:p-7">
             <p className="font-extrabold text-lg">Ready to put this into practice?</p>
-            <p className="mt-2 text-slate">Lettr gives you ATS-friendly templates, a live score and AI help that never makes things up. Free to start.</p>
+            <p className="mt-2 text-slate">Lettr gives you ATS-friendly templates and a live score, free to start. Premium adds AI help that never makes things up.</p>
             <Link href={g.cta.href} className={`${BTN_BLUE} mt-5`}>
               {g.cta.label}
             </Link>
@@ -149,7 +149,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
                 <li key={e.slug}>
                   <Link
                     href={`/examples/${e.slug}`}
-                    className="flex items-center justify-between gap-3 min-h-14 px-5 rounded-2xl bg-cream border-2 border-rule hover:border-ink font-bold transition-colors"
+                    className="flex items-center justify-between gap-3 min-h-14 px-5 rounded-2xl bg-cream border border-rule hover:border-ink font-bold transition-colors"
                   >
                     {e.title}
                     <span aria-hidden="true" className="text-brand-blue">
@@ -179,7 +179,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
         </Link>
       </section>
 
-      <CtaBand title="Build a resume that gets read" text="Clean templates, a live ATS score and AI help, all free to start." />
+      <CtaBand title="Build a resume that gets read" text="Clean templates and a live ATS score, free to start. AI help with Premium." />
     </MarketingPage>
   );
 }

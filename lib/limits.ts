@@ -1,6 +1,5 @@
 import { isTemplateFree } from "./templates";
 import { agentMonthlyCap, nextResetLabel } from "./ai-costs";
-import { FREE_AI_REWRITES } from "./free-plan";
 
 export type Plan = "free" | "pro";
 
@@ -34,39 +33,58 @@ type Limits = {
   interviewSets: number;
   interviewFeedback: number;
   atsAnalyst: number;
-  /** AI fixes for accuracy tips (the rule-based fixes are free and unlimited). Pro only (0 on free plans). */
+  /** AI fixes for accuracy tips (the rule-based fixes are free and unlimited). Premium only (0 on free plans). */
   aiFixes: number;
-  /** Tailor-to-a-job tries. Pro only (0 on free plans), as is saving a tailored version. */
+  /** Tailor-to-a-job tries. Premium only (0 on free plans), as is saving a tailored version. */
   tailor: number;
-  /** LinkedIn optimiser runs (headline, About, experience). Pro only (0 on free plans). The score and tips are free and unlimited. */
+  /** LinkedIn optimiser runs (headline, About, experience). Premium only (0 on free plans). The score and tips are free and unlimited. */
   linkedin: number;
-  /** Fresher bullet drafts (guided prompts for students and first jobs). Pro only (0 on free plans). */
+  /** Follow-up email drafts for a job in Applied. Premium only (0 on free plans). */
+  followUp: number;
+  /** Fresher bullet drafts (guided prompts for students and first jobs). Premium only (0 on free plans). */
   fresherBullets: number;
   /** Missing keywords shown from a job post; the rest are blurred. */
   keywordsShown: number;
   trackedJobs: number;
+  /** Saved job searches that email new jobs. */
+  jobAlerts: number;
+  /** New Suggested jobs per day (resets at midnight India time). */
+  suggestedPerDay: number;
   resignationLetterBuilder: boolean;
   docxExport: boolean;
   googleDriveExport: boolean;
 };
 
+/** Free members track up to 10 jobs; Premium is unlimited (decided 15 Dec, release 1 spec). */
+export const FREE_TRACKED_JOBS = 10;
+
+/** Free members get 5 new Suggested jobs a day; Premium has no limit (decided 15 Dec, release 1 spec). */
+export const FREE_SUGGESTED_PER_DAY = 5;
+
+/** Free members keep up to 5 job alerts; Premium is unlimited (release 1 spec). */
+export const FREE_JOB_ALERTS = 5;
+
 export const PLAN_LIMITS: Record<LimitTier, Limits> = {
+  // Every AI feature is Premium only (decided 18 Dec 2026), so the AI allowances on both free tiers are 0.
   free: {
     period: "lifetime",
     maxResumes: 1,
     cleanPdfDownloads: Infinity,
-    maxAiWritingAssists: FREE_AI_REWRITES,
+    maxAiWritingAssists: 0,
     aiAgent: false,
-    coverLetters: 1,
-    interviewSets: 1,
-    interviewFeedback: 6, // the 6 questions in that one set
-    atsAnalyst: 1,
+    coverLetters: 0,
+    interviewSets: 0,
+    interviewFeedback: 0,
+    atsAnalyst: 0,
     aiFixes: 0,
     tailor: 0,
     linkedin: 0,
+    followUp: 0,
     fresherBullets: 0,
     keywordsShown: 3,
-    trackedJobs: 0,
+    trackedJobs: FREE_TRACKED_JOBS,
+    jobAlerts: FREE_JOB_ALERTS,
+    suggestedPerDay: FREE_SUGGESTED_PER_DAY,
     resignationLetterBuilder: false,
     docxExport: false,
     googleDriveExport: false,
@@ -75,18 +93,21 @@ export const PLAN_LIMITS: Record<LimitTier, Limits> = {
     period: "month",
     maxResumes: 1,
     cleanPdfDownloads: Infinity,
-    maxAiWritingAssists: 5,
+    maxAiWritingAssists: 0,
     aiAgent: false,
-    coverLetters: 3,
-    interviewSets: 2,
-    interviewFeedback: 15,
-    atsAnalyst: 3,
+    coverLetters: 0,
+    interviewSets: 0,
+    interviewFeedback: 0,
+    atsAnalyst: 0,
     aiFixes: 0,
     tailor: 0,
     linkedin: 0,
+    followUp: 0,
     fresherBullets: 0,
     keywordsShown: Infinity,
-    trackedJobs: 0,
+    trackedJobs: FREE_TRACKED_JOBS,
+    jobAlerts: FREE_JOB_ALERTS,
+    suggestedPerDay: FREE_SUGGESTED_PER_DAY,
     resignationLetterBuilder: false,
     docxExport: false,
     googleDriveExport: false,
@@ -105,9 +126,12 @@ export const PLAN_LIMITS: Record<LimitTier, Limits> = {
     aiFixes: 100,
     tailor: 100,
     linkedin: 100,
+    followUp: 100,
     fresherBullets: Infinity,
     keywordsShown: Infinity,
     trackedJobs: Infinity,
+    jobAlerts: Infinity,
+    suggestedPerDay: Infinity,
     resignationLetterBuilder: true,
     docxExport: true,
     googleDriveExport: true,
@@ -115,6 +139,23 @@ export const PLAN_LIMITS: Record<LimitTier, Limits> = {
 };
 
 export type LimitCheck = { allowed: true } | { allowed: false; reason: string };
+
+/** What a Free member is told when they reach for an AI feature. Every AI feature is Premium only (decided 18 Dec 2026). */
+export const PREMIUM_AI_REASON = {
+  rewrite: "AI rewriting is part of Premium. Upgrade to Premium to use it.",
+  coverLetter: "AI cover letters are part of Premium. Upgrade to Premium to write one.",
+  interview: "Interview practice with AI feedback is part of Premium. Upgrade to Premium to use it.",
+  atsAnalyst: "The AI analyst is part of Premium. Upgrade to Premium to use it. Your ATS score stays free.",
+  import: "Importing a resume uses AI, which is part of Premium. Upgrade to Premium, or build your resume here by hand.",
+  checker: "The resume checker uses AI, which is part of Premium. Upgrade to Premium to check a resume.",
+  example: "AI example resumes are part of Premium. Upgrade to Premium to make one.",
+} as const;
+
+/** For AI features with no allowance of their own (import, the resume checker, examples): Premium or nothing. */
+export function canUsePremiumAi(tier: LimitTier, feature: keyof typeof PREMIUM_AI_REASON): LimitCheck {
+  if (tier === "pro") return { allowed: true };
+  return { allowed: false, reason: PREMIUM_AI_REASON[feature] };
+}
 
 /** "1 free" / "3 a month" style wording for an allowance. */
 export function allowanceLabel(n: number, period: UsagePeriod): string {
@@ -124,8 +165,8 @@ export function allowanceLabel(n: number, period: UsagePeriod): string {
 
 /** The end of a "you've used it" message: when more arrive, or how to get more. */
 function moreLine(tier: LimitTier, now: Date): string {
-  if (tier === "free") return "Upgrade to Pro to keep going.";
-  if (tier === "free_legacy") return `More on ${nextResetLabel(now)}, or upgrade to Pro for many more.`;
+  if (tier === "free") return "Upgrade to Premium to keep going.";
+  if (tier === "free_legacy") return `More on ${nextResetLabel(now)}, or upgrade to Premium for many more.`;
   return `They reset on ${nextResetLabel(now)}.`;
 }
 
@@ -134,7 +175,7 @@ export function canCreateResume(tier: LimitTier, currentResumeCount: number): Li
   if (currentResumeCount < limit) return { allowed: true };
   return {
     allowed: false,
-    reason: `Free plan is limited to ${limit} resume${limit === 1 ? "" : "s"}. Upgrade to Pro for unlimited resumes.`,
+    reason: `Free plan is limited to ${limit} resume${limit === 1 ? "" : "s"}. Upgrade to Premium for unlimited resumes.`,
   };
 }
 
@@ -146,15 +187,16 @@ export function pdfNeedsFooter(tier: LimitTier, downloadsSoFar: number): boolean
 export function canUseAiWritingAssist(tier: LimitTier, currentCount: number): LimitCheck {
   const limit = PLAN_LIMITS[tier].maxAiWritingAssists;
   if (currentCount < limit) return { allowed: true };
+  if (limit === 0) return { allowed: false, reason: PREMIUM_AI_REASON.rewrite };
   return {
     allowed: false,
-    reason: `You've used your ${limit} free AI rewrites. Upgrade to Pro for unlimited AI bullet and summary rewriting.`,
+    reason: `You've used your ${limit} free AI rewrites. Upgrade to Premium for unlimited AI bullet and summary rewriting.`,
   };
 }
 
 export function canUseAiAgent(tier: LimitTier): LimitCheck {
   if (PLAN_LIMITS[tier].aiAgent) return { allowed: true };
-  return { allowed: false, reason: "The AI Resume Agent is a Pro feature. Upgrade to unlock it." };
+  return { allowed: false, reason: "The AI Resume Agent is a Premium feature. Upgrade to unlock it." };
 }
 
 export function canUseTemplate(tier: LimitTier, templateId: string): LimitCheck {
@@ -162,7 +204,7 @@ export function canUseTemplate(tier: LimitTier, templateId: string): LimitCheck 
   if (isTemplateFree(templateId)) return { allowed: true };
   return {
     allowed: false,
-    reason: "This template is a Pro feature. Upgrade to unlock every template, or switch to Classic or Modern.",
+    reason: "This template is a Premium feature. Upgrade to unlock every template, or switch to Classic or Modern.",
   };
 }
 
@@ -170,11 +212,12 @@ export function canUseTemplate(tier: LimitTier, templateId: string): LimitCheck 
 export function canUseCoverLetterBuilder(tier: LimitTier, used = 0, now = new Date()): LimitCheck {
   const { coverLetters: limit } = PLAN_LIMITS[tier];
   if (used < limit) return { allowed: true };
+  if (limit === 0) return { allowed: false, reason: PREMIUM_AI_REASON.coverLetter };
   return {
     allowed: false,
     reason:
       tier === "free"
-        ? "You've used your free cover letter. Upgrade to Pro for unlimited letters from our best writing model."
+        ? "You've used your free cover letter. Upgrade to Premium for unlimited letters from our best writing model."
         : `You've written your ${limit} free cover letters this month. ${moreLine(tier, now)}`,
   };
 }
@@ -190,23 +233,23 @@ export function canSendAgentMessage(
   return {
     allowed: false,
     limit,
-    reason: `You've used this month's ${limit} AI Agent messages (our fair-use limit). They reset on ${nextResetLabel(now)}. You can still edit, rewrite bullets and use every other Pro feature.`,
+    reason: `You've used this month's ${limit} AI Agent messages (our fair-use limit). They reset on ${nextResetLabel(now)}. You can still edit, rewrite bullets and use every other Premium feature.`,
   };
 }
 
 export function canUseResignationLetterBuilder(tier: LimitTier): LimitCheck {
   if (PLAN_LIMITS[tier].resignationLetterBuilder) return { allowed: true };
-  return { allowed: false, reason: "The resignation letter builder is a Pro feature. Upgrade to unlock it." };
+  return { allowed: false, reason: "The resignation letter builder is a Premium feature. Upgrade to unlock it." };
 }
 
 export function canExportDocx(tier: LimitTier): LimitCheck {
   if (PLAN_LIMITS[tier].docxExport) return { allowed: true };
-  return { allowed: false, reason: "DOCX export is a Pro feature. Upgrade to unlock it." };
+  return { allowed: false, reason: "DOCX export is a Premium feature. Upgrade to unlock it." };
 }
 
 export function canExportToGoogleDrive(tier: LimitTier): LimitCheck {
   if (PLAN_LIMITS[tier].googleDriveExport) return { allowed: true };
-  return { allowed: false, reason: "Google Drive export is a Pro feature. Upgrade to unlock it." };
+  return { allowed: false, reason: "Google Drive export is a Premium feature. Upgrade to unlock it." };
 }
 
 /** Interview practice: new question sets and answer feedback. */
@@ -218,14 +261,15 @@ export function canUseInterviewPractice(
 ): LimitCheck & { limit: number } {
   const limit = kind === "set" ? PLAN_LIMITS[tier].interviewSets : PLAN_LIMITS[tier].interviewFeedback;
   if (used < limit) return { allowed: true, limit };
+  if (limit === 0) return { allowed: false, limit, reason: PREMIUM_AI_REASON.interview };
   if (tier === "free") {
     return {
       allowed: false,
       limit,
       reason:
         kind === "set"
-          ? "You've used your free practice interview. Upgrade to Pro for 40 a month."
-          : "You've used the free feedback on your practice interview. Upgrade to Pro for feedback on every answer.",
+          ? "You've used your free practice interview. Upgrade to Premium for 40 a month."
+          : "You've used the free feedback on your practice interview. Upgrade to Premium for feedback on every answer.",
     };
   }
   const what = kind === "set" ? `${limit} practice interviews` : `${limit} answer reviews`;
@@ -243,80 +287,89 @@ export function canUseInterviewPractice(
 export function canUseAtsAnalyst(tier: LimitTier, used: number, now = new Date()): LimitCheck & { limit: number } {
   const limit = PLAN_LIMITS[tier].atsAnalyst;
   if (used < limit) return { allowed: true, limit };
+  if (limit === 0) return { allowed: false, limit, reason: PREMIUM_AI_REASON.atsAnalyst };
   return {
     allowed: false,
     limit,
     reason:
       tier === "free"
-        ? "You've used your free analyst review. Upgrade to Pro for 100 a month."
+        ? "You've used your free analyst review. Upgrade to Premium for 100 a month."
         : tier === "free_legacy"
           ? `You've used this month's ${limit} free analyst reviews. ${moreLine(tier, now)}`
           : `You've used this month's ${limit} analyst reviews (our fair-use limit). ${moreLine(tier, now)}`,
   };
 }
 
-/** AI fixes: Pro only (100 a month, fair use). */
+/** AI fixes: Premium only (100 a month, fair use). */
 export function canUseAiFix(tier: LimitTier, used: number, now = new Date()): LimitCheck & { limit: number } {
   const limit = PLAN_LIMITS[tier].aiFixes;
   if (used < limit) return { allowed: true, limit };
-  if (limit === 0) return { allowed: false, limit, reason: "AI fixing is a Pro feature. Upgrade to Pro to use it." };
+  if (limit === 0) return { allowed: false, limit, reason: "AI fixing is a Premium feature. Upgrade to Premium to use it." };
   return {
     allowed: false,
     limit,
     reason:
       tier === "free"
-        ? "You've used your free AI fix. Upgrade to Pro to keep going."
+        ? "You've used your free AI fix. Upgrade to Premium to keep going."
         : tier === "free_legacy"
           ? `You've used this month's ${limit} AI fixes on the free plan. ${moreLine(tier, now)}`
           : `You've used this month's ${limit} AI fixes (our fair-use limit). ${moreLine(tier, now)}`,
   };
 }
 
-/** Tailor to a job: Pro only (100 a month, fair use). */
+/** Tailor to a job: Premium only (100 a month, fair use). */
 export function canUseTailor(tier: LimitTier, used: number, now = new Date()): LimitCheck & { limit: number } {
   const limit = PLAN_LIMITS[tier].tailor;
   if (used < limit) return { allowed: true, limit };
-  if (limit === 0) return { allowed: false, limit, reason: "Tailoring to a job is a Pro feature. Upgrade to Pro to use it." };
+  if (limit === 0) return { allowed: false, limit, reason: "Tailoring to a job is a Premium feature. Upgrade to Premium to use it." };
   return {
     allowed: false,
     limit,
     reason:
       tier === "free"
-        ? "You've used your free job tailoring. Upgrade to Pro to keep going."
+        ? "You've used your free job tailoring. Upgrade to Premium to keep going."
         : tier === "free_legacy"
           ? `You've used this month's ${limit} job tailorings on the free plan. ${moreLine(tier, now)}`
           : `You've used this month's ${limit} job tailorings (our fair-use limit). ${moreLine(tier, now)}`,
   };
 }
 
-/** LinkedIn optimiser: Pro only (100 a month, fair use). */
+/** LinkedIn optimiser: Premium only (100 a month, fair use). */
 export function canUseLinkedin(tier: LimitTier, used: number, now = new Date()): LimitCheck & { limit: number } {
   const limit = PLAN_LIMITS[tier].linkedin;
   if (used < limit) return { allowed: true, limit };
-  if (limit === 0) return { allowed: false, limit, reason: "The LinkedIn rewrite is a Pro feature. Upgrade to Pro to use it." };
+  if (limit === 0) return { allowed: false, limit, reason: "The LinkedIn rewrite is a Premium feature. Upgrade to Premium to use it." };
   return {
     allowed: false,
     limit,
     reason:
       tier === "free"
-        ? "You've used your free LinkedIn rewrite. Upgrade to Pro to keep going."
+        ? "You've used your free LinkedIn rewrite. Upgrade to Premium to keep going."
         : tier === "free_legacy"
           ? `You've used this month's ${limit} LinkedIn rewrites on the free plan. ${moreLine(tier, now)}`
           : `You've used this month's ${limit} LinkedIn rewrites (our fair-use limit). ${moreLine(tier, now)}`,
   };
 }
 
-/** Fresher bullet drafts: Pro only (unlimited, the daily fair-use cap still applies). */
+/** Follow-up email drafts: Premium only (100 a month, fair use). */
+export function canUseFollowUp(tier: LimitTier, used: number, now = new Date()): LimitCheck & { limit: number } {
+  const limit = PLAN_LIMITS[tier].followUp;
+  if (used < limit) return { allowed: true, limit };
+  if (limit === 0) return { allowed: false, limit, reason: "Follow-up email drafts are a Premium feature. Upgrade to Premium to use them." };
+  return { allowed: false, limit, reason: `You've used this month's ${limit} follow-up drafts (our fair-use limit). ${moreLine(tier, now)}` };
+}
+
+/** Fresher bullet drafts: Premium only (unlimited, the daily fair-use cap still applies). */
 export function canUseFresherBullets(tier: LimitTier, used: number, now = new Date()): LimitCheck & { limit: number } {
   const limit = PLAN_LIMITS[tier].fresherBullets;
   if (used < limit) return { allowed: true, limit };
-  if (limit === 0) return { allowed: false, limit, reason: "Bullet drafting is a Pro feature. Upgrade to Pro to use it." };
+  if (limit === 0) return { allowed: false, limit, reason: "Bullet drafting is a Premium feature. Upgrade to Premium to use it." };
   return {
     allowed: false,
     limit,
     reason:
       tier === "free"
-        ? "You've used your free bullet drafts. Upgrade to Pro to keep going."
+        ? "You've used your free bullet drafts. Upgrade to Premium to keep going."
         : `You've used this month's ${limit} bullet drafts on the free plan. ${moreLine(tier, now)}`,
   };
 }
@@ -324,10 +377,9 @@ export function canUseFresherBullets(tier: LimitTier, used: number, now = new Da
 export function canTrackJob(tier: LimitTier, tracked: number): LimitCheck {
   const limit = PLAN_LIMITS[tier].trackedJobs;
   if (tracked < limit) return { allowed: true };
-  if (limit === 0) return { allowed: false, reason: "The job tracker is a Pro feature. Upgrade to Pro to track your applications. Jobs you already saved stay visible." };
   return {
     allowed: false,
-    reason: `The free plan tracks up to ${limit} jobs. Remove one, or upgrade to Pro to track as many as you like.`,
+    reason: `The free plan tracks up to ${limit} jobs. Remove one, or upgrade to Premium to track as many as you like.`,
   };
 }
 
@@ -380,37 +432,38 @@ export const DAILY_FEATURE_LABELS: Record<DailyFeature, string> = {
 };
 
 export const DAILY_LIMITS: Record<LimitTier, Record<DailyFeature, number> & { total: number }> = {
+  // No AI on the free plans (Premium only since 18 Dec 2026).
   free: {
     agent: 0,
-    rewrite: 3,
-    cover_letter: 1,
+    rewrite: 0,
+    cover_letter: 0,
     resignation_letter: 0,
-    ats_analyst: 1,
-    interview: 1,
-    interview_feedback: 6,
-    import: 3,
-    fresher_bullet: 3,
-    fix: 1,
-    tailor: 1,
-    linkedin: 1,
-    example: 2,
-    total: 15,
+    ats_analyst: 0,
+    interview: 0,
+    interview_feedback: 0,
+    import: 0,
+    fresher_bullet: 0,
+    fix: 0,
+    tailor: 0,
+    linkedin: 0,
+    example: 0,
+    total: 0,
   },
   free_legacy: {
     agent: 0,
-    rewrite: 5,
-    cover_letter: 3,
+    rewrite: 0,
+    cover_letter: 0,
     resignation_letter: 0,
-    ats_analyst: 3,
-    interview: 2,
-    interview_feedback: 15,
-    import: 3,
-    fresher_bullet: 5,
-    fix: 3,
-    tailor: 3,
-    linkedin: 3,
-    example: 3,
-    total: 25,
+    ats_analyst: 0,
+    interview: 0,
+    interview_feedback: 0,
+    import: 0,
+    fresher_bullet: 0,
+    fix: 0,
+    tailor: 0,
+    linkedin: 0,
+    example: 0,
+    total: 0,
   },
   pro: {
     agent: 40,

@@ -19,6 +19,7 @@ export type AiFeature =
   | "fix"
   | "tailor"
   | "linkedin"
+  | "follow_up"
   | "example";
 
 /**

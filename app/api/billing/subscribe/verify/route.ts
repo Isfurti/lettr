@@ -7,7 +7,7 @@ import { fulfilSubscriptionCharge } from "@/lib/pro-payments";
 
 /**
  * Called by the browser right after the first payment on a renewing plan. The
- * signature proves Razorpay took it, so Pro switches on at once instead of
+ * signature proves Razorpay took it, so Premium switches on at once instead of
  * waiting for the webhook.
  */
 export async function POST(req: Request) {
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   } catch (err) {
     Sentry.captureException(err, { extra: { subscriptionId, paymentId } });
     return NextResponse.json(
-      { error: "Your payment went through, but Pro didn't switch on yet. It will within a few minutes, or contact support." },
+      { error: "Your payment went through, but Premium didn't switch on yet. It will within a few minutes, or contact support." },
       { status: 500 }
     );
   }

@@ -396,7 +396,7 @@ API errors with the same inline message pattern.
 
 ## Regional pricing
 
-Prices are set per region in `lib/plans.ts` (India in INR including GST; US, UK, Europe, Australia; and two cheaper regional tiers in USD). The tier for other countries comes from the World Bank income classification in `lib/pricing-region.ts`. Signed-out visitors see US prices; signed-in users see their own country's prices, and checkout charges the same amount.
+Prices are set per region in `lib/plans.ts` (India in INR including GST; US, UK, Europe, Australia; and two cheaper regional tiers in USD). The tier for other countries comes from the World Bank income classification in `lib/pricing-region.ts`. Signed-out visitors see the prices of the country they browse from (US prices when it is unknown); signed-in users see their own country's prices, and checkout charges the same amount.
 
 **Detection**: Vercel's `x-vercel-ip-country` header, set at the edge from
 real IP geolocation — free, no third-party geo service needed, and not

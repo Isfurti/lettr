@@ -115,22 +115,22 @@ export function GuestResumeEditor({ initialTemplate }: { initialTemplate: string
             label="Services"
             items={SERVICES}
             align="right"
-            buttonClassName="btn-press inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-full bg-white border-2 border-ink text-ink text-sm font-bold"
+            buttonClassName="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-full bg-white border border-ink text-ink text-sm font-bold"
           />
           <select
             value={template}
             onChange={(e) => setTemplate(e.target.value)}
             aria-label="Template"
             title="Template (also in Design)"
-            className="hidden md:block min-h-11 text-sm font-bold border-2 border-rule rounded-full px-3 bg-white max-w-[9.5rem] focus:outline-none focus:border-brand-blue"
+            className="hidden md:block min-h-11 text-sm font-bold border border-rule rounded-full px-3 bg-white max-w-[9.5rem] focus:outline-none focus:border-brand-blue"
           >
             {TEMPLATES.map((t) => (
-              <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}{!isTemplateFree(t) ? " (Pro)" : ""}</option>
+              <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}{!isTemplateFree(t) ? " (Premium)" : ""}</option>
             ))}
           </select>
           <button
             onClick={() => requestExport("pdf")}
-            className="btn-press inline-flex items-center min-h-11 px-4 sm:px-5 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_4px_0_var(--brand-blue-deep)] whitespace-nowrap"
+            className="inline-flex items-center min-h-11 px-4 sm:px-5 rounded-full bg-brand-blue text-white text-sm font-bold whitespace-nowrap"
           >
             <span className="sm:hidden">Download</span>
             <span className="hidden sm:inline">Download PDF</span>
@@ -155,7 +155,7 @@ export function GuestResumeEditor({ initialTemplate }: { initialTemplate: string
             href="/signup?continue=builder"
             className="inline-flex items-center min-h-10 px-4 rounded-full bg-gold-soft text-ink text-sm font-bold hover:bg-gold transition-colors"
           >
-            ✦ Unlock AI<span className="hidden sm:inline">&nbsp;writing: free account</span>
+            Save my resume<span className="hidden sm:inline">: free account</span>
           </Link>
         }
       />
@@ -174,7 +174,7 @@ export function GuestResumeEditor({ initialTemplate }: { initialTemplate: string
                 </p>
                 <Link
                   href="/signup?continue=builder"
-                  className="btn-press mt-3 inline-flex items-center min-h-11 px-5 rounded-full bg-ink text-white text-sm font-bold"
+                  className="mt-3 inline-flex items-center min-h-11 px-5 rounded-full bg-ink text-white text-sm font-bold"
                 >
                   Save my resume, free
                 </Link>
@@ -191,23 +191,23 @@ export function GuestResumeEditor({ initialTemplate }: { initialTemplate: string
             </div>
           )}
           {tab === "edit" && isBlank && !hideImportTip && (
-            <div className="max-w-xl mb-8 bg-white border-2 border-ink rounded-[24px] shadow-[5px_5px_0_var(--ink)] p-5 flex items-start justify-between gap-3">
+            <div className="max-w-xl mb-8 bg-white border border-rule rounded-2xl p-5 flex items-start justify-between gap-3">
               <div>
                 <p className="font-extrabold text-lg mb-1">Already have a resume?</p>
                 <p className="text-slate">
-                  Upload your PDF, Word file or LinkedIn profile. Lettr reads it, scores it and fills everything in here.
-                  No account needed.
+                  With Premium, upload your PDF, Word file or LinkedIn profile. Lettr reads it with AI, scores it and fills
+                  everything in.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Link
                     href="/resume-checker"
-                    className="btn-press inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_4px_0_var(--brand-blue-deep)]"
+                    className="inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold"
                   >
                     Upload my resume
                   </Link>
                   <Link
                     href="/resume-checker?from=linkedin"
-                    className="btn-press inline-flex items-center min-h-11 px-5 rounded-full bg-white border-2 border-ink text-sm font-bold"
+                    className="inline-flex items-center min-h-11 px-5 rounded-full bg-white border border-ink text-sm font-bold"
                   >
                     From LinkedIn
                   </Link>
@@ -254,7 +254,7 @@ export function GuestResumeEditor({ initialTemplate }: { initialTemplate: string
             </div>
             {!isTemplateFree(template) && (
               <p className="text-sm text-slate text-center">
-                {template[0].toUpperCase() + template.slice(1)} is a Pro template. Preview it freely, download it with Pro.
+                {template[0].toUpperCase() + template.slice(1)} is a Premium template. Preview it freely, download it with Premium.
               </p>
             )}
             <p className="text-sm text-slate text-center">
@@ -272,7 +272,7 @@ export function GuestResumeEditor({ initialTemplate }: { initialTemplate: string
           aria-modal="true"
           aria-labelledby="export-gate-title"
         >
-          <div className="bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-8 max-w-sm w-full text-center relative" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white border border-rule rounded-2xl p-8 max-w-sm w-full text-center relative" onClick={(e) => e.stopPropagation()}>
             <button
               onClick={() => setShowExportGate(null)}
               aria-label="Close"
@@ -284,18 +284,18 @@ export function GuestResumeEditor({ initialTemplate }: { initialTemplate: string
             <p className="text-slate mb-6">
               Create a free account to download your resume as a PDF — takes 10 seconds. Your work is already
               saved and comes with you.
-              {!isTemplateFree(template) && " (You're using a Pro template, so the download will use Classic unless you upgrade.)"}
+              {!isTemplateFree(template) && " (You're using a Premium template, so the download will use Classic unless you upgrade.)"}
             </p>
             <div className="space-y-2">
               <Link
                 href="/signup?continue=export"
-                className="btn-press flex items-center justify-center w-full min-h-12 rounded-full bg-brand-blue text-white font-bold shadow-[0_4px_0_var(--brand-blue-deep)]"
+                className="flex items-center justify-center w-full min-h-12 rounded-full bg-brand-blue text-white font-bold"
               >
                 Create free account
               </Link>
               <Link
                 href="/login?continue=export"
-                className="btn-press flex items-center justify-center w-full min-h-12 rounded-full border-2 border-ink font-bold"
+                className="flex items-center justify-center w-full min-h-12 rounded-full border border-ink font-bold"
               >
                 I already have an account
               </Link>

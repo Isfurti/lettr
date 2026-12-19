@@ -23,7 +23,7 @@ export default function ResumeBuilderHub() {
         <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {COUNTRIES.map((c) => (
             <li key={c.slug}>
-              <Link href={`/resume-builder/${c.slug}`} className="flex items-center justify-between gap-3 min-h-14 px-5 rounded-2xl bg-white border-2 border-rule hover:border-ink font-bold transition-colors">
+              <Link href={`/resume-builder/${c.slug}`} className="flex items-center justify-between gap-3 min-h-14 px-5 rounded-2xl bg-white border border-rule hover:border-ink font-bold transition-colors">
                 <span>
                   {c.name.replace(/^the /, "")} <span className="text-slate font-semibold">· {docWord(c) === "CV" ? "CV" : "Resume"}</span>
                 </span>

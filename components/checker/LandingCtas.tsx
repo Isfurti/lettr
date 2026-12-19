@@ -4,25 +4,25 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { trackLandingCta } from "@/lib/analytics";
 
-/** The two buttons under the checker's headline: check a file now, or start a resume from scratch. */
+/** The two buttons in the checker hero (they sit on the navy card): check a file now, or start a resume from scratch. */
 export function HeroCtas() {
   return (
-    <div className="mt-7 flex flex-wrap items-center gap-3">
+    <>
       <a
         href="#checker"
         onClick={() => trackLandingCta("hero_check")}
-        className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)]"
+        className="inline-flex items-center justify-center min-h-12 px-7 rounded-full bg-gold text-ink font-bold"
       >
-        Check my resume free
+        Check my resume
       </a>
       <Link
         href="/signup"
         onClick={() => trackLandingCta("hero_build")}
-        className="inline-flex items-center min-h-12 px-5 rounded-full border-2 border-ink font-bold hover:bg-ink hover:text-white transition-colors"
+        className="inline-flex items-center justify-center min-h-12 px-6 rounded-full border border-white/40 text-white font-bold hover:bg-white hover:text-ink transition-colors"
       >
-        No file? Build one with AI
+        No file? Build one free
       </Link>
-    </div>
+    </>
   );
 }
 
@@ -35,13 +35,13 @@ export function NoFileStrip() {
       <div className="max-w-xl">
         <p className="font-brand font-extrabold text-xl leading-tight">Don&apos;t have a resume file handy?</p>
         <p className="mt-1 text-[15px] text-slate leading-snug">
-          Create a free account and let AI help you write one from scratch. It scores itself as you type. No card needed.
+          Create a free account and build one in the editor. It scores itself as you type. No card needed.
         </p>
       </div>
       <Link
         href="/signup"
         onClick={() => trackLandingCta("nofile_build")}
-        className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)]"
+        className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold"
       >
         Sign up free
       </Link>
@@ -57,7 +57,7 @@ export function StickySignup() {
     <>
     <div aria-hidden="true" className="sm:hidden h-20" />
     <div className="sm:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t border-rule px-4 py-3 flex items-center justify-between gap-3 pb-[max(12px,env(safe-area-inset-bottom))]">
-      <p className="text-sm font-bold leading-tight">Free account: build and fix your resume with AI</p>
+      <p className="text-sm font-bold leading-tight">Free account: build your resume and see its ATS score</p>
       <Link
         href="/signup"
         onClick={() => trackLandingCta("sticky_signup")}

@@ -20,7 +20,7 @@ import type { Allowance } from "@/lib/free-usage";
 import type { UsagePeriod } from "@/lib/limits";
 
 const FIELD =
-  "mt-1 w-full border-2 border-rule rounded-xl px-3 py-2 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue";
+  "mt-1 w-full border border-rule rounded-xl px-3 py-2 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue";
 const BTN =
   "inline-flex items-center justify-center min-h-11 px-4 rounded-full text-sm font-bold disabled:opacity-60";
 
@@ -139,11 +139,11 @@ export function FresherPanel({
   const left = allowance && Number.isFinite(allowance.limit) ? Math.max(0, allowance.limit - allowance.used - drafted) : null;
 
   return (
-    <section aria-label="Little or no experience" className="bg-white border-2 border-rule rounded-2xl p-4 space-y-3">
+    <section aria-label="Little or no experience" className="bg-white border border-rule rounded-2xl p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-brand font-extrabold text-lg text-ink">Little or no experience?</h2>
         {on ? (
-          <button type="button" onClick={turnOff} className={`${BTN} border-2 border-rule bg-white text-ink hover:border-ink`}>
+          <button type="button" onClick={turnOff} className={`${BTN} border border-rule bg-white text-ink hover:border-ink`}>
             Turn off fresher layout
           </button>
         ) : (
@@ -164,12 +164,12 @@ export function FresherPanel({
       {(undoLayout || undoAdd) && (
         <div className="flex flex-wrap gap-2">
           {undoLayout && (
-            <button type="button" onClick={undoTurnOn} className={`${BTN} border-2 border-rule bg-white text-brand-blue hover:border-ink`}>
+            <button type="button" onClick={undoTurnOn} className={`${BTN} border border-rule bg-white text-brand-blue hover:border-ink`}>
               Undo layout
             </button>
           )}
           {undoAdd && (
-            <button type="button" onClick={undoLastAdd} className={`${BTN} border-2 border-rule bg-white text-brand-blue hover:border-ink`}>
+            <button type="button" onClick={undoLastAdd} className={`${BTN} border border-rule bg-white text-brand-blue hover:border-ink`}>
               Undo add
             </button>
           )}
@@ -239,7 +239,7 @@ export function FresherPanel({
                 </button>
                 {allowance && (
                   <span className="text-sm text-ink-soft">
-                    {allowance.limit === 0 ? "Pro feature" : left === null ? "Unlimited drafts" : `${left} ${period === "month" ? "left this month" : "free left"}`}
+                    {allowance.limit === 0 ? "Premium feature" : left === null ? "Unlimited drafts" : `${left} ${period === "month" ? "left this month" : "free left"}`}
                   </span>
                 )}
               </div>
@@ -251,7 +251,7 @@ export function FresherPanel({
               {error}{" "}
               {upgrade && (
                 <Link href="/pricing" className="underline text-brand-blue">
-                  See Pro
+                  See Premium
                 </Link>
               )}
             </p>
@@ -262,9 +262,9 @@ export function FresherPanel({
               <p className="text-sm font-bold text-ink">Pick one to add, or change the answers above and draft again.</p>
               <ul className="space-y-2">
                 {options.map((o) => (
-                  <li key={o} className="rounded-xl border-2 border-rule bg-cream p-3">
+                  <li key={o} className="rounded-xl border border-rule bg-cream p-3">
                     <p className="text-[15px] text-ink">{o}</p>
-                    <button type="button" onClick={() => use(o)} className={`${BTN} mt-2 border-2 border-ink bg-white text-ink hover:bg-ink hover:text-white`}>
+                    <button type="button" onClick={() => use(o)} className={`${BTN} mt-2 border border-ink bg-white text-ink hover:bg-ink hover:text-white`}>
                       Add this
                     </button>
                   </li>

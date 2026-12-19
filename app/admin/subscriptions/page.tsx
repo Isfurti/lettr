@@ -20,7 +20,7 @@ export default async function AdminSubscriptionsPage() {
   const payments = getPaymentsStatus();
   const totals = await paymentTotals(30);
 
-  // Only people who bought a Pro pass bring in money. Pro given by an admin
+  // Only people who bought a Premium pass bring in money. Premium given by an admin
   // ("comp") is listed separately and never counted in revenue.
   const paid = users.filter((u) => u.paid_pro);
   const comped = users.filter((u) => u.plan === "pro" && !u.paid_pro);
@@ -40,7 +40,7 @@ export default async function AdminSubscriptionsPage() {
       <main className="flex-1 min-w-0 px-4 sm:px-10 py-6 sm:py-10 w-full max-w-6xl">
         <h1 className="font-brand font-extrabold text-[36px] tracking-tight mb-1">Subscriptions</h1>
         <p className="text-ink-soft text-sm mb-6">
-          {paid.length} on a paid Pro pass · {comped.length} comped Pro account
+          {paid.length} on a paid Premium pass · {comped.length} comped Premium account
           {comped.length === 1 ? "" : "s"}
         </p>
 
@@ -53,7 +53,7 @@ export default async function AdminSubscriptionsPage() {
 
         <div className="grid sm:grid-cols-3 gap-4 mb-8">
           <AdminStatCard
-            label="On paid Pro"
+            label="On paid Premium"
             value={String(paid.length)}
             sub={`${tierCounts.full} standard · ${tierCounts.mid} mid · ${tierCounts.value} value`}
           />
@@ -62,13 +62,13 @@ export default async function AdminSubscriptionsPage() {
             value={revenue}
             sub={`${sales} pass${sales === 1 ? "" : "es"} sold, including GST, before Razorpay fees.`}
           />
-          <AdminStatCard label="Comped Pro" value={String(comped.length)} sub="Pro for free — no revenue" />
+          <AdminStatCard label="Comped Premium" value={String(comped.length)} sub="Premium for free — no revenue" />
         </div>
 
-        <SubscriberTable title="Paid Pro" rows={paid} empty="Nobody has bought Pro yet." showPass />
+        <SubscriberTable title="Paid Premium" rows={paid} empty="Nobody has bought Premium yet." showPass />
         <div className="h-8" />
         <SubscriberTable
-          title="Comped Pro (given by an admin)"
+          title="Comped Premium (given by an admin)"
           rows={comped}
           empty="No comped accounts."
           note={(u) => (isAdminEmail(u.email) ? "your account" : undefined)}
@@ -79,12 +79,12 @@ export default async function AdminSubscriptionsPage() {
           <a href="https://dashboard.razorpay.com/app/payments" target="_blank" rel="noreferrer" className="underline">
             Razorpay dashboard
           </a>
-          ; to take Pro away after a refund, use &quot;Remove Pro&quot; on the user&apos;s page. Comped Pro can be given or removed there too.
+          ; to take Premium away after a refund, use &quot;Remove Premium&quot; on the user&apos;s page. Comped Premium can be given or removed there too.
         </p>
 
         <h2 className="font-brand font-extrabold text-xl mt-10 mb-1">Prices by country</h2>
         <p className="text-ink-soft text-sm mb-4">
-          What each country pays for Pro. Signed-out visitors see the USA prices; people who sign in see their own
+          What each country pays for Premium. Signed-out visitors see the price for the country they browse from (USA prices when unknown); people who sign in see their own
           country&apos;s.
         </p>
         <RegionPriceTable />

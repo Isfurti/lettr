@@ -5,7 +5,7 @@ export type FeaturePage = {
   continueKey: "linkedin" | "interview" | "resignation" | "tracker";
   /** Where signed-in people open the real feature. */
   appHref: string;
-  /** "free" means a free account can use it; "pro" means it is part of Pro. */
+  /** "free" means a free account can use it; "pro" means it is part of Premium. */
   access: "free" | "pro";
   eyebrow: string;
   title: string;
@@ -38,7 +38,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
     imageAlt: "Lettr LinkedIn profile page with target role, country and boxes for headline, About and experience",
     openLabel: "Open LinkedIn optimizer",
     signupLabel: "Create a free account",
-    accessNote: "The LinkedIn optimizer is part of Lettr Pro. A free account lets you look around and upgrade when you are ready.",
+    accessNote: "The LinkedIn optimizer is part of Lettr Premium. A free account lets you look around and upgrade when you are ready.",
     steps: [
       { t: "Add your profile text", b: "Paste your headline, About and experience, upload your LinkedIn PDF, or start from one of your Lettr resumes." },
       { t: "Pick the role and country", b: "Say which role you are aiming for and where, so the wording suits that job market." },
@@ -47,32 +47,32 @@ export const FEATURE_PAGES: FeaturePage[] = [
     faq: [
       { q: "Does Lettr connect to my LinkedIn account?", a: "No. Lettr cannot read or change your LinkedIn page. You paste your text (or upload your PDF) and copy the result back yourself." },
       { q: "Are my pasted text and PDF saved?", a: "No. They are used for that request only and are not saved." },
-      { q: "Is it free?", a: "The LinkedIn optimizer is part of Lettr Pro." },
+      { q: "Is it free?", a: "The LinkedIn optimizer is part of Lettr Premium." },
     ],
   },
   {
     slug: "interview-practice",
     continueKey: "interview",
     appHref: "/dashboard/interview",
-    access: "free",
+    access: "pro",
     eyebrow: "Interview practice",
     title: "AI interview practice",
     metaTitle: "AI Interview Practice: Questions and Feedback | Lettr",
     metaDescription:
-      "Get 6 interview questions for your role, answer in your own words and get honest feedback on each. Pick your country. Your first set is free.",
+      "Get 6 interview questions for your role, answer in your own words and get honest feedback on each. Pick your country. Part of Lettr Premium.",
     intro: "Practise the questions you are likely to get, and walk in prepared. Answer in your own words, out loud or typed, and get honest feedback.",
     image: "/features/interview.webp",
     imageAlt: "Lettr interview practice form with job title, company, resume, country and job post",
     openLabel: "Open interview practice",
-    signupLabel: "Practise free",
-    accessNote: "A free account includes one practice set. Pro gives you many more each month.",
+    signupLabel: "Create a free account",
+    accessNote: "Interview practice is part of Lettr Premium. A free account lets you look around and upgrade when you are ready.",
     steps: [
       { t: "Enter the job", b: "Add the job title, and optionally the company, your resume and the job post, so the questions fit the role." },
       { t: "Choose the country", b: "Pick where you are interviewing, such as India, USA, UK, Europe or the Gulf. Questions and feedback follow how interviewers there ask and judge." },
       { t: "Answer and get feedback", b: "You get 6 questions. Answer each one, and get honest feedback and a stronger way to say it." },
     ],
     faq: [
-      { q: "Is it free?", a: "A free account includes one practice set of 6 questions with feedback. Pro includes many more each month." },
+      { q: "Is it free?", a: "Interview practice is part of Lettr Premium." },
       { q: "Do I need the job post?", a: "No. A job title is enough. Adding the job post and your resume makes the questions sharper." },
       { q: "Can I answer out loud?", a: "Yes. You can type your answer or say it out loud." },
     ],
@@ -92,7 +92,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
     imageAlt: "Lettr resignation letter tab with name, job title, company, last working day, tone and letter designs",
     openLabel: "Open resignation letter writer",
     signupLabel: "Create a free account",
-    accessNote: "The resignation letter writer is part of Lettr Pro. A free account lets you look around and upgrade when you are ready.",
+    accessNote: "The resignation letter writer is part of Lettr Premium. A free account lets you look around and upgrade when you are ready.",
     steps: [
       { t: "Open the Resignation letter tab", b: "It sits in the same editor as your resume, next to Cover letter, so your name and details are already filled in." },
       { t: "Add your details", b: "Your job title, company, your manager's name if you like, your last working day and the tone: for example warm or neutral." },
@@ -100,7 +100,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
     ],
     faq: [
       { q: "Can I edit the letter?", a: "Yes. Read it through and change anything before you download." },
-      { q: "Is it free?", a: "The resignation letter writer is part of Lettr Pro." },
+      { q: "Is it free?", a: "The resignation letter writer is part of Lettr Premium." },
       { q: "Does it match my resume?", a: "The letter designs use your name, contact details and accent colour." },
     ],
   },
@@ -119,14 +119,14 @@ export const FEATURE_PAGES: FeaturePage[] = [
     imageAlt: "Lettr Applications board with counts, a Coming up list and columns for Saved, Applied, Interviewing, Offer and Closed",
     openLabel: "Open job tracker",
     signupLabel: "Create a free account",
-    accessNote: "Adding new jobs to the tracker is part of Lettr Pro. A free account lets you look around and upgrade when you are ready.",
+    accessNote: "Adding new jobs to the tracker is part of Lettr Premium. A free account lets you look around and upgrade when you are ready.",
     steps: [
       { t: "Add an application", b: "Company, role, the link to the job post, location, status, the date you applied, a next step with a date, and notes." },
       { t: "Link the resume you sent", b: "Then check your match against the job post, or write a cover letter for it, in one tap." },
       { t: "Follow it on the board", b: "Counts at the top, a Coming up list by date, and five columns. Switch to list view and search by company or role." },
     ],
     faq: [
-      { q: "Is it free?", a: "Adding new jobs is part of Lettr Pro. Jobs you already saved stay visible if you are on the free plan." },
+      { q: "Is it free?", a: "Adding new jobs is part of Lettr Premium. Jobs you already saved stay visible if you are on the free plan." },
       { q: "Will it remind me of next steps?", a: "Your next steps show under Coming up, sorted by date, and overdue ones turn red." },
       { q: "Can I use it on my phone?", a: "Yes. The board and list work in your phone browser." },
     ],

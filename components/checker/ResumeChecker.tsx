@@ -44,7 +44,7 @@ function StatusIcon({ status }: { status: ReadCheckStatus }) {
   );
 }
 
-/** Upload a resume (or LinkedIn PDF), see what job sites read, and get a free score - no account needed. */
+/** Upload a resume (or LinkedIn PDF), see what job sites read, and get a score. Premium only (it uses AI). */
 export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" | "linkedin" }) {
   const router = useRouter();
   const { status: authStatus } = useSession();
@@ -53,12 +53,15 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Why the check was refused: not signed in, or not on Premium (the checker uses AI, which is Premium only). */
+  const [gate, setGate] = useState<"signin" | "premium" | null>(null);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
 
   async function check(file: File) {
     setError(null);
+    setGate(null);
     setResult(null);
     setBusy(true);
     try {
@@ -68,6 +71,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(body.error ?? "Something went wrong. Please try again.");
+        setGate(res.status === 401 ? "signin" : res.status === 402 ? "premium" : null);
         return;
       }
       setResult(body as CheckResult);
@@ -109,7 +113,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
         return;
       }
       if (res.status === 402) {
-        setOpenError("Your free plan already has a resume. Upgrade to Pro for more, or edit your existing one.");
+        setOpenError("Your free plan already has a resume. Upgrade to Premium for more, or edit your existing one.");
         return;
       }
       if (!res.ok) {
@@ -136,7 +140,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
   return (
     <div className="flex flex-col gap-10">
       {/* Upload card */}
-      <div className="bg-white border-2 border-ink rounded-[32px] shadow-[8px_8px_0_var(--ink)] p-6 sm:p-10">
+      <div className="bg-white border border-rule rounded-2xl p-6 sm:p-10">
         <div role="tablist" aria-label="What to upload" className="inline-flex p-1 rounded-full bg-sand mb-6">
           {(
             [
@@ -219,12 +223,23 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
           )}
         </label>
         <p className="mt-4 text-sm text-slate text-center">
-          Free, no account needed. We don&apos;t keep your file: it&apos;s read once and thrown away.
+          Part of Premium, because AI reads your file. We don&apos;t keep your file: it&apos;s read once and thrown away.
         </p>
         <UploadNote className="mt-2 text-center" />
         {error && (
           <p role="alert" className="mt-4 bg-red-50 text-red-700 font-bold rounded-2xl px-5 py-4">
-            {error}
+            {error}{" "}
+            {gate === "signin" && (
+              <Link href="/login" className="underline">
+                Sign in
+              </Link>
+            )}
+            {gate === "signin" && " · "}
+            {gate && (
+              <Link href="/pricing" className="underline">
+                See Premium
+              </Link>
+            )}
           </p>
         )}
       </div>
@@ -232,8 +247,8 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
       {/* Results */}
       {result && (
         <div id="checker-results" className="scroll-mt-6 flex flex-col gap-6">
-          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-6">
-            <div className="bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-6 sm:p-8 flex flex-col gap-5">
+          <div className="grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-6">
+            <div className="bg-white border border-rule rounded-2xl p-6 sm:p-8 flex flex-col gap-5">
               <div className="flex items-center gap-5">
                 {result.score ? (
                   <ScoreStamp score={result.score.overall} />
@@ -289,12 +304,12 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
                   <p className="text-[15px] text-slate leading-snug">
                     {result.data
                       ? "Create a free account and this resume opens in the editor with every fix listed. No card needed."
-                      : "Create a free account to build an ATS-friendly version with AI help. No card needed."}
+                      : "Create a free account to build an ATS-friendly version. No card needed."}
                   </p>
                   <div className="flex flex-wrap items-center gap-3">
                     <button
                       onClick={() => signUpToSave("/signup")}
-                      className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)]"
+                      className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold"
                     >
                       Sign up free
                     </button>
@@ -310,7 +325,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
                   <button
                     onClick={openInBuilder}
                     disabled={opening}
-                    className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)] disabled:opacity-60"
+                    className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
                   >
                     {opening ? "Opening…" : "Fix it in Lettr"}
                   </button>
@@ -318,14 +333,14 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
                 {result.data && guest && (
                   <button
                     onClick={openInBuilder}
-                    className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-white border-2 border-ink font-bold"
+                    className="inline-flex items-center min-h-12 px-6 rounded-full bg-white border border-ink font-bold"
                   >
                     Try it without an account
                   </button>
                 )}
                 <button
                   onClick={() => inputRef.current?.click()}
-                  className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-white border-2 border-ink font-bold"
+                  className="inline-flex items-center min-h-12 px-6 rounded-full bg-white border border-ink font-bold"
                 >
                   Check another file
                 </button>
@@ -337,13 +352,13 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
                 <p className="text-sm font-bold text-red-700">
                   {openError}{" "}
                   <Link href="/pricing" className="underline">
-                    See Pro
+                    See Premium
                   </Link>
                 </p>
               )}
             </div>
 
-            <div className="bg-white border border-rule rounded-[28px] p-6 sm:p-8">
+            <div className="bg-white border border-rule rounded-2xl p-6 sm:p-8">
               <h2 className="font-brand font-extrabold text-2xl tracking-tight">Reading checks</h2>
               <p className="mt-1 text-slate">How easily hiring software can read your file.</p>
               <ul className="mt-5 flex flex-col gap-4">
@@ -360,7 +375,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
             </div>
           </div>
 
-          <div className="bg-ink text-white rounded-[28px] p-6 sm:p-8">
+          <div className="bg-ink text-white rounded-2xl p-6 sm:p-8">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 className="font-brand font-extrabold text-2xl tracking-tight">What job sites see</h2>

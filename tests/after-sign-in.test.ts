@@ -9,14 +9,15 @@ describe("afterSignIn", () => {
   it("keeps the other fixed destinations", () => {
     expect(afterSignIn("import")).toBe("/dashboard?import=1");
     expect(afterSignIn("pricing")).toBe("/pricing");
-    expect(afterSignIn(null)).toBe("/dashboard");
-    expect(afterSignIn("https://evil.example")).toBe("/dashboard");
+    expect(afterSignIn(null)).toBe("/home");
+    expect(afterSignIn("https://evil.example")).toBe("/home");
   });
 
   it("sends people from the feature pages to the real feature", () => {
     expect(afterSignIn("linkedin")).toBe("/dashboard/linkedin");
     expect(afterSignIn("interview")).toBe("/dashboard/interview");
     expect(afterSignIn("tracker")).toBe("/dashboard/applications");
+    expect(afterSignIn("home")).toBe("/home");
     expect(afterSignIn("resignation")).toBe("/builder/new?tab=resignation-letter");
   });
 });

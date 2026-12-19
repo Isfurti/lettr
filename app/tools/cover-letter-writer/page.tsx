@@ -5,15 +5,25 @@ import Image from "next/image";
 import { auth } from "@/lib/auth";
 import { getUserById } from "@/lib/db";
 import { LETTER_TEMPLATES } from "@/lib/letter-templates";
-import { MarketingPage, WRAP, H2, Faq, faqJsonLd, CtaBand, BTN_BLUE, BTN_OUTLINE } from "@/components/marketing/MarketingPage";
+import { faqJsonLd } from "@/components/marketing/MarketingPage";
+import {
+  ServicePage,
+  ServiceSection,
+  ServiceCard,
+  ServiceFaq,
+  ServiceCompareLine,
+  ServiceClose,
+  SERVICE_PRIMARY,
+  SERVICE_SECONDARY,
+} from "@/components/marketing/ServicePage";
 
 export const metadata: Metadata = {
-  title: "Free AI Cover Letter Writer | Lettr",
+  title: "AI Cover Letter Writer | Lettr",
   description:
-    "Write a tailored cover letter from your resume and the job post in under a minute. Your first one is free, no card needed. Includes a cover letter format guide and example.",
+    "Write a tailored cover letter from your resume and the job post in under a minute. Part of Lettr Premium. Includes a cover letter format guide and example.",
   alternates: { canonical: "/tools/cover-letter-writer" },
   openGraph: {
-    images: [OG_IMAGE], title: "Free AI Cover Letter Writer", description: "Your resume + the job post = a tailored cover letter. Your first one is free.", url: "/tools/cover-letter-writer" },
+    images: [OG_IMAGE], title: "AI Cover Letter Writer", description: "Your resume + the job post = a tailored cover letter. Part of Lettr Premium.", url: "/tools/cover-letter-writer" },
 };
 
 const STEPS = [
@@ -26,7 +36,7 @@ const STEPS = [
 const FAQ = [
   { q: "Do I still need a cover letter?", a: "Often, yes. Many recruiters skip them, but for competitive roles, career changes and small companies a short, specific letter can tip the balance. A generic one does nothing, which is why Lettr writes it from your own resume and the actual job post." },
   { q: "How long should a cover letter be?", a: "Under a page: three or four short paragraphs, about 200-320 words." },
-  { q: "Is it free?", a: "A free Lettr account writes your first cover letter free. Pro includes unlimited cover letters (fair-use limits apply) and uses our best writing model." },
+  { q: "Is it free?", a: "No. AI cover letters are part of Premium: unlimited letters (fair-use limits apply) from our best writing model. The format guide and example on this page are free to read." },
   { q: "Will it make things up?", a: "No. It only uses achievements that are in your resume. Read it through and add a personal line before you send it." },
 ];
 
@@ -41,41 +51,41 @@ export default async function CoverLetterWriterPage() {
   const pro = user?.plan === "pro";
 
   return (
-    <MarketingPage
-      eyebrow="Free tool"
+    <ServicePage
+      current="/tools/cover-letter-writer"
+      signedIn={signedIn}
+      showPremium={!pro}
+      eyebrow="Premium tool"
       title="Cover letter writer"
-      intro={
-        <p>
-          Paste the job post. Lettr writes a short, specific cover letter from your own resume, ready to edit and send.
-          {!pro && " Your first one is free."}
-        </p>
-      }
+      intro={<p>Paste the job post. Lettr writes a short, specific cover letter from your own resume, ready to edit and send.</p>}
       jsonLd={faqJsonLd(FAQ)}
-    >
-      <section className={`${WRAP} pb-14 flex flex-wrap gap-3`}>
-        {signedIn ? (
-          <Link href={WRITER_HREF} className={BTN_BLUE}>
+      actions={
+        signedIn ? (
+          <Link href={WRITER_HREF} className={SERVICE_PRIMARY}>
             Open cover letter writer
           </Link>
         ) : (
           <>
-            <Link href="/signup" className={BTN_BLUE}>
-              Write my cover letter, free
+            <Link href="/signup" className={SERVICE_PRIMARY}>
+              Write my cover letter
             </Link>
-            <Link href="/builder/new" className={BTN_OUTLINE}>
+            <Link href="/builder/new" className={SERVICE_SECONDARY}>
               Build my resume first
             </Link>
           </>
-        )}
-      </section>
-
-      <section className={`${WRAP} pb-14`}>
-        <h2 className={H2}>10 letter designs</h2>
-        <p className="mt-2 text-slate max-w-2xl">
-          Every design uses your name, contact details and accent colour.{" "}
-          {pro ? "All 10 come with your Pro plan." : "Classic and Modern are free; the other 8 come with Pro."}
-        </p>
-        <ul className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        )
+      }
+    >
+      <ServiceSection
+        title="10 letter designs"
+        intro={
+          <p>
+            Every design uses your name, contact details and accent colour.{" "}
+            {pro ? "All 10 come with your Premium plan." : "Classic and Modern are free; the other 8 come with Premium."}
+          </p>
+        }
+      >
+        <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {LETTER_TEMPLATES.map((t) => (
             <li key={t.id} className="relative">
               <Image
@@ -99,13 +109,12 @@ export default async function CoverLetterWriterPage() {
             </li>
           ))}
         </ul>
-      </section>
+      </ServiceSection>
 
-      <section className="bg-white border-y border-rule">
-        <div className={`${WRAP} py-14 grid lg:grid-cols-2 gap-10`}>
-          <div>
-            <h2 className={H2}>The four-part cover letter</h2>
-            <ol className="mt-6 space-y-4">
+      <ServiceSection title="The four-part cover letter">
+        <div className="grid xl:grid-cols-2 gap-4">
+          <ServiceCard>
+            <ol className="space-y-4">
               {STEPS.map((s, i) => (
                 <li key={s.t} className="flex gap-4">
                   <span className="w-9 h-9 shrink-0 rounded-full bg-ink text-gold font-brand font-extrabold flex items-center justify-center">{i + 1}</span>
@@ -116,8 +125,8 @@ export default async function CoverLetterWriterPage() {
                 </li>
               ))}
             </ol>
-          </div>
-          <figure className="bg-cream rounded-[24px] border-2 border-rule p-6 text-[15px] leading-relaxed">
+          </ServiceCard>
+          <figure className="bg-white rounded-2xl border border-rule p-6 text-[15px] leading-relaxed">
             <figcaption className="text-sm font-extrabold uppercase tracking-wide text-brand-blue mb-3">Example (fictional)</figcaption>
             <p>Dear Hiring Team,</p>
             <p className="mt-3">
@@ -136,19 +145,20 @@ export default async function CoverLetterWriterPage() {
             </p>
           </figure>
         </div>
-      </section>
+      </ServiceSection>
 
-      <section className={`${WRAP} py-14`}>
-        <h2 className={`${H2} mb-6`}>Questions</h2>
-        <Faq items={FAQ} />
-      </section>
+      <ServiceSection title="Questions">
+        <ServiceFaq items={FAQ} />
+      </ServiceSection>
 
-      <CtaBand
+      <ServiceCompareLine />
+
+      <ServiceClose
         title="One resume, a tailored letter for every job"
         text="Lettr writes each cover letter from your resume and the job post, then checks your ATS score for that job."
         href={signedIn ? WRITER_HREF : "/signup"}
         label={signedIn ? "Open cover letter writer" : "Create a free account"}
       />
-    </MarketingPage>
+    </ServicePage>
   );
 }

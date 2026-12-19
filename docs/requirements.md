@@ -5,7 +5,7 @@ See scope.md for the feature list. Rules found in code:
 - Plan gating is pure functions in `lib/limits.ts`, free-plan AI allowance in `lib/free-plan.ts`. [Certain]
 - Free AI use is lifetime, tracked per user, email hash and device (`free_uses`). [Certain]
 - Daily AI caps exist (`lib/daily-caps.ts`). [Certain]
-- Pricing: visitors see US prices; signed-in users see their country's price; admin sees all. [Likely: `pricesForViewer`]
+- Pricing: visitors see the price for the country they browse from (US when unknown); signed-in users see their country's price; admin sees all. [Likely: `pricesForViewer`]
 - GST invoices issued from the company's GST registration, kept after account deletion. [Certain]
 - AI must not invent facts or numbers (`lib/ai-honesty.ts`). [Certain]
 - No prices in posts/reels (marketing rule, not app code).

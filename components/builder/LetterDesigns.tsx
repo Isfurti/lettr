@@ -9,7 +9,7 @@ import { LETTER_TEMPLATES, letterFileName, type LetterKind, type LetterTemplateI
 
 /**
  * Pick one of ten letter designs (cover or resignation), preview it with your own letter, and
- * download it as a PDF (or Word on Pro). Pro designs can be previewed on the
+ * download it as a PDF (or Word on Premium). Premium designs can be previewed on the
  * free plan but not downloaded.
  */
 export function LetterDesigns({
@@ -95,7 +95,7 @@ export function LetterDesigns({
     <div className="bg-white border border-rule rounded-xl p-5">
       <p className="font-bold">Letter design</p>
       <p className="text-xs text-ink-soft mt-0.5 mb-3">
-        Uses your name, contact details and accent colour. {plan !== "pro" && "Classic and Modern are free; the rest come with Pro."}
+        Uses your name, contact details and accent colour. {plan !== "pro" && "Classic and Modern are free; the rest come with Premium."}
       </p>
       <div role="radiogroup" aria-label="Letter design" className="grid grid-cols-3 sm:grid-cols-5 gap-2">
         {LETTER_TEMPLATES.map((t) => {
@@ -140,7 +140,7 @@ export function LetterDesigns({
             type="button"
             onClick={() => void request("preview")}
             disabled={busy !== null}
-            className="inline-flex items-center min-h-11 px-4 rounded-full border-2 border-ink text-sm font-bold disabled:opacity-60"
+            className="inline-flex items-center min-h-11 px-4 rounded-full border border-ink text-sm font-bold disabled:opacity-60"
           >
             {busy === "preview" ? "Making preview…" : "Preview with my letter"}
           </button>
@@ -148,7 +148,7 @@ export function LetterDesigns({
             type="button"
             onClick={() => void request("pdf")}
             disabled={busy !== null || locked}
-            className="btn-press inline-flex items-center min-h-11 px-4 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_4px_0_var(--brand-blue-deep)] disabled:opacity-60"
+            className="inline-flex items-center min-h-11 px-4 rounded-full bg-brand-blue text-white text-sm font-bold disabled:opacity-60"
           >
             {busy === "pdf" ? "Preparing…" : "Download PDF"}
           </button>
@@ -156,16 +156,16 @@ export function LetterDesigns({
             type="button"
             onClick={() => void request("docx")}
             disabled={busy !== null || locked}
-            className="inline-flex items-center min-h-11 px-4 rounded-full border-2 border-rule text-sm font-bold hover:border-ink disabled:opacity-60"
+            className="inline-flex items-center min-h-11 px-4 rounded-full border border-rule text-sm font-bold hover:border-ink disabled:opacity-60"
           >
-            {busy === "docx" ? "Preparing…" : `Word${plan !== "pro" ? " (Pro)" : ""}`}
+            {busy === "docx" ? "Preparing…" : `Word${plan !== "pro" ? " (Premium)" : ""}`}
           </button>
         </div>
         {locked && (
           <p className="text-sm mt-2">
-            {chosen.name} is a Pro design. You can preview it, or pick Classic or Modern to download free.{" "}
+            {chosen.name} is a Premium design. You can preview it, or pick Classic or Modern to download free.{" "}
             <Link href="/pricing" className="font-bold text-brand-blue underline">
-              See Pro
+              See Premium
             </Link>
           </p>
         )}
@@ -174,7 +174,7 @@ export function LetterDesigns({
             {error}{" "}
             {upgrade && (
               <Link href="/pricing" className="font-bold underline">
-                See Pro
+                See Premium
               </Link>
             )}
           </p>

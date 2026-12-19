@@ -122,7 +122,8 @@ export async function applySchema(): Promise<void> {
 
 let schemaReady: Promise<void> | null = null;
 
-function ensureSchema(): Promise<void> {
+/** Exported for lib/jobs-db.ts, which runs the job queries on this same pool. */
+export function ensureSchema(): Promise<void> {
   if (!schemaReady) {
     schemaReady = applySchema().catch((err) => {
       // Try again on the next call instead of failing every request from now on.
@@ -177,8 +178,8 @@ export type ResumeRow = {
 };
 
 /**
- * Paid Pro ends when its time runs out. Checked whenever a user is loaded, so
- * nobody keeps Pro past their end date; the daily billing job does the same
+ * Paid Premium ends when its time runs out. Checked whenever a user is loaded, so
+ * nobody keeps Premium past their end date; the daily billing job does the same
  * for everyone at once.
  */
 async function withProExpiry(row: UserRow | undefined): Promise<UserRow | undefined> {
@@ -369,7 +370,7 @@ export async function setUserRegionIfMissing(
 }
 
 /**
- * Admin plan change. Pro given here has no end date; taking Pro away also
+ * Admin plan change. Premium given here has no end date; taking Premium away also
  * clears any paid time so it can't come back on its own.
  */
 export async function updateUserPlan(params: { userId: string; plan: "free" | "pro" }) {
@@ -377,7 +378,7 @@ export async function updateUserPlan(params: { userId: string; plan: "free" | "p
   await pool.query("UPDATE users SET plan = $1, pro_until = NULL WHERE id = $2", [params.plan, params.userId]);
 }
 
-// ---------- Pro passes (Razorpay orders) ----------
+// ---------- Premium passes (Razorpay orders) ----------
 
 export type PaymentRow = {
   order_id: string;
@@ -415,8 +416,8 @@ export async function getPaymentRecord(orderId: string): Promise<PaymentRow | un
 }
 
 /**
- * Marks an order paid and adds its months of Pro, in one transaction. Time
- * is added after any Pro the person still has left. Returns null if the
+ * Marks an order paid and adds its months of Premium, in one transaction. Time
+ * is added after any Premium the person still has left. Returns null if the
  * order was already marked paid (the checkout and the webhook both report
  * the same payment), so the time is only ever added once.
  */
@@ -460,7 +461,7 @@ export async function markPaymentPaid(
   }
 }
 
-/** Money taken for Pro passes in the last `days` days, per currency (amounts in paise/cents). */
+/** Money taken for Premium passes in the last `days` days, per currency (amounts in paise/cents). */
 export async function paymentTotals(days: number): Promise<{ currency: string; total: number; count: number }[]> {
   await ensureSchema();
   const res = await pool.query(
@@ -472,7 +473,7 @@ export async function paymentTotals(days: number): Promise<{ currency: string; t
   return res.rows;
 }
 
-/** Moves everyone whose paid Pro has run out back to Free. Returns how many. */
+/** Moves everyone whose paid Premium has run out back to Free. Returns how many. */
 export async function expireLapsedPro(): Promise<number> {
   await ensureSchema();
   const res = await pool.query(
@@ -481,7 +482,7 @@ export async function expireLapsedPro(): Promise<number> {
   return res.rowCount ?? 0;
 }
 
-/** Paid Pro ending within the next `days` days that hasn't had a reminder for this end date. */
+/** Paid Premium ending within the next `days` days that hasn't had a reminder for this end date. */
 export async function listProEndingSoon(days: number): Promise<UserRow[]> {
   await ensureSchema();
   const res = await pool.query(
@@ -489,10 +490,10 @@ export async function listProEndingSoon(days: number): Promise<UserRow[]> {
      WHERE plan = 'pro' AND pro_until IS NOT NULL
        AND pro_until > now() AND pro_until <= now() + make_interval(days => $1)
        AND (pro_reminder_sent_for IS NULL OR pro_reminder_sent_for <> pro_until)
-       -- Auto-renewing Pro gets a "renews soon" email instead.
+       -- Auto-renewing Premium gets a "renews soon" email instead.
        AND NOT EXISTS (
          SELECT 1 FROM pro_subscriptions s
-         WHERE s.user_id = users.id AND s.status = 'active' AND NOT s.cancel_at_cycle_end
+         WHERE s.user_id = users.id AND s.status IN ('active', 'pending') AND NOT s.cancel_at_cycle_end
        )`,
     [days]
   );
@@ -589,11 +590,11 @@ export async function updateSupportMessageStatus(id: string, status: "open" | "r
 
 export type AdminOverview = {
   totalUsers: number;
-  /** All Pro accounts: paid Pro passes + Pro given by an admin. */
+  /** All Premium accounts: paid Premium passes + Premium given by an admin. */
   proUsers: number;
-  /** Pro bought with a pass (has an end date) - the only ones that bring in money. */
+  /** Premium bought with a pass (has an end date) - the only ones that bring in money. */
   paidProUsers: number;
-  /** Pro given by an admin (no end date) - free to them, no revenue. */
+  /** Premium given by an admin (no end date) - free to them, no revenue. */
   compedProUsers: number;
   freeUsers: number;
   totalResumes: number;
@@ -609,7 +610,7 @@ export type AdminOverview = {
 /**
  * Platform-wide numbers for the admin portal. Pass the admin's own email to
  * leave that account out, so the owner's testing doesn't inflate user,
- * Pro or conversion figures.
+ * Premium or conversion figures.
  */
 export async function getAdminOverview(excludeEmail?: string | null): Promise<AdminOverview> {
   await ensureSchema();
@@ -672,7 +673,7 @@ export type RecentUserRow = {
   name: string | null;
   plan: string;
   created_at: string;
-  /** Pro someone paid for (it has an end date), as opposed to Pro given by an admin. */
+  /** Premium someone paid for (it has an end date), as opposed to Premium given by an admin. */
   paid_pro: boolean;
 };
 
@@ -862,6 +863,20 @@ export async function listAdminAuditLog(limit = 50): Promise<AdminAuditRow[]> {
   await ensureSchema();
   const res = await pool.query("SELECT * FROM admin_audit_log ORDER BY created_at DESC LIMIT $1", [limit]);
   return res.rows;
+}
+
+/** The member's date of birth as YYYY-MM-DD; null when not asked yet; undefined when there is no such member. */
+export async function getBirthDate(userId: string): Promise<string | null | undefined> {
+  await ensureSchema();
+  const res = await pool.query("SELECT to_char(birth_date, 'YYYY-MM-DD') AS birth_date FROM users WHERE id = $1", [userId]);
+  return res.rows[0] ? (res.rows[0].birth_date as string | null) : undefined;
+}
+
+/** Saves the date of birth only if there is none yet. False when one was already saved (or no such member). */
+export async function setBirthDateOnce(userId: string, birthDate: string): Promise<boolean> {
+  await ensureSchema();
+  const res = await pool.query("UPDATE users SET birth_date = $2::date WHERE id = $1 AND birth_date IS NULL", [userId, birthDate]);
+  return (res.rowCount ?? 0) === 1;
 }
 
 /**
@@ -1340,6 +1355,8 @@ export type ApplicationRow = {
   resume_id: string | null;
   created_at: string;
   updated_at: string;
+  /** Only on the list: true for an entry saved from a job that is no longer listed (shows the Expired badge). */
+  job_closed?: boolean;
 };
 
 export type ApplicationInput = {
@@ -1363,11 +1380,24 @@ const APP_COLUMNS = `id, user_id, company, role, url, location, status,
 
 export async function listApplications(userId: string): Promise<ApplicationRow[]> {
   await ensureSchema();
+  // An entry saved from a job is "closed" once that job is no longer listed: expired, hidden or deleted.
   const res = await pool.query(
-    `SELECT ${APP_COLUMNS} FROM job_applications WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 500`,
+    `SELECT a.id, a.user_id, a.company, a.role, a.url, a.location, a.status,
+            to_char(a.applied_on, 'YYYY-MM-DD') AS applied_on, a.next_step,
+            to_char(a.next_step_on, 'YYYY-MM-DD') AS next_step_on, a.notes, a.job_post, a.resume_id, a.created_at, a.updated_at,
+            (a.job_snapshot IS NOT NULL AND (j.id IS NULL OR j.status <> 'active' OR j.expires_at <= now())) AS job_closed
+     FROM job_applications a LEFT JOIN jobs j ON j.id = a.job_id
+     WHERE a.user_id = $1 ORDER BY a.updated_at DESC LIMIT 500`,
     [userId]
   );
   return res.rows;
+}
+
+/** One of the member's own applications, whatever the 500-row list shows. */
+export async function getApplication(userId: string, id: string): Promise<ApplicationRow | null> {
+  await ensureSchema();
+  const res = await pool.query(`SELECT ${APP_COLUMNS} FROM job_applications WHERE id = $1 AND user_id = $2`, [id, userId]);
+  return res.rows[0] ?? null;
 }
 
 export async function countApplications(userId: string): Promise<number> {
@@ -1405,6 +1435,43 @@ export async function createApplication(userId: string, a: ApplicationInput): Pr
     ]
   );
   return res.rows[0];
+}
+
+/**
+ * Adds a tracker entry only if `guard` (given the current count) allows it, counting and inserting under the same
+ * per-member lock the job Save uses, so parallel adds cannot pass the limit together. Returns the guard's rejection
+ * when it says no.
+ */
+export async function createApplicationGuarded<R>(
+  userId: string,
+  a: ApplicationInput,
+  guard: (tracked: number) => R | null
+): Promise<{ ok: true; application: ApplicationRow } | { ok: false; rejection: R }> {
+  await ensureSchema();
+  const resumeId = await ownResumeId(userId, a.resumeId);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [userId]);
+    const n = (await client.query("SELECT COUNT(*)::int AS n FROM job_applications WHERE user_id = $1", [userId])).rows[0].n as number;
+    const rejection = guard(n);
+    if (rejection !== null) {
+      await client.query("ROLLBACK");
+      return { ok: false, rejection };
+    }
+    const res = await client.query(
+      `INSERT INTO job_applications (id, user_id, company, role, url, location, status, applied_on, next_step, next_step_on, notes, job_post, resume_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING ${APP_COLUMNS}`,
+      [randomUUID(), userId, a.company, a.role ?? "", a.url ?? null, a.location ?? null, a.status ?? "saved", a.appliedOn ?? null, a.nextStep ?? null, a.nextStepOn ?? null, a.notes ?? null, a.jobPost ?? null, resumeId]
+    );
+    await client.query("COMMIT");
+    return { ok: true, application: res.rows[0] };
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
 }
 
 export async function updateApplication(userId: string, id: string, a: Partial<ApplicationInput>): Promise<ApplicationRow | null> {
@@ -1558,7 +1625,7 @@ export async function deleteAiExamplesForUser(userId: string) {
 }
 
 
-/* ---------- Auto-renewing Pro plans ---------- */
+/* ---------- Auto-renewing Premium plans ---------- */
 
 function monthsForPlan(plan: string): number {
   return plan === "yearly" ? 12 : plan === "quarter" ? 3 : 1;
@@ -1572,11 +1639,13 @@ export type ProSubscriptionRow = {
   razorpay_plan_id: string;
   amount: number;
   currency: string;
-  /** created → active → cancelled / halted / completed */
+  /** created → active → pending (a renewal failed, Razorpay is retrying) → active again, or halted; also cancelled / completed */
   status: string;
   cancel_at_cycle_end: boolean;
   current_end: string | Date | null;
   reminder_sent_for: string | Date | null;
+  /** When Razorpay sent the newest status event we applied; an older status event is ignored. */
+  last_event_at: string | Date | null;
   created_at: string;
   updated_at: string;
 };
@@ -1619,14 +1688,41 @@ export async function getProSubscription(id: string): Promise<ProSubscriptionRow
   return res.rows[0];
 }
 
-/** The person's running auto-renew subscription (active, including one set to stop at the end of the month). */
+/**
+ * The person's running auto-renew subscription: active (including one set to stop at the end of the month) or
+ * pending, which is a renewal that failed and is being retried. A pending plan can still charge, so it can be cancelled
+ * and it blocks starting a second one. A halted plan has stopped charging and does not count.
+ */
 export async function getActiveSubscriptionForUser(userId: string): Promise<ProSubscriptionRow | undefined> {
   await ensureSchema();
   const res = await pool.query(
-    "SELECT * FROM pro_subscriptions WHERE user_id = $1 AND status = 'active' ORDER BY created_at DESC LIMIT 1",
+    "SELECT * FROM pro_subscriptions WHERE user_id = $1 AND status IN ('active', 'pending') ORDER BY created_at DESC LIMIT 1",
     [userId]
   );
   return res.rows[0];
+}
+
+/**
+ * Every plan of this person that account deletion (and starting a new plan) has to deal with: plans that still charge
+ * (active or pending, and not set to stop; a pending plan is being retried, so it can still take money), checkouts
+ * started but not yet paid (created), which could still switch on later, and halted plans: Razorpay emails the
+ * member a link to change the card on a halted plan, and doing that switches it back on and charges it.
+ */
+export async function listSubscriptionsToStop(
+  userId: string
+): Promise<{ charging: ProSubscriptionRow[]; unpaid: ProSubscriptionRow[]; halted: ProSubscriptionRow[] }> {
+  await ensureSchema();
+  const res = await pool.query<ProSubscriptionRow>(
+    `SELECT * FROM pro_subscriptions
+     WHERE user_id = $1 AND ((status IN ('active', 'pending') AND NOT cancel_at_cycle_end) OR status IN ('created', 'halted'))
+     ORDER BY created_at DESC`,
+    [userId]
+  );
+  return {
+    charging: res.rows.filter((r) => r.status === "active" || r.status === "pending"),
+    unpaid: res.rows.filter((r) => r.status === "created"),
+    halted: res.rows.filter((r) => r.status === "halted"),
+  };
 }
 
 export async function setSubscriptionStatus(id: string, status: string, currentEnd?: Date | null) {
@@ -1638,17 +1734,47 @@ export async function setSubscriptionStatus(id: string, status: string, currentE
   );
 }
 
+/**
+ * Applies a status event from Razorpay (activated, pending, halted, cancelled, completed), unless a newer one was
+ * already applied: events arrive out of order, and a late "halted" must not undo a retry that worked. `eventAt` is the
+ * time Razorpay put on the event; two events in the same second are applied in the order they arrive. An event
+ * with no time (null) is applied without the check.
+ * Returns false when the event was stale and ignored.
+ */
+export async function applySubscriptionEvent(p: {
+  id: string;
+  status: string;
+  currentEnd?: Date | null;
+  eventAt: Date | null;
+}): Promise<boolean> {
+  await ensureSchema();
+  // An event with no time cannot be compared, so it is applied and leaves last_event_at alone: our own clock never goes in.
+  const res = await pool.query(
+    `UPDATE pro_subscriptions
+     SET status = $2, current_end = COALESCE($3, current_end),
+         last_event_at = COALESCE($4, last_event_at), updated_at = now()
+     WHERE id = $1 AND ($4::timestamptz IS NULL OR last_event_at IS NULL OR last_event_at <= $4)
+     RETURNING id`,
+    [p.id, p.status, p.currentEnd ?? null, p.eventAt]
+  );
+  return (res.rowCount ?? 0) > 0;
+}
+
 export async function markSubscriptionCancelling(id: string) {
   await ensureSchema();
   await pool.query("UPDATE pro_subscriptions SET cancel_at_cycle_end = true, updated_at = now() WHERE id = $1", [id]);
 }
 
 /**
- * Records one successful subscription charge and moves Pro's end date to the
- * end of the newly paid month (plus a few days' grace). Razorpay reports the
+ * Records one successful subscription charge and moves Premium's end date to the
+ * end of the newly paid period (its last day, India time). Razorpay reports the
  * same charge through the checkout and the webhook, so a charge already
- * recorded is skipped and null is returned. Never shortens Pro time someone
- * already has.
+ * recorded is skipped and null is returned. Never shortens Premium time someone
+ * already has. A retry that works after a failed renewal comes through here too:
+ * the plan switches back to active and Premium returns.
+ * `eventAt` is the time Razorpay put on the event (the checkout passes nothing). The money and the
+ * Premium time are always recorded, but a charge older than the newest status event applied does not change the
+ * plan's status or end date, so a late charge cannot undo a later halt or cancel.
  */
 export async function recordSubscriptionCharge(p: {
   subscriptionId: string;
@@ -1657,6 +1783,7 @@ export async function recordSubscriptionCharge(p: {
   currency: string;
   currentEnd: Date | null;
   proUntil: Date;
+  eventAt?: Date | null;
 }): Promise<{ user: UserRow | undefined; first: boolean; sub: ProSubscriptionRow } | null> {
   await ensureSchema();
   const client = await pool.connect();
@@ -1683,10 +1810,16 @@ export async function recordSubscriptionCharge(p: {
       "SELECT COUNT(*)::int AS n FROM payments WHERE plan_id LIKE 'auto_%' AND order_id LIKE 'sub_%' AND order_id <> $1 AND user_id IS NOT DISTINCT FROM $2 AND paid_at >= $3",
       [`sub_${p.paymentId}`, sub.user_id, sub.created_at]
     );
-    await client.query(
-      "UPDATE pro_subscriptions SET status = 'active', current_end = COALESCE($2, current_end), updated_at = now() WHERE id = $1",
-      [p.subscriptionId, p.currentEnd]
-    );
+    // The checkout reports a charge with no event time: it is current by definition, so it is applied and leaves
+    // last_event_at alone (our own clock must not be compared with Razorpay's, or Razorpay's own "activated" event for
+    // this charge would look old). A webhook charge carries Razorpay's time and is compared with the newest event applied.
+    const eventAt = p.eventAt ?? null;
+    if (!eventAt || !sub.last_event_at || new Date(sub.last_event_at).getTime() <= eventAt.getTime()) {
+      await client.query(
+        "UPDATE pro_subscriptions SET status = 'active', current_end = COALESCE($2, current_end), last_event_at = COALESCE($3, last_event_at), updated_at = now() WHERE id = $1",
+        [p.subscriptionId, p.currentEnd, eventAt]
+      );
+    }
     let user: UserRow | undefined;
     if (sub.user_id) {
       const res = await client.query(
@@ -1723,4 +1856,72 @@ export async function listSubscriptionsRenewingSoon(days: number): Promise<(ProS
 export async function markSubscriptionReminderSent(id: string, currentEnd: string | Date) {
   await ensureSchema();
   await pool.query("UPDATE pro_subscriptions SET reminder_sent_for = $2 WHERE id = $1", [id, currentEnd]);
+}
+
+/**
+ * Claims the right to act on a payment event once (an email, a refund record). Returns true for the first caller and
+ * false for every repeat, so a delivery Razorpay sends twice never does the work twice. `eventId` names the thing
+ * acted on, e.g. "renewal-failed:<payment id>".
+ */
+export async function claimBillingEvent(p: { eventId: string; kind: string; paymentId: string | null }): Promise<boolean> {
+  await ensureSchema();
+  const res = await pool.query(
+    "INSERT INTO billing_events (event_id, kind, payment_id) VALUES ($1, $2, $3) ON CONFLICT (event_id) DO NOTHING RETURNING event_id",
+    [p.eventId, p.kind, p.paymentId]
+  );
+  return (res.rowCount ?? 0) > 0;
+}
+
+/** Gives a claim back, so a delivery that failed halfway (the email could not be sent) is tried again on the next one. */
+export async function releaseBillingEvent(eventId: string): Promise<void> {
+  await ensureSchema();
+  await pool.query("DELETE FROM billing_events WHERE event_id = $1", [eventId]);
+}
+
+/**
+ * Records a refund Razorpay reports, once per refund. Returns "recorded" the first time, "repeat" when this refund was
+ * already recorded, and "unmatched" when no payment of ours fits (the refund is then kept in billing_events as
+ * 'refund_unmatched', so it is not lost and not reported twice). The payment is found by its payment id, or else by its
+ * order id, but only when that order has no payment id stored (Premium never switched on): a duplicate payment on an
+ * order whose own payment is stored is never mistaken for it. A payment holds one refund; a second, different refund on the same payment is
+ * logged in billing_events but does not overwrite the first.
+ */
+export async function recordRefund(p: {
+  refundId: string;
+  paymentId: string;
+  orderId?: string | null;
+  refundedAt: Date;
+}): Promise<"recorded" | "repeat" | "unmatched"> {
+  await ensureSchema();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const pay = await client.query(
+      "SELECT order_id FROM payments WHERE payment_id = $1 OR ($2::text IS NOT NULL AND order_id = $2 AND payment_id IS NULL) ORDER BY (payment_id = $1) DESC NULLS LAST LIMIT 1 FOR UPDATE",
+      [p.paymentId, p.orderId ?? null]
+    );
+    const found: { order_id: string } | undefined = pay.rows[0];
+    const claimed = await client.query(
+      "INSERT INTO billing_events (event_id, kind, payment_id) VALUES ($1, $2, $3) ON CONFLICT (event_id) DO NOTHING RETURNING event_id",
+      [`refund:${p.refundId}`, found ? "refund" : "refund_unmatched", p.paymentId]
+    );
+    if (!claimed.rows[0]) {
+      await client.query("ROLLBACK");
+      return "repeat";
+    }
+    if (found) {
+      await client.query("UPDATE payments SET refunded_at = $2, refund_id = $3 WHERE order_id = $1 AND refund_id IS NULL", [
+        found.order_id,
+        p.refundedAt,
+        p.refundId,
+      ]);
+    }
+    await client.query("COMMIT");
+    return found ? "recorded" : "unmatched";
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
 }

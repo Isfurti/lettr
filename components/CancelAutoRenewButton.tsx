@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-/** Stops auto-renew after a confirm step. Pro keeps running to the end of the paid period. */
-export function CancelAutoRenewButton({ proUntil }: { proUntil: string }) {
+/** Stops auto-renew after a confirm step. Premium keeps running to the end of the paid period. */
+export function CancelAutoRenewButton({ proUntil }: { proUntil: string | null }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -37,13 +37,15 @@ export function CancelAutoRenewButton({ proUntil }: { proUntil: string }) {
   }
   return (
     <div className="flex flex-col items-start gap-2">
-      <p className="text-sm">You won&apos;t be charged again, and Pro stays on until {proUntil}.</p>
+      <p className="text-sm">
+        {proUntil ? <>You won&apos;t be charged again, and Premium stays on until {proUntil}.</> : <>You won&apos;t be charged again. Your resumes stay saved.</>}
+      </p>
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={cancel}
           disabled={busy}
-          className="inline-flex items-center min-h-11 px-4 rounded-full border-2 border-ink font-bold disabled:opacity-60"
+          className="inline-flex items-center min-h-11 px-4 rounded-full border border-ink font-bold disabled:opacity-60"
         >
           {busy ? "Cancelling…" : "Yes, cancel"}
         </button>

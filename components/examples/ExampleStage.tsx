@@ -36,7 +36,7 @@ export function ExampleShot({ data, initial }: { data: ResumeData; initial: stri
     <>
       <ResumeShot template={template} data={data} width="100%" />
       <p className="mt-4 text-sm text-slate text-center" aria-live="polite">
-        {meta?.name.replace(/^The /, "") ?? template} template{isTemplateFree(template) ? " (free)" : " (Pro)"} · {level.label} · Example only, made-up person
+        {meta?.name.replace(/^The /, "") ?? template} template{isTemplateFree(template) ? " (free)" : " (Premium)"} · {level.label} · Example only, made-up person
       </p>
       <div className="mt-5">
         <p className="text-sm font-bold text-slate mb-2 text-center">See this example in another template</p>

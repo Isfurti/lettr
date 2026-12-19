@@ -218,9 +218,9 @@ describe("AI fix limits (owner table, 2026-11-22)", () => {
     expect(canUseAiFix("pro", 99).allowed).toBe(true);
     expect(canUseAiFix("pro", 100).allowed).toBe(false);
   });
-  it("daily caps 1 / 3 / 20", () => {
-    expect(DAILY_LIMITS.free.fix).toBe(1);
-    expect(DAILY_LIMITS.free_legacy.fix).toBe(3);
+  it("daily caps 0 / 0 / 20 (AI is Premium only since 18 Dec 2026)", () => {
+    expect(DAILY_LIMITS.free.fix).toBe(0);
+    expect(DAILY_LIMITS.free_legacy.fix).toBe(0);
     expect(DAILY_LIMITS.pro.fix).toBe(20);
     expect(canUseAiToday("pro", "fix", 20, 0).allowed).toBe(false);
   });

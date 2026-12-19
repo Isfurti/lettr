@@ -51,8 +51,8 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          You must be at least 18 years old to create an account. You can try parts of Lettr without an account, such as
-          the builder and the free resume checker.
+          You must be at least 16 years old to create an account. If you are 16 or 17, your profile page stays hidden from other members until you turn 18. You can try parts of Lettr without an account, such as
+          the builder.
         </p>
         <p>
           Keep your login details safe. You&apos;re responsible for what happens in your account. Tell us through {mail} if you
@@ -118,34 +118,33 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          The Free plan includes {PLAN_LIMITS.free.maxResumes} resume, the Classic and Modern templates, the ATS score and a
-          one-time free try of the AI features ({PLAN_LIMITS.free.maxAiWritingAssists} AI rewrites, 1 cover letter, 1 ATS
-          analyst review and 1 practice interview). PDF downloads are unlimited and free of any Lettr branding. Pro unlocks the
-          rest.{" "}
+          The Free plan includes {PLAN_LIMITS.free.maxResumes} resume, the Classic and Modern templates and the ATS score. PDF
+          downloads are unlimited and free of any Lettr branding. The AI features, including importing a resume and the resume
+          checker, are part of Premium only. Premium unlocks the rest.{" "}
           {RENEWING
-            ? "Pro is sold as plans that renew automatically every month, every 3 months or every year"
-            : "Pro is sold as one-time passes for 1, 3 or 12 months"}
+            ? "Premium is sold as plans that renew automatically every month or every 3 months"
+            : "Premium is sold as one-time passes for 1 or 3 months"}
           , with prices shown on our <Link href="/pricing">pricing page</Link>.
         </p>
         <p>
-          The free allowances are once per person, not per account. Creating extra accounts to get more free use isn&apos;t
-          allowed; we may match accounts by email address and browser to apply this. Free accounts created before 7 October
-          2026 keep the monthly allowances they signed up with.
+          The free plan is one per person, not per account. Creating extra accounts to get more free use isn&apos;t
+          allowed; we may match accounts by email address and browser to apply this. From 18 December 2026 the AI features are
+          part of Premium for every account, including free accounts created before 7 October 2026.
         </p>
         {RENEWING ? (
           <p>
             Prices are set for your country. Prices in Indian rupees include GST. Your plan renews automatically: you&apos;re
-            charged the price shown at checkout at the start of each period (every month, every 3 months or every year)
+            charged the price shown at checkout at the start of each period (every month or every 3 months)
             until you cancel, and we email you 3 days before each renewal. You can cancel any time from your dashboard;
-            you won&apos;t be charged again and Pro runs until the end of the time you&apos;ve paid for. If a renewal
-            can&apos;t be charged, Razorpay retries it over the next few days, and Pro ends if it still fails. One-time
-            passes bought earlier run until their end date as before. Pro is switched on straight after payment.
+            you won&apos;t be charged again and Premium runs until the end of the time you&apos;ve paid for. If a renewal
+            can&apos;t be charged, Razorpay retries it over the next few days, and Premium ends if it still fails. One-time
+            passes bought earlier run until their end date as before. Premium is switched on straight after payment.
           </p>
         ) : (
           <p>
             Prices are set for your country. Prices in Indian rupees include GST. Each pass is a single payment and does not
-            renew automatically: Pro ends at the end of the time you paid for, and we email you a few days before. If you
-            buy another pass while Pro is still running, the new time is added after your current end date. Pro is switched
+            renew automatically: Premium ends at the end of the time you paid for, and we email you a few days before. If you
+            buy another pass while Premium is still running, the new time is added after your current end date. Premium is switched
             on straight after payment.
           </p>
         )}
@@ -169,10 +168,17 @@ const SECTIONS: LegalSection[] = [
     title: "Cancelling and refunds",
     body: (
       <>
-        <p>
-          Passes don&apos;t renew, so there is nothing to cancel and you won&apos;t be charged again unless you buy another
-          pass. You keep Pro until the end of the time you paid for.
-        </p>
+        {RENEWING ? (
+          <p>
+            You can cancel any time from your dashboard. You won&apos;t be charged again, and you keep Premium until the end
+            of the time you paid for. One-time passes bought earlier don&apos;t renew, so there is nothing to cancel on them.
+          </p>
+        ) : (
+          <p>
+            Passes don&apos;t renew, so there is nothing to cancel and you won&apos;t be charged again unless you buy another
+            pass. You keep Premium until the end of the time you paid for.
+          </p>
+        )}
         <p>
           Payments are not refundable for time already started, except where the law requires it or where we made a
           mistake. If you were charged twice or charged in error, contact us through {mail} within 7 days and we&apos;ll refund it.
@@ -187,7 +193,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          &quot;Unlimited&quot; Pro features are for one person&apos;s normal job search. AI features have daily fair-use
+          &quot;Unlimited&quot; Premium features are for one person&apos;s normal job search. AI features have daily fair-use
           limits on every plan, and some also have a monthly limit (for example, AI Resume Agent messages). Daily limits
           reset at midnight India time and are shown in the app when you reach them. Please don&apos;t:
         </p>
@@ -289,7 +295,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of Service"
-      updated="12 November 2026"
+      updated="19 December 2026"
       intro={<p>The rules for using Lettr, in plain language. Please read them before you sign up or pay.</p>}
       sections={SECTIONS}
     />

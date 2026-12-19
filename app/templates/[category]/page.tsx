@@ -6,7 +6,7 @@ import { OG_IMAGE } from "@/lib/og";
 import { auth } from "@/lib/auth";
 import { getUserById } from "@/lib/db";
 import type { Plan } from "@/lib/limits";
-import { PublicNav } from "@/components/PublicNav";
+import { SiteHeader } from "@/components/SiteHeader";
 import { Footer } from "@/components/Footer";
 import { TemplatesGrid } from "@/components/TemplatesGrid";
 import { getCountryFromHeaders } from "@/lib/pricing-region";
@@ -58,16 +58,16 @@ export default async function TemplateCategoryPage({ params }: { params: Promise
 
   return (
     <div className="flex-1 flex flex-col bg-cream text-ink">
-      <PublicNav />
-      <main className="flex-1 max-w-[1280px] mx-auto w-full px-4 sm:px-8 lg:px-14 py-10 sm:py-16">
+      <SiteHeader signedIn={Boolean(session?.user)} />
+      <main className={`flex-1 mx-auto w-full py-8 sm:py-12 ${session?.user ? "max-w-6xl px-4 sm:px-6" : "max-w-[1280px] px-4 sm:px-8 lg:px-14"}`}>
         <nav aria-label="Breadcrumb" className="text-sm text-slate mb-6">
           <Link href="/templates" className="font-bold text-brand-blue hover:underline inline-flex items-center min-h-10">
             ← All templates
           </Link>
         </nav>
-        <div className="max-w-2xl mb-12">
-          <h1 className="font-brand font-extrabold text-[36px] sm:text-[52px] leading-[1.03] tracking-tight">{c.h1}</h1>
-          <p className="mt-5 text-lg text-slate leading-relaxed">{c.intro}</p>
+        <div className="max-w-2xl mb-8">
+          <h1 className="font-brand font-extrabold text-[28px] sm:text-[36px] leading-[1.08] tracking-tight">{c.h1}</h1>
+          <p className="mt-3 text-base sm:text-lg text-slate leading-relaxed">{c.intro}</p>
           <p className="mt-3 text-sm text-slate">{templates.length} templates. Previews use made-up details; try any with your own.</p>
         </div>
 
@@ -85,7 +85,7 @@ export default async function TemplateCategoryPage({ params }: { params: Promise
           <ul className="flex flex-wrap gap-2">
             {others.map((o) => (
               <li key={o.slug}>
-                <Link href={`/templates/${o.slug}`} className="inline-flex items-center min-h-10 px-4 rounded-full bg-white border-2 border-rule hover:border-ink font-bold text-sm">
+                <Link href={`/templates/${o.slug}`} className="inline-flex items-center min-h-10 px-4 rounded-full bg-white border border-rule hover:border-ink font-bold text-sm">
                   {o.label}
                 </Link>
               </li>
@@ -93,7 +93,10 @@ export default async function TemplateCategoryPage({ params }: { params: Promise
           </ul>
         </section>
       </main>
-      <Footer />
+      {/* Signed in on a phone, the member bar floats over the bottom of the screen: leave it room under the footer. */}
+      <div className={session?.user ? "bg-ink pb-24 sm:pb-0" : undefined}>
+        <Footer />
+      </div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
     </div>
   );

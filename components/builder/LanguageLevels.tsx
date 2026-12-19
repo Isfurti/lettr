@@ -47,7 +47,7 @@ export function LanguageLevels({
                 value={known ?? ""}
                 onChange={(e) => setLevel(i, e.target.value)}
                 aria-label={`Level for ${name}`}
-                className="min-h-10 border-2 border-rule rounded-xl px-2 text-sm bg-white focus:outline-none focus:border-brand-blue"
+                className="min-h-10 border border-rule rounded-xl px-2 text-sm bg-white focus:outline-none focus:border-brand-blue"
               >
                 <option value="">{level && !known ? level : "No level"}</option>
                 {LANGUAGE_LEVELS.map((l) => (

@@ -13,7 +13,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   return (
     <main className="flex-1 flex items-center justify-center bg-cream text-ink px-4 py-20 sm:py-28">
       <div className="text-center max-w-lg">
-        <div className="mx-auto mb-8 w-[110px] h-[110px] rounded-full bg-gold text-ink flex items-center justify-center rotate-[8deg] shadow-[0_6px_0_var(--gold-deep)] font-brand font-extrabold text-5xl">
+        <div className="mx-auto mb-8 w-[110px] h-[110px] rounded-full bg-gold text-ink flex items-center justify-center rotate-[8deg] font-brand font-extrabold text-5xl">
           !
         </div>
         <h1 className="font-brand font-extrabold text-[34px] sm:text-[44px] leading-[1.05] tracking-tight">Something went wrong.</h1>
@@ -21,11 +21,11 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <button
             onClick={reset}
-            className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)]"
+            className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold"
           >
             Try again
           </button>
-          <Link href="/" className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-white border-2 border-ink font-bold">
+          <Link href="/" className="inline-flex items-center min-h-12 px-6 rounded-full bg-white border border-ink font-bold">
             Go to homepage
           </Link>
         </div>

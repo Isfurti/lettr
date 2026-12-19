@@ -9,7 +9,7 @@ import Link from "next/link";
  * builder. Runs in the browser (not while the page renders) so link
  * prefetching can never create resumes by accident.
  */
-export function StartResume({ template, fallbackId }: { template: string; fallbackId?: string }) {
+export function StartResume({ template, fallbackId, tab }: { template: string; fallbackId?: string; tab?: string }) {
   const router = useRouter();
   const started = useRef(false);
   const [failed, setFailed] = useState(false);
@@ -26,13 +26,18 @@ export function StartResume({ template, fallbackId }: { template: string; fallba
         });
         if (res.ok) {
           const body = await res.json();
-          router.replace(`/builder/${body.id}`);
+          // A tab asked for (?tab=cover-letter and so on) is carried over, so the Services menu opens the right tab for a new member too.
+          router.replace(`/builder/${body.id}${tab ? `?tab=${encodeURIComponent(tab)}` : ""}`);
           return;
         }
         // Plan limit reached: open their existing resume, switched to the
         // template they picked (the builder only keeps it if their plan allows it).
         if (res.status === 402) {
-          router.replace(fallbackId ? `/builder/${fallbackId}?template=${encodeURIComponent(template)}` : "/pricing");
+          router.replace(
+            fallbackId
+              ? `/builder/${fallbackId}?template=${encodeURIComponent(template)}${tab ? `&tab=${encodeURIComponent(tab)}` : ""}`
+              : "/pricing",
+          );
           return;
         }
         setFailed(true);
@@ -40,7 +45,7 @@ export function StartResume({ template, fallbackId }: { template: string; fallba
         setFailed(true);
       }
     })();
-  }, [template, fallbackId, router]);
+  }, [template, fallbackId, tab, router]);
 
   return (
     <main id="main" className="flex-1 flex items-center justify-center px-4 py-20 bg-cream text-ink">

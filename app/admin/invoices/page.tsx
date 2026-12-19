@@ -3,7 +3,8 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin-auth";
 import { listInvoices } from "@/lib/db";
 import { SELLER, getGstConfig } from "@/lib/company";
-import { formatMoney } from "@/lib/gst";
+import { financialYear, formatMoney } from "@/lib/gst";
+import { countInvoicesIn, fyPeriod, MAX_ZIP_INVOICES, monthsIn } from "@/lib/invoice-export";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import { AdminStatCard } from "@/components/AdminWidgets";
 
@@ -18,6 +19,10 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
   const month = m && /^\d{4}-\d{2}$/.test(m) ? m : monthNow();
   const rows = await listInvoices(month);
   const config = getGstConfig();
+  const fy = financialYear(new Date(`${month}-15T00:00:00Z`));
+  const fyRange = fyPeriod(fy)!;
+  const fyCount = await countInvoicesIn(fyRange);
+  const fyTooBig = fyCount > MAX_ZIP_INVOICES;
   const inr = rows.filter((r) => r.currency === "INR");
   const sum = (k: "total" | "taxable" | "cgst" | "sgst" | "igst") => inr.reduce((a, r) => a + r[k], 0);
   const shift = (delta: number) => {
@@ -46,6 +51,23 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
           <a href={`/api/admin/invoices/export?month=${month}`} className={`${pill} bg-brand-blue text-white ml-auto`}>
             Download {label} for GST filing (CSV)
           </a>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 mb-6">
+          <a href={`/api/admin/invoices/export?month=${month}&format=zip`} className={`${pill} bg-white border-2 border-rule hover:border-ink`}>
+            Download {label} zip (PDFs + register)
+          </a>
+          {fyTooBig ? (
+            <span className="text-sm text-slate">
+              Financial year {fy} has {fyCount} invoices, too many for one zip. Download it one month at a time:{" "}
+              {monthsIn(fyRange).map((m) => (
+                <a key={m} href={`/api/admin/invoices/export?month=${m}&format=zip`} className="font-bold text-brand-blue hover:underline mr-2">{m}</a>
+              ))}
+            </span>
+          ) : (
+            <a href={`/api/admin/invoices/export?fy=${fy}`} className={`${pill} bg-white border-2 border-rule hover:border-ink`}>
+              Download financial year {fy} zip ({fyCount} {fyCount === 1 ? "invoice" : "invoices"})
+            </a>
+          )}
         </div>
 
         <div className="grid sm:grid-cols-4 gap-4 mb-8">

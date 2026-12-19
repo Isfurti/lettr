@@ -5,8 +5,8 @@ import { Footer } from "@/components/Footer";
 export const WRAP = "max-w-[1100px] mx-auto w-full px-4 sm:px-8";
 export const H2 = "font-brand font-extrabold text-[28px] sm:text-[36px] leading-[1.1] tracking-tight";
 export const BTN_BLUE =
-  "btn-press inline-flex items-center justify-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_4px_0_var(--brand-blue-deep)]";
-export const BTN_OUTLINE = "btn-press inline-flex items-center justify-center min-h-12 px-6 rounded-full bg-white border-2 border-ink font-bold";
+  "inline-flex items-center justify-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold";
+export const BTN_OUTLINE = "inline-flex items-center justify-center min-h-12 px-6 rounded-full bg-white border border-ink font-bold";
 
 /** Shared shell for the public content pages (tools, about, what's new, comparisons). */
 export function MarketingPage({
@@ -69,7 +69,7 @@ export function CtaBand({ title, text, href = "/builder/new", label = "Build my 
       <div className={`${WRAP} py-14 sm:py-20 text-center`}>
         <h2 className={H2}>{title}</h2>
         <p className="mt-3 text-lg text-white/80 max-w-xl mx-auto">{text}</p>
-        <Link href={href} className="btn-press mt-6 inline-flex items-center min-h-12 px-7 rounded-full bg-gold text-ink font-extrabold shadow-[0_4px_0_var(--gold-deep)]">
+        <Link href={href} className="mt-6 inline-flex items-center min-h-12 px-7 rounded-full bg-gold text-ink font-extrabold">
           {label}
         </Link>
       </div>

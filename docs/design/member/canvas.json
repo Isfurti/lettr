@@ -1,0 +1,162 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-10T14:55:06Z"
+ },
+ "title": "Lettr member pages and settings: desktop, tablet, phone",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 803,
+   "title": "1 \u00b7 Member profile (visitor view) \u00b7 Desktop"
+  },
+  "ProfileT.dc.html": {
+   "x": 1380,
+   "y": 0,
+   "w": 820,
+   "h": 842,
+   "title": "1 \u00b7 Member profile (visitor view) \u00b7 Tablet"
+  },
+  "ProfileP.dc.html": {
+   "x": 2300,
+   "y": 0,
+   "w": 390,
+   "h": 1238,
+   "title": "1 \u00b7 Member profile (visitor view) \u00b7 Phone"
+  },
+  "EditProfileD.dc.html": {
+   "x": 0,
+   "y": 1556,
+   "w": 1280,
+   "h": 1032,
+   "title": "2 \u00b7 Edit profile with Import from resume \u00b7 Desktop"
+  },
+  "EditProfileT.dc.html": {
+   "x": 1380,
+   "y": 1556,
+   "w": 820,
+   "h": 1049,
+   "title": "2 \u00b7 Edit profile with Import from resume \u00b7 Tablet"
+  },
+  "EditProfileP.dc.html": {
+   "x": 2300,
+   "y": 1556,
+   "w": 390,
+   "h": 1301,
+   "title": "2 \u00b7 Edit profile with Import from resume \u00b7 Phone"
+  },
+  "NetworkD.dc.html": {
+   "x": 0,
+   "y": 3017,
+   "w": 1280,
+   "h": 978,
+   "title": "3 \u00b7 Network \u00b7 Desktop"
+  },
+  "NetworkT.dc.html": {
+   "x": 1380,
+   "y": 3017,
+   "w": 820,
+   "h": 1174,
+   "title": "3 \u00b7 Network \u00b7 Tablet"
+  },
+  "NetworkP.dc.html": {
+   "x": 2300,
+   "y": 3017,
+   "w": 390,
+   "h": 1073,
+   "title": "3 \u00b7 Network \u00b7 Phone"
+  },
+  "PulseD.dc.html": {
+   "x": 0,
+   "y": 4409,
+   "w": 1280,
+   "h": 800,
+   "title": "4 \u00b7 Lettr Pulse \u00b7 Desktop"
+  },
+  "PulseT.dc.html": {
+   "x": 1380,
+   "y": 4409,
+   "w": 820,
+   "h": 865,
+   "title": "4 \u00b7 Lettr Pulse \u00b7 Tablet"
+  },
+  "PulseP.dc.html": {
+   "x": 2300,
+   "y": 4409,
+   "w": 390,
+   "h": 924,
+   "title": "4 \u00b7 Lettr Pulse \u00b7 Phone"
+  },
+  "SettingsD.dc.html": {
+   "x": 0,
+   "y": 5652,
+   "w": 1280,
+   "h": 1398,
+   "title": "5 \u00b7 Settings \u00b7 Desktop"
+  },
+  "SettingsT.dc.html": {
+   "x": 1380,
+   "y": 5652,
+   "w": 820,
+   "h": 1358,
+   "title": "5 \u00b7 Settings \u00b7 Tablet"
+  },
+  "SettingsP.dc.html": {
+   "x": 2300,
+   "y": 5652,
+   "w": 390,
+   "h": 1964,
+   "title": "5 \u00b7 Settings \u00b7 Phone"
+  },
+  "MeMenuD.dc.html": {
+   "x": 0,
+   "y": 7346,
+   "w": 1280,
+   "h": 873,
+   "title": "6 \u00b7 Me menu \u00b7 Desktop"
+  },
+  "MeMenuT.dc.html": {
+   "x": 1380,
+   "y": 7346,
+   "w": 820,
+   "h": 844,
+   "title": "6 \u00b7 Me menu \u00b7 Tablet"
+  },
+  "MeMenuP.dc.html": {
+   "x": 2300,
+   "y": 7346,
+   "w": 390,
+   "h": 992,
+   "title": "6 \u00b7 Me menu \u00b7 Phone"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "ProfileT.dc.html",
+  "ProfileP.dc.html",
+  "EditProfileD.dc.html",
+  "EditProfileT.dc.html",
+  "EditProfileP.dc.html",
+  "NetworkD.dc.html",
+  "NetworkT.dc.html",
+  "NetworkP.dc.html",
+  "PulseD.dc.html",
+  "PulseT.dc.html",
+  "PulseP.dc.html",
+  "SettingsD.dc.html",
+  "SettingsT.dc.html",
+  "SettingsP.dc.html",
+  "MeMenuD.dc.html",
+  "MeMenuT.dc.html",
+  "MeMenuP.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

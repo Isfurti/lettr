@@ -13,13 +13,15 @@ import { planAllowances } from "@/lib/free-usage";
 import { scoreResumeQuality, resumeScoreLevel } from "@/lib/resume-score";
 import { formatActivityLabel, timeAgo } from "@/lib/activity-format";
 import { displayTitle } from "@/lib/resume-title";
-import { AppSidebar } from "@/components/AppSidebar";
+import { MemberShell } from "@/components/profile/MemberShell";
+import { getOwnCard } from "@/lib/own-card";
 import { ScoreRing } from "@/components/ScoreRing";
 import { NewResumeButton } from "@/components/NewResumeButton";
 import { ImportResumeButton } from "@/components/ImportResumeButton";
 import { formatProDate, hasPaidPro, isPlanId, PRO_PASSES, RENEWAL_PERIOD } from "@/lib/pro-pass";
 import { formatMinor } from "@/lib/pro-payments";
 import { CancelAutoRenewButton } from "@/components/CancelAutoRenewButton";
+import { PayNowButton } from "@/components/PayNowButton";
 import { subscriptionsEnabled } from "@/lib/razorpay";
 import { ResumeSearch } from "@/components/ResumeSearch";
 import { VerifyEmailBanner } from "@/components/VerifyEmailBanner";
@@ -39,13 +41,14 @@ export default async function DashboardPage({
   if (!session?.user) redirect("/login");
 
   const userId = (session.user as { id: string }).id;
-  const [resumeRows, foundUser, recentActivity, headersList, invoices, applications] = await Promise.all([
+  const [resumeRows, foundUser, recentActivity, headersList, invoices, applications, me] = await Promise.all([
     listResumesForUser(userId),
     getUserById(userId),
     listRecentActivity(userId, 5),
     headers(),
     listInvoicesForUser(userId),
     listApplications(userId),
+    getOwnCard(userId),
   ]);
   const activeApps = applications.filter((a) => a.status !== "rejected");
   const nextStep = activeApps
@@ -68,7 +71,7 @@ export default async function DashboardPage({
   const score = mostRecent ? mostRecent.quality : null;
   const isPaidPro = Boolean(user && hasPaidPro(user));
   const proUntil = isPaidPro && user?.pro_until ? formatProDate(user.pro_until) : null;
-  const passName = user && isPlanId(user.pro_plan) ? PRO_PASSES[user.pro_plan].name : "Pro pass";
+  const passName = user && isPlanId(user.pro_plan) ? PRO_PASSES[user.pro_plan].name : "Premium pass";
   const autoSub = user ? await getActiveSubscriptionForUser(user.id) : undefined;
   const renewsOn = autoSub?.current_end ? formatProDate(autoSub.current_end) : null;
 
@@ -79,32 +82,25 @@ export default async function DashboardPage({
   const initial = displayName[0]?.toUpperCase() ?? "?";
 
   const tipsLeft = score ? score.sections.reduce((n, s) => n + (s.scoredTips ?? s.tips.length), 0) : 0;
-  const card = "min-w-0 rounded-[28px] p-6 flex flex-col";
+  const card = "min-w-0 rounded-2xl p-6 flex flex-col";
   // The "start with the resume you already have" card has its own import and
   // create buttons, so the header doesn't repeat them while it's showing.
   const showStartCard = (Boolean(wantsImport) || resumes.length === 0) && !atResumeLimit;
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row bg-cream text-ink">
-      <AppSidebar
-        isAdmin={isAdmin}
-        plan={plan}
-        proUntil={proUntil}
-        usage={
-          allowances
-            ? { label: "AI rewrites", used: allowances.rewrites.used, limit: allowances.rewrites.limit }
-            : undefined
-        }
-      />
-
-      <main className="flex-1 min-w-0 px-4 sm:px-8 lg:px-12 py-6 sm:py-10 max-w-[1200px] w-full">
+    <MemberShell me={me} isAdmin={isAdmin}>
+        {allowances && allowances.rewrites.limit > 0 && (
+          <p className="mb-4 text-sm text-ink-soft">
+            AI rewrites used on the free plan: {allowances.rewrites.used} of {allowances.rewrites.limit}
+          </p>
+        )}
         {user && !user.email_verified && <VerifyEmailBanner />}
         <Suspense fallback={null}>
           <GuestDraftRescue />
         </Suspense>
         {upgraded && plan === "pro" && (
           <div className="mb-6 bg-gold-soft text-ink font-bold rounded-2xl px-5 py-4">
-            Welcome to Pro! Every Pro feature is unlocked{proUntil ? ` until ${proUntil}` : ""}. Your invoice is below.
+            Welcome to Premium! Every Premium feature is unlocked{proUntil ? ` until ${proUntil}` : ""}. Your invoice is below.
           </div>
         )}
         {drive_connected && (
@@ -121,7 +117,7 @@ export default async function DashboardPage({
         <div className="flex flex-wrap items-end justify-between gap-5 mb-8">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <h1 className="font-brand font-extrabold text-[34px] sm:text-[44px] leading-[1.05] tracking-tight">
+              <h1 className="font-brand font-extrabold text-[28px] sm:text-[36px] leading-tight tracking-tight">
                 Welcome back, {displayName.split(" ")[0]}.
               </h1>
               {plan === "pro" && <ProBadge size="md" />}
@@ -145,7 +141,7 @@ export default async function DashboardPage({
             ) : (
               <Link
                 href="/pricing"
-                className="btn-press inline-flex items-center min-h-11 px-5 rounded-full bg-gold text-ink font-extrabold shadow-[0_4px_0_var(--gold-deep)]"
+                className="inline-flex items-center min-h-11 px-5 rounded-full bg-gold text-ink font-extrabold"
               >
                 Upgrade for more resumes
               </Link>
@@ -160,7 +156,7 @@ export default async function DashboardPage({
         </div>
 
         {showStartCard && (
-          <div className="mb-8 bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-6 sm:p-8 flex flex-col gap-5">
+          <div className="mb-8 bg-white border border-rule rounded-2xl p-6 sm:p-8 flex flex-col gap-5">
             <div className="max-w-2xl">
               <p className="font-brand font-extrabold text-2xl">
                 {wantsImport ? "Upload your current resume" : "Start with the resume you already have"}
@@ -168,19 +164,20 @@ export default async function DashboardPage({
               <p className="mt-1 text-slate">
                 Upload a PDF or Word file, or your LinkedIn profile saved as a PDF, and Lettr fills in every section for you.
                 Or start from a blank, guided form.
+                {plan !== "pro" && " Reading a file uses AI, so uploading is part of Premium."}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <ImportResumeButton />
               <Link
                 href="/resume-checker?from=linkedin"
-                className="btn-press inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-white border-2 border-ink text-[15px] font-bold"
+                className="inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-white border border-ink text-[15px] font-bold"
               >
                 From LinkedIn
               </Link>
               <Link
                 href="/examples"
-                className="btn-press inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-white border-2 border-ink text-[15px] font-bold"
+                className="inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-white border border-ink text-[15px] font-bold"
               >
                 Start from an example
               </Link>
@@ -191,7 +188,7 @@ export default async function DashboardPage({
 
         {mostRecent && (
           <div className="grid md:grid-cols-2 xl:grid-cols-[1.35fr_1fr_1fr] gap-5 mb-12">
-            <div className={`${card} bg-white border-2 border-ink shadow-[6px_6px_0_var(--ink)] md:col-span-2 xl:col-span-1`}>
+            <div className={`${card} bg-white border border-rule md:col-span-2 xl:col-span-1`}>
               <div className="flex items-center gap-4 sm:gap-6">
                 <ScoreRing value={score?.overall ?? 0} size={112} strokeWidth={10} />
                 <div className="min-w-0">
@@ -209,7 +206,7 @@ export default async function DashboardPage({
                   </p>
                   <Link
                     href={`/builder/${mostRecent.id}?tab=score`}
-                    className="btn-press mt-3 inline-flex items-center whitespace-nowrap min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold shadow-[0_4px_0_var(--brand-blue-deep)]"
+                    className="mt-3 inline-flex items-center whitespace-nowrap min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold"
                   >
                     {plan === "pro" ? "Full breakdown" : "Fix next tip"}
                   </Link>
@@ -224,7 +221,7 @@ export default async function DashboardPage({
               </p>
               <Link
                 href={`/builder/${mostRecent.id}?tab=match`}
-                className="btn-press mt-4 self-start inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold shadow-[0_4px_0_var(--brand-blue-deep)]"
+                className="mt-4 self-start inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white font-bold"
               >
                 Check my ATS score
               </Link>
@@ -235,11 +232,8 @@ export default async function DashboardPage({
                 Need a cover letter?
                 {allowances && (
                   <span className="bg-ink text-gold text-xs font-extrabold px-2 py-0.5 rounded-full">
-                    {allowances.period === "month"
-                      ? `${allowances.coverLetters.limit} free a month`
-                      : allowances.coverLetters.used >= allowances.coverLetters.limit
-                        ? "Pro"
-                        : "1 free"}
+                    {/* AI is Premium only since 18 Dec 2026: free plans have no letters. */}
+                    {allowances.coverLetters.limit === 0 ? "Premium" : "Included"}
                   </span>
                 )}
               </p>
@@ -248,7 +242,7 @@ export default async function DashboardPage({
               </p>
               <Link
                 href={`/builder/${mostRecent.id}?tab=cover-letter`}
-                className="btn-press mt-4 self-start inline-flex items-center min-h-11 px-5 rounded-full bg-gold text-ink font-extrabold shadow-[0_4px_0_var(--gold-deep)]"
+                className="mt-4 self-start inline-flex items-center min-h-11 px-5 rounded-full bg-gold text-ink font-extrabold"
               >
                 Write a cover letter
               </Link>
@@ -256,8 +250,8 @@ export default async function DashboardPage({
           </div>
         )}
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-12">
-          <Link href="/dashboard/applications" className="group bg-white border-2 border-rule hover:border-ink rounded-[28px] p-6 flex flex-col">
+        <div className="grid sm:grid-cols-2 gap-5 mb-12">
+          <Link href="/dashboard/applications" className="group bg-white border border-rule hover:border-ink rounded-2xl p-6 flex flex-col">
             <p className="font-extrabold">Applications</p>
             <p className="mt-2 text-slate flex-1">
               {applications.length === 0
@@ -268,15 +262,10 @@ export default async function DashboardPage({
             </p>
             <span className="mt-3 font-bold text-brand-blue group-hover:underline">{applications.length === 0 ? "Start tracking →" : "Open tracker →"}</span>
           </Link>
-          <Link href="/dashboard/interview" className="group bg-white border-2 border-rule hover:border-ink rounded-[28px] p-6 flex flex-col">
+          <Link href="/dashboard/interview" className="group bg-white border border-rule hover:border-ink rounded-2xl p-6 flex flex-col">
             <p className="font-extrabold">Interview practice</p>
             <p className="mt-2 text-slate flex-1">Answer real questions for your role, out loud or typed, and get honest feedback on each answer.</p>
             <span className="mt-3 font-bold text-brand-blue group-hover:underline">Practise now →</span>
-          </Link>
-          <Link href="/dashboard/linkedin" className="group bg-white border-2 border-rule hover:border-ink rounded-[28px] p-6 flex flex-col">
-            <p className="font-extrabold">LinkedIn profile</p>
-            <p className="mt-2 text-slate flex-1">Get a profile score, a stronger headline, About and experience, all from your own words. Pro.</p>
-            <span className="mt-3 font-bold text-brand-blue group-hover:underline">Improve my profile →</span>
           </Link>
         </div>
 
@@ -293,7 +282,7 @@ export default async function DashboardPage({
         />
 
         <div className={`mt-12 grid gap-5 ${plan === "free" && user ? "lg:grid-cols-2" : ""}`}>
-          <section className="bg-white rounded-[28px] border border-rule p-6">
+          <section className="bg-white rounded-2xl border border-rule p-6">
             <h2 className="font-brand font-extrabold text-2xl mb-4">Recently</h2>
             {recentActivity.length === 0 ? (
               <p className="text-slate">Nothing yet. What you do in Lettr will show up here.</p>
@@ -319,11 +308,11 @@ export default async function DashboardPage({
           </section>
 
           {allowances && user && (
-            <section className="bg-white rounded-[28px] border border-rule p-6">
+            <section className="bg-white rounded-2xl border border-rule p-6">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <h2 className="font-brand font-extrabold text-2xl">Your free plan</h2>
                 <Link href="/pricing" className="inline-flex items-center min-h-11 font-bold text-brand-blue hover:underline">
-                  Get unlimited with Pro
+                  Get unlimited with Premium
                 </Link>
               </div>
               <div className="space-y-5">
@@ -333,7 +322,8 @@ export default async function DashboardPage({
                   { label: allowances.period === "month" ? "Cover letters this month" : "AI cover letter", ...allowances.coverLetters },
                   { label: allowances.period === "month" ? "ATS analyst reviews this month" : "ATS analyst review", ...allowances.atsAnalyst },
                   { label: allowances.period === "month" ? "Practice interviews this month" : "Practice interview", ...allowances.interviewSets },
-                ].map((u) => {
+                  // AI is Premium only since 18 Dec 2026: an allowance of 0 is not shown as a bar.
+                ].filter((u) => u.limit > 0).map((u) => {
                   const used = Math.min(u.used, u.limit);
                   return (
                     <div key={u.label}>
@@ -352,31 +342,38 @@ export default async function DashboardPage({
                     </div>
                   );
                 })}
+                <p className="text-slate">AI tools (rewrites, cover letters, the ATS analyst, interview practice and resume import) come with Premium.</p>
               </div>
             </section>
           )}
         </div>
 
-        {plan === "pro" ? (
-          <section className="mt-5 bg-white rounded-[28px] border border-rule p-6 flex flex-wrap items-center justify-between gap-3">
+        {plan === "pro" || autoSub?.status === "pending" ? (
+          <section id="plan" className="mt-5 bg-white rounded-2xl border border-rule p-6 flex flex-wrap items-center justify-between gap-3 scroll-mt-6">
             <div>
               {autoSub ? (
                 <>
                   <p className="font-bold">
-                    {autoSub.cancel_at_cycle_end
-                      ? `You're on Pro until ${proUntil}. It won't renew.`
-                      : `You're on Pro, renewing ${RENEWAL_PERIOD[isPlanId(autoSub.plan_id) ? autoSub.plan_id : "monthly"]} at ${formatMinor(autoSub.amount, autoSub.currency)}.`}
+                    {autoSub.status === "pending"
+                      ? "Your last Premium payment didn't go through."
+                      : autoSub.cancel_at_cycle_end
+                      ? `You're on Premium until ${proUntil}. It won't renew.`
+                      : `You're on Premium, renewing ${RENEWAL_PERIOD[isPlanId(autoSub.plan_id) ? autoSub.plan_id : "monthly"]} at ${formatMinor(autoSub.amount, autoSub.currency)}.`}
                   </p>
                   <p className="text-sm text-slate mt-1">
-                    {autoSub.cancel_at_cycle_end
-                      ? "You won't be charged again. Your resumes stay saved after Pro ends."
+                    {autoSub.status === "pending"
+                      ? plan === "pro"
+                        ? `Razorpay tries again once a day for up to 3 days. Premium runs until ${proUntil}, and comes back on its own if a try works. You can pay now, or use the link Razorpay emailed you.`
+                        : "Premium is paused. Razorpay tries again once a day for up to 3 days, and Premium comes back on its own if a try works. You can pay now, or use the link Razorpay emailed you. Your resumes stay saved."
+                      : autoSub.cancel_at_cycle_end
+                      ? "You won't be charged again. Your resumes stay saved after Premium ends."
                       : `Next renewal ${renewsOn ? `on ${renewsOn}` : "soon"}. We email you 3 days before.`}
                   </p>
                 </>
               ) : (
                 <>
                   <p className="font-bold">
-                    {isPaidPro ? `You're on Pro (${passName}) until ${proUntil}.` : "You're on Pro (added by the Lettr team)."}
+                    {isPaidPro ? `You're on Premium (${passName}) until ${proUntil}.` : "You're on Premium (added by the Lettr team)."}
                   </p>
                   {isPaidPro && (
                     <p className="text-sm text-slate mt-1">
@@ -388,7 +385,8 @@ export default async function DashboardPage({
                 </>
               )}
             </div>
-            {autoSub && !autoSub.cancel_at_cycle_end && <CancelAutoRenewButton proUntil={renewsOn ?? proUntil ?? "the end of the time you've paid for"} />}
+            {autoSub?.status === "pending" && <PayNowButton />}
+            {autoSub && !autoSub.cancel_at_cycle_end && <CancelAutoRenewButton proUntil={plan === "pro" ? renewsOn ?? proUntil ?? "the end of the time you've paid for" : null} />}
             {isPaidPro && !autoSub && !subscriptionsEnabled() && (
               <Link href="/pricing" className="inline-flex items-center min-h-11 font-bold text-brand-blue hover:underline">
                 Add more time →
@@ -398,7 +396,7 @@ export default async function DashboardPage({
         ) : null}
 
         {invoices.length > 0 && (
-          <section className="mt-5 bg-white rounded-[28px] border border-rule p-6">
+          <section className="mt-5 bg-white rounded-2xl border border-rule p-6">
             <h2 className="font-brand font-extrabold text-2xl mb-4">Invoices</h2>
             <ul className="divide-y divide-rule">
               {invoices.map((inv) => (
@@ -426,7 +424,6 @@ export default async function DashboardPage({
           <p className="text-sm font-bold text-slate mb-3">Account</p>
           <DeleteAccountButton />
         </section>
-      </main>
-    </div>
+    </MemberShell>
   );
 }

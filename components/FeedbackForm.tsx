@@ -46,7 +46,7 @@ export function FeedbackForm() {
 
   if (status === "done") {
     return (
-      <div className="bg-white border-2 border-rule rounded-[28px] p-6 sm:p-8">
+      <div className="bg-white border border-rule rounded-2xl p-6 sm:p-8">
         <p className="font-extrabold text-brand-blue mb-2">Thanks for the feedback</p>
         <p className="text-sm leading-relaxed">
           {reply ?? "We read every review. We'll email you a reply soon, and it will show here on this page too."}
@@ -56,7 +56,7 @@ export function FeedbackForm() {
   }
 
   return (
-    <form onSubmit={submit} className="bg-white border-2 border-rule rounded-[28px] p-6 sm:p-8 space-y-5">
+    <form onSubmit={submit} className="bg-white border border-rule rounded-2xl p-6 sm:p-8 space-y-5">
       <div>
         <p className="text-sm font-bold text-slate mb-2">Your rating</p>
         <div className="flex gap-1">
@@ -106,7 +106,7 @@ export function FeedbackForm() {
       <button
         type="submit"
         disabled={status === "sending"}
-        className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)] disabled:opacity-60"
+        className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
       >
         {status === "sending" ? "Sending…" : "Submit feedback"}
       </button>

@@ -98,7 +98,7 @@ export function InstallAppButton({
             onDone?.();
           }}
         >
-          <div className="w-full max-w-sm rounded-[28px] bg-white text-ink p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-sm rounded-2xl bg-white text-ink p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <h2 id="install-steps-title" className="font-brand font-extrabold text-2xl">
               Add Lettr to your home screen
             </h2>
@@ -130,7 +130,7 @@ export function InstallAppButton({
                 setShowSteps(false);
                 onDone?.();
               }}
-              className="btn-press mt-6 w-full min-h-12 rounded-full bg-ink text-white font-extrabold"
+              className="mt-6 w-full min-h-12 rounded-full bg-ink text-white font-extrabold"
             >
               Got it
             </button>

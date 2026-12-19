@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingPage, WRAP, H2, Faq, faqJsonLd, CtaBand, BTN_BLUE, BTN_OUTLINE } from "@/components/marketing/MarketingPage";
 import { EXAMPLES } from "@/lib/examples";
-import { FREE_AI_REWRITES } from "@/lib/free-plan";
 
 export const metadata: Metadata = {
   title: "Free Resume Builder for Freshers (ATS-Friendly) | Lettr",
@@ -38,7 +37,7 @@ const MISTAKES = [
 const FAQ = [
   {
     q: "Is Lettr free for freshers?",
-    a: `Yes. The free plan gives you one resume, the Classic and Modern templates, the live ATS score, a PDF download and a free try of every AI tool (${FREE_AI_REWRITES} rewrites, a cover letter, an ATS review and a practice interview). No card needed.`,
+    a: "Yes. The free plan gives you one resume, the Classic and Modern templates, the live ATS score and PDF downloads. The AI tools are part of Premium. No card needed.",
   },
   { q: "What is the best resume format for freshers?", a: "A one-page, single-column format: contact details, a short objective, education, projects and internships, skills, then achievements. Clean text with clear headings is what both recruiters and applicant tracking systems read best." },
   { q: "What if I have no work experience?", a: "Use projects, internships, college societies, freelancing and certifications. Write each one like a job: what you did, the tools you used and the result. Our fresher examples show exactly how." },
@@ -97,7 +96,7 @@ export default function ResumeBuilderForFreshersPage() {
               <li key={e.slug}>
                 <Link
                   href={`/examples/${e.slug}`}
-                  className="flex items-center justify-between gap-3 min-h-14 px-5 rounded-2xl bg-white border-2 border-rule hover:border-ink font-bold transition-colors"
+                  className="flex items-center justify-between gap-3 min-h-14 px-5 rounded-2xl bg-white border border-rule hover:border-ink font-bold transition-colors"
                 >
                   {e.title}
                   <span aria-hidden="true" className="text-brand-blue">
@@ -128,7 +127,7 @@ export default function ResumeBuilderForFreshersPage() {
               ))}
             </ul>
           </div>
-          <div className="bg-cream rounded-[24px] border-2 border-rule p-6 sm:p-7">
+          <div className="bg-cream rounded-2xl border border-rule p-6 sm:p-7">
             <p className="text-sm font-extrabold uppercase tracking-wide text-brand-blue">How Lettr helps</p>
             <ul className="mt-4 space-y-3 leading-relaxed">
               <li>

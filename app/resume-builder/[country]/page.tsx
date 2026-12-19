@@ -88,7 +88,7 @@ export default async function CountryPage({ params }: { params: Promise<{ countr
       <section className="bg-white border-y border-rule">
         <div className={`${WRAP} py-14`}>
           <h2 className={H2}>What employers in {c.name} expect</h2>
-          <div className="mt-6 bg-cream border-2 border-rule rounded-[24px] overflow-x-auto">
+          <div className="mt-6 bg-cream border border-rule rounded-2xl overflow-x-auto">
             <table className="w-full min-w-[520px] text-left border-collapse">
               <tbody>
                 {rows.map(([k, v]) => (
@@ -114,7 +114,7 @@ export default async function CountryPage({ params }: { params: Promise<{ countr
             </li>
           ))}
         </ol>
-        <div className="mt-8 bg-cream rounded-[24px] border-2 border-rule p-6 sm:p-8 max-w-3xl">
+        <div className="mt-8 bg-cream rounded-2xl border border-rule p-6 sm:p-8 max-w-3xl">
           <p className="text-sm font-extrabold uppercase tracking-wide text-brand-blue">How Lettr helps</p>
           <p className="mt-3 leading-relaxed">
             In the builder, pick <span className="font-bold">Applying in</span>{" "}to match your market. Lettr&apos;s AI suggestions, ATS tips and page
@@ -134,7 +134,7 @@ export default async function CountryPage({ params }: { params: Promise<{ countr
             <ul className="mt-6 grid sm:grid-cols-2 gap-3">
               {examples.map((e) => (
                 <li key={e.slug}>
-                  <Link href={`/examples/${e.slug}`} className="flex items-center justify-between gap-3 min-h-14 px-5 rounded-2xl bg-cream border-2 border-rule hover:border-ink font-bold transition-colors">
+                  <Link href={`/examples/${e.slug}`} className="flex items-center justify-between gap-3 min-h-14 px-5 rounded-2xl bg-cream border border-rule hover:border-ink font-bold transition-colors">
                     {e.title}
                     <span aria-hidden="true" className="text-brand-blue">
                       →
@@ -157,7 +157,7 @@ export default async function CountryPage({ params }: { params: Promise<{ countr
         <ul className="mt-4 flex flex-wrap gap-2">
           {other.map((x) => (
             <li key={x.slug}>
-              <Link href={`/resume-builder/${x.slug}`} className="inline-flex items-center min-h-11 px-4 rounded-full bg-white border-2 border-rule hover:border-ink font-bold">
+              <Link href={`/resume-builder/${x.slug}`} className="inline-flex items-center min-h-11 px-4 rounded-full bg-white border border-rule hover:border-ink font-bold">
                 {x.name.replace(/^the /, "")}
               </Link>
             </li>

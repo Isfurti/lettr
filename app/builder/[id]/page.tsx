@@ -7,7 +7,7 @@ import { planAllowances } from "@/lib/free-usage";
 import { TEMPLATE_IDS } from "@/lib/templates";
 import { parseStoredResume } from "@/lib/resume-version";
 
-const TABS = ["edit", "score", "match", "agent", "cover-letter", "resignation-letter"] as const;
+const TABS = ["edit", "score", "match", "tailor", "agent", "cover-letter", "resignation-letter"] as const;
 
 export default async function BuilderPage({
   params,

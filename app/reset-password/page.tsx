@@ -56,7 +56,7 @@ function ResetPasswordForm() {
   if (done) {
     return (
       <div className="text-center">
-        <p className="mx-auto mb-4 w-14 h-14 rounded-full bg-gold text-ink text-2xl font-extrabold flex items-center justify-center shadow-[0_4px_0_var(--gold-deep)]">
+        <p className="mx-auto mb-4 w-14 h-14 rounded-full bg-gold text-ink text-2xl font-extrabold flex items-center justify-center">
           ✓
         </p>
         <h1 className="font-brand font-extrabold text-3xl tracking-tight mb-2">Password updated</h1>
@@ -78,7 +78,7 @@ function ResetPasswordForm() {
         <button
           type="submit"
           disabled={loading}
-          className="btn-press inline-flex items-center justify-center w-full min-h-12 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)] disabled:opacity-60"
+          className="inline-flex items-center justify-center w-full min-h-12 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
         >
           {loading ? "Updating…" : "Update password"}
         </button>

@@ -18,7 +18,7 @@ export function BuilderTabs({
   tabs: BuilderTab[];
   active: string;
   onChange: (id: string) => void;
-  /** Show the little "Pro" badge on Pro-only tabs (free plan and guests). */
+  /** Show the little "Premium" badge on Premium-only tabs (free plan and guests). */
   showPro: boolean;
   trailing?: React.ReactNode;
 }) {
@@ -40,7 +40,7 @@ export function BuilderTabs({
               {t.label}
               {t.pro && showPro && (
                 <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${on ? "bg-gold text-ink" : "bg-ink text-gold"}`}>
-                  Pro
+                  Premium
                 </span>
               )}
             </button>
@@ -99,7 +99,7 @@ export function ScoreStamp({ score }: { score: number }) {
       <div
         key="stamp"
         aria-label={`Resume score ${score} out of 100`}
-        className="stamp-thud w-[96px] h-[96px] rounded-full bg-gold text-ink flex flex-col items-center justify-center rotate-[8deg] shadow-[0_6px_0_var(--gold-deep)]"
+        className="stamp-thud w-[96px] h-[96px] rounded-full bg-gold text-ink flex flex-col items-center justify-center rotate-[8deg]"
       >
         <span className="font-brand font-extrabold text-[34px] leading-none">{score}</span>
         <span className="text-[10px] font-extrabold mt-1">Looking strong</span>
@@ -120,7 +120,7 @@ export function ScoreStamp({ score }: { score: number }) {
 /**
  * Lettr's margin notes: the score's tips, shown next to the resume with a
  * button that jumps to the section to fix. Free users and guests see the
- * single most useful tip (same as the Score tab); Pro sees all of them.
+ * single most useful tip (same as the Score tab); Premium sees all of them.
  */
 export function LettrNotes({
   data,
@@ -162,7 +162,7 @@ export function LettrNotes({
           </p>
           <button
             onClick={() => onGo(blanks[0].section)}
-            className="btn-press self-start inline-flex items-center min-h-10 px-4 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_3px_0_var(--brand-blue-deep)]"
+            className="self-start inline-flex items-center min-h-10 px-4 rounded-full bg-brand-blue text-white text-sm font-bold"
           >
             Show me
           </button>
@@ -178,7 +178,7 @@ export function LettrNotes({
             </p>
             <button
               onClick={() => onGo(n.key)}
-              className="btn-press self-start inline-flex items-center min-h-10 px-4 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_3px_0_var(--brand-blue-deep)]"
+              className="self-start inline-flex items-center min-h-10 px-4 rounded-full bg-brand-blue text-white text-sm font-bold"
             >
               Fix {n.label.toLowerCase()}
             </button>
@@ -189,7 +189,7 @@ export function LettrNotes({
         <p className="text-sm text-slate">
           {hidden} more {hidden === 1 ? "tip" : "tips"} with{" "}
           <Link href={upgradeHref} className="font-bold text-brand-blue hover:underline">
-            Pro
+            Premium
           </Link>
           .
         </p>

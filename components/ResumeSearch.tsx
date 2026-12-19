@@ -45,7 +45,7 @@ export function ResumeSearch({
       });
       const body = await res.json().catch(() => ({}));
       if (res.status === 402) {
-        setError(body.error ?? "Your plan's resume limit is reached. Upgrade to Pro for unlimited resumes.");
+        setError(body.error ?? "Your plan's resume limit is reached. Upgrade to Premium for unlimited resumes.");
         return;
       }
       if (!res.ok || !body.id) {
@@ -70,7 +70,7 @@ export function ResumeSearch({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search resumes…"
             aria-label="Search resumes"
-            className="border-2 border-rule rounded-full px-4 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue w-full sm:w-64"
+            className="border border-rule rounded-full px-4 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue w-full sm:w-64"
           />
         )}
       </div>
@@ -78,8 +78,8 @@ export function ResumeSearch({
       {error && (
         <p className="mb-4 text-sm bg-red-50 text-red-700 rounded-xl px-4 py-3">
           {error}{" "}
-          {error.includes("Pro") && (
-            <Link href="/pricing" className="underline font-bold">See Pro →</Link>
+          {error.includes("Premium") && (
+            <Link href="/pricing" className="underline font-bold">See Premium →</Link>
           )}
         </p>
       )}
@@ -109,7 +109,7 @@ export function ResumeSearch({
                   title="Resume score"
                   className={`absolute -right-2 -bottom-3 w-[60px] h-[60px] rounded-full flex flex-col items-center justify-center font-brand font-extrabold leading-none ${
                     r.score >= 80
-                      ? "bg-gold text-ink rotate-[8deg] shadow-[0_5px_0_var(--gold-deep)]"
+                      ? "bg-gold text-ink rotate-[8deg]"
                       : "bg-white text-slate border-[3px] border-dashed border-[#A3AEC6]"
                   }`}
                 >
@@ -138,7 +138,7 @@ export function ResumeSearch({
           ))}
           {!atResumeLimit && !query && (
             <div className="border-2 border-dashed border-[#C9D1E3] rounded-2xl aspect-[1/1.2] flex flex-col items-center justify-center gap-3 p-6 text-center bg-white/50">
-              <span aria-hidden="true" className="w-12 h-12 rounded-full bg-gold text-ink text-3xl font-extrabold flex items-center justify-center shadow-[0_4px_0_var(--gold-deep)]">+</span>
+              <span aria-hidden="true" className="w-12 h-12 rounded-full bg-gold text-ink text-3xl font-extrabold flex items-center justify-center">+</span>
               <NewResumeButton label="New resume" />
             </div>
           )}

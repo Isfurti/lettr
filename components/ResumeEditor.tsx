@@ -27,7 +27,6 @@ import { resolveAccent, getFontPair, darkenHex, softenHex, readableAccent, accen
 import { RibbonPreview, SplitPreview, ScholarPreview, FresherPreview, GridPreview, SpotlightPreview, HighlightsPreview, RailPreview, PortraitPreview, HairlinePreview } from "@/components/templates/NewPreviews";
 
 import { TEMPLATE_IDS, isTemplateFree } from "@/lib/templates";
-import { FREE_AI_REWRITES } from "@/lib/free-plan";
 import { findBlanks } from "@/lib/blanks";
 import { trackResumeDownload } from "@/lib/analytics";
 import { ProBadge } from "@/components/ProBadge";
@@ -77,7 +76,7 @@ export function ResumeEditor({
   googleDriveConnected: boolean;
   /** A template picked elsewhere ("Use this template") to switch to; saved like any other change. */
   templateOverride?: string;
-  /** Free-plan counters ("1 of 1 used"). Not needed on Pro. */
+  /** Free-plan counters ("1 of 1 used"). Not needed on Premium. */
   allowances?: PlanAllowances;
   initialTab?: EditorTab;
 }) {
@@ -158,7 +157,7 @@ export function ResumeEditor({
   const savedRef = useRef(savedSnapshot);
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
   const deletedRef = useRef(false);
-  /** Free plan with a Pro template picked: it previews, but only Pro can save it. */
+  /** Free plan with a Premium template picked: it previews, but only Premium can save it. */
   const proTemplatePreview = plan === "free" && !isTemplateFree(template);
 
   useEffect(() => {
@@ -171,7 +170,7 @@ export function ResumeEditor({
         const cur = latest.current;
         if (deletedRef.current) return true;
         if (mode === "auto" && cur.snapshot === savedRef.current) return true;
-        // On the free plan a Pro template can be previewed but not saved, so
+        // On the free plan a Premium template can be previewed but not saved, so
         // automatic saves keep the content and leave the saved template alone.
         const keepTemplate = mode === "auto" && plan === "free" && !isTemplateFree(cur.template);
         setSaveStatus("saving");
@@ -267,7 +266,7 @@ export function ResumeEditor({
       });
       if (res.status === 402) {
         const body = await res.json().catch(() => ({}));
-        setPdfUpgradeRequired(body.error ?? "Upgrade to Pro to export this.");
+        setPdfUpgradeRequired(body.error ?? "Upgrade to Premium to export this.");
         return null;
       }
       if (!res.ok) {
@@ -371,7 +370,7 @@ export function ResumeEditor({
       });
       if (res.status === 402) {
         const body = await res.json().catch(() => ({}));
-        setDocxUpgradeRequired(body.error ?? "DOCX export is a Pro feature.");
+        setDocxUpgradeRequired(body.error ?? "DOCX export is a Premium feature.");
         return;
       }
       if (!res.ok) {
@@ -450,7 +449,7 @@ export function ResumeEditor({
   }
 
   const pillOutline =
-    "btn-press inline-flex items-center justify-center min-h-11 px-4 rounded-full bg-white border-2 border-ink text-ink text-sm font-bold";
+    "inline-flex items-center justify-center min-h-11 px-4 rounded-full bg-white border border-ink text-ink text-sm font-bold";
 
   return (
     <main className="flex-1 flex flex-col bg-cream text-ink">
@@ -491,7 +490,7 @@ export function ResumeEditor({
               {proTemplatePreview && saveStatus !== "error" && (
                 <span className="font-semibold">
                   {saveStatus === "saving" || dirty || saveStatus === "saved" ? " · " : ""}
-                  Pro template: preview only
+                  Premium template: preview only
                 </span>
               )}
             </p>
@@ -503,12 +502,12 @@ export function ResumeEditor({
             onChange={(e) => setTemplate(e.target.value)}
             aria-label="Template"
             title="Template (also in Design)"
-            className="hidden md:block min-h-11 max-w-[8rem] sm:max-w-none text-sm font-bold border-2 border-rule rounded-full px-3 bg-white focus:outline-none focus:border-brand-blue"
+            className="hidden md:block min-h-11 max-w-[8rem] sm:max-w-none text-sm font-bold border border-rule rounded-full px-3 bg-white focus:outline-none focus:border-brand-blue"
           >
             {TEMPLATES.map((t) => (
               <option key={t} value={t}>
                 {t[0].toUpperCase() + t.slice(1)}
-                {plan === "free" && !isTemplateFree(t) ? " (Pro)" : ""}
+                {plan === "free" && !isTemplateFree(t) ? " (Premium)" : ""}
               </option>
             ))}
           </select>
@@ -527,7 +526,7 @@ export function ResumeEditor({
             onClick={() => void exportPdf()}
             disabled={downloading}
             aria-busy={downloading}
-            className="btn-press inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_4px_0_var(--brand-blue-deep)] disabled:opacity-70"
+            className="inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold disabled:opacity-70"
           >
             {downloading ? (
               "Preparing…"
@@ -551,7 +550,7 @@ export function ResumeEditor({
             {menuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 mt-2 z-30 bg-white border-2 border-ink rounded-2xl py-2 w-60 max-w-[calc(100vw-1.5rem)] text-[15px] shadow-[5px_5px_0_var(--ink)]"
+                className="absolute right-0 mt-2 z-30 bg-white border border-ink rounded-2xl py-2 w-60 max-w-[calc(100vw-1.5rem)] text-[15px]"
               >
                 <button
                   role="menuitem"
@@ -564,7 +563,7 @@ export function ResumeEditor({
                 </button>
                 <button role="menuitem" onClick={() => void exportDocx()} className="flex items-center gap-2 w-full text-left px-4 min-h-11 hover:bg-sand">
                   Download Word (.docx)
-                  {plan === "free" && <span className="text-[10px] font-extrabold bg-ink text-gold px-1.5 py-0.5 rounded-full">Pro</span>}
+                  {plan === "free" && <span className="text-[10px] font-extrabold bg-ink text-gold px-1.5 py-0.5 rounded-full">Premium</span>}
                 </button>
                 {driveStatus === "connect" ? (
                   <a role="menuitem" href="/api/google/connect" className="flex items-center px-4 min-h-11 font-bold text-brand-blue hover:bg-sand">
@@ -582,7 +581,7 @@ export function ResumeEditor({
                     className="flex items-center gap-2 w-full text-left px-4 min-h-11 hover:bg-sand disabled:opacity-60"
                   >
                     {driveStatus === "loading" ? "Uploading…" : "Save to Google Drive"}
-                    {plan === "free" && <span className="text-[10px] font-extrabold bg-ink text-gold px-1.5 py-0.5 rounded-full">Pro</span>}
+                    {plan === "free" && <span className="text-[10px] font-extrabold bg-ink text-gold px-1.5 py-0.5 rounded-full">Premium</span>}
                   </button>
                 )}
                 <div className="border-t border-rule my-1" />
@@ -609,7 +608,7 @@ export function ResumeEditor({
                 setBlankWarning(null);
                 goFix(blankSection());
               }}
-              className="btn-press inline-flex items-center min-h-10 px-4 rounded-full bg-ink text-white text-sm font-bold"
+              className="inline-flex items-center min-h-10 px-4 rounded-full bg-ink text-white text-sm font-bold"
             >
               Show me
             </button>
@@ -634,7 +633,7 @@ export function ResumeEditor({
           </span>
           <div className="flex items-center gap-3 shrink-0">
             <Link href="/pricing" className="underline font-bold">
-              Remove it with Pro →
+              Remove it with Premium →
             </Link>
             <button
               onClick={() => setPdfFooterNote(false)}
@@ -648,7 +647,7 @@ export function ResumeEditor({
       )}
       {(saveError || upgradeMessage || driveStatus === "upgrade") && (
         <div className="bg-red-50 text-red-700 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-          <span>{saveError || upgradeMessage || "Google Drive export is a Pro feature."}</span>
+          <span>{saveError || upgradeMessage || "Google Drive export is a Premium feature."}</span>
           <div className="flex items-center gap-3 shrink-0">
             {(upgradeMessage || driveStatus === "upgrade" || saveError?.toLowerCase().includes("pro")) && (
               <Link href="/pricing" className="underline font-bold">Upgrade →</Link>
@@ -838,14 +837,14 @@ function UpgradeGate({
 }) {
   if (!locked) return <>{children}</>;
   return (
-    <div className="max-w-xl bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-8 text-center">
-      <span className="inline-block bg-ink text-gold text-xs font-extrabold px-3 py-1 rounded-full mb-3">Pro feature</span>
-      <p className="text-lg text-slate mb-6">{feature} is available on the Pro plan.</p>
+    <div className="max-w-xl bg-white border border-rule rounded-2xl p-8 text-center">
+      <span className="inline-block bg-ink text-gold text-xs font-extrabold px-3 py-1 rounded-full mb-3">Premium feature</span>
+      <p className="text-lg text-slate mb-6">{feature} is available on the Premium plan.</p>
       <Link
         href="/pricing"
-        className="btn-press inline-flex items-center min-h-12 px-6 rounded-full bg-gold text-ink font-extrabold shadow-[0_4px_0_var(--gold-deep)]"
+        className="inline-flex items-center min-h-12 px-6 rounded-full bg-gold text-ink font-extrabold"
       >
-        See Pro
+        See Premium
       </Link>
     </div>
   );
@@ -868,7 +867,7 @@ export function EditForm({
   setData: React.Dispatch<React.SetStateAction<ResumeData>>;
   plan?: Plan;
   rewrites?: Allowance;
-  /** Fresher bullet drafts left. Only passed on the free plan; Pro is unlimited. */
+  /** Fresher bullet drafts left. Only passed on the free plan; Premium is unlimited. */
   fresher?: Allowance;
   period?: UsagePeriod;
   /** For the template picker in the Design panel. */
@@ -963,7 +962,13 @@ export function EditForm({
 
   return (
     <div className="space-y-10 max-w-xl mx-auto lg:mx-0">
-      {plan === "free" && rewrites && Number.isFinite(rewrites.limit) && (
+      {plan === "free" && rewrites && rewrites.limit === 0 && (
+        <div className="bg-white border border-rule rounded-xl p-3 flex items-center justify-between text-xs">
+          <span className="text-ink-soft">AI bullet and summary rewrites are part of Premium.</span>
+          <Link href="/pricing" className="text-brand-blue font-medium hover:underline">See Premium →</Link>
+        </div>
+      )}
+      {plan === "free" && rewrites && rewrites.limit > 0 && Number.isFinite(rewrites.limit) && (
         <div className="bg-white border border-rule rounded-xl p-3 flex items-center justify-between text-xs">
           <span className="text-ink-soft">
             AI bullet/summary rewrites:{" "}
@@ -1016,7 +1021,7 @@ export function EditForm({
             <p className="text-sm font-bold">Why was it? Pick one, then add the dates and what you did.</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {BREAK_REASONS.map((r) => (
-                <button key={r} type="button" onClick={() => addBreak(r)} className="min-h-10 px-3.5 rounded-full bg-white border-2 border-rule hover:border-ink text-sm font-bold">
+                <button key={r} type="button" onClick={() => addBreak(r)} className="min-h-10 px-3.5 rounded-full bg-white border border-rule hover:border-ink text-sm font-bold">
                   {r}
                 </button>
               ))}
@@ -1134,7 +1139,7 @@ export function EditForm({
                       value={p.description}
                       onChange={(v) => updateProject(p.id, { description: v })}
                       rows={2}
-                      className="mt-1 w-full border-2 border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+                      className="mt-1 w-full border border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
                     />
                   </label>
                   <LineListInput
@@ -1449,9 +1454,6 @@ function EmptyHint({ text, onClick }: { text: string; onClick: () => void }) {
   );
 }
 
-/** Shown in place of a real AI call when nobody is signed in - an explanation, not an error. */
-const GUEST_AI_KEY = "lettr_guest_ai_used";
-
 /** Learning loop: tell the server whether an AI suggestion was kept, edited or rejected. Fire and forget. */
 function sendAiFeedback(body: {
   feature: "bullets" | "summary";
@@ -1467,45 +1469,15 @@ function sendAiFeedback(body: {
   );
 }
 
-function guestAiUsed(): boolean {
-  try {
-    return window.localStorage.getItem(GUEST_AI_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-/** A visitor's one free AI rewrite (before signing up). Returns options, or null with the hint to show. */
-async function guestRewrite(body: unknown): Promise<{ options: string[] } | { error: string }> {
-  try {
-    const res = await fetch("/api/ai/guest-rewrite", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const out = await res.json().catch(() => ({}));
-    if (res.ok || res.status === 429) {
-      try {
-        window.localStorage.setItem(GUEST_AI_KEY, "1");
-      } catch {
-        // storage blocked
-      }
-    }
-    if (!res.ok) return { error: out.error ?? "Couldn't rewrite that right now." };
-    return { options: out.options as string[] };
-  } catch {
-    return { error: "Couldn't reach the server. Try again." };
-  }
-}
-
-function AiSignInHint({ used = true }: { used?: boolean }) {
+/** Shown to a visitor who clicks an AI button: AI is part of Premium (since 18 Dec 2026). */
+function AiSignInHint() {
   return (
     <p className="text-xs text-ink-soft mt-1.5 bg-brand-blue-soft rounded-xl px-2 py-1.5">
-      ✦ {used ? "That was your free AI rewrite. " : ""}AI writing is free with an account ({FREE_AI_REWRITES} rewrites included).{" "}
+      ✦ AI writing is part of Premium.{" "}
       <Link href="/signup?continue=builder" className="text-brand-blue font-medium hover:underline">
-        Create a free account
+        Create an account
       </Link>{" "}
-      — your draft comes with you.
+      and upgrade to use it. Your draft comes with you.
     </p>
   );
 }
@@ -1530,21 +1502,7 @@ function SummaryField({
 
   async function generate() {
     if (guest) {
-      if (guestAiUsed()) {
-        setShowSignInHint(true);
-        return;
-      }
-      setLoading(true);
-      const out = await guestRewrite({
-        kind: "summary",
-        role: data.experience[0]?.role,
-        experience: data.experience.map((e) => ({ role: e.role, company: e.company, startDate: e.startDate, endDate: e.endDate, bullets: e.bullets })),
-        skills: data.skills,
-        market: data.customization?.market,
-      });
-      setLoading(false);
-      if ("options" in out) setOptions(out.options);
-      else setShowSignInHint(true);
+      setShowSignInHint(true);
       return;
     }
     setError(null);
@@ -1580,13 +1538,13 @@ function SummaryField({
           aria-label="Summary"
           rows={3}
           placeholder="2-3 sentence pitch: your role, years of experience, and what you're great at."
-          className="w-full border-2 border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+          className="w-full border border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
         />
         <button
           onClick={generate}
           disabled={loading}
           title="Generate with AI"
-          className="mt-9 btn-press inline-flex items-center min-h-10 px-3.5 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_3px_0_var(--brand-blue-deep)] disabled:opacity-50 shrink-0"
+          className="mt-9 inline-flex items-center min-h-10 px-3.5 rounded-full bg-brand-blue text-white text-sm font-bold disabled:opacity-50 shrink-0"
         >
           {loading ? "…" : "✦ AI"}
         </button>
@@ -1597,7 +1555,7 @@ function SummaryField({
         <p className="text-xs text-red-600 mt-1">
           {error}{" "}
           {error.toLowerCase().includes("upgrade") && (
-            <Link href="/pricing" className="underline font-medium">See Pro →</Link>
+            <Link href="/pricing" className="underline font-medium">See Premium →</Link>
           )}
         </p>
       )}
@@ -1683,15 +1641,7 @@ function ExperienceCard({
       return;
     }
     if (guest) {
-      if (guestAiUsed()) {
-        setSignInHintFor(index);
-        return;
-      }
-      setLoadingBullet(index);
-      const out = await guestRewrite({ kind: "bullet", text: bullet, role: role || undefined, detail: details[index]?.trim() || undefined, market });
-      setLoadingBullet(null);
-      if ("options" in out) setAiOptions((o) => ({ ...o, [index]: out.options }));
-      else setSignInHintFor(index);
+      setSignInHintFor(index);
       return;
     }
     setBulletError((e) => ({ ...e, [index]: "" }));
@@ -1713,7 +1663,7 @@ function ExperienceCard({
   }
 
   return (
-    <div className="bg-white border-2 border-rule rounded-2xl p-4 sm:p-5 space-y-3">
+    <div className="bg-white border border-rule rounded-2xl p-4 sm:p-5 space-y-3">
       <div className="grid sm:grid-cols-2 gap-2">
         <Input label="Job title" placeholder="Marketing Manager" value={exp.role} onChange={(v) => onChange({ role: v })} />
         <Input label={isCareerBreak(exp) ? "Reason" : "Company"} value={exp.company} onChange={(v) => onChange({ company: v })} />
@@ -1733,7 +1683,7 @@ function ExperienceCard({
           maxLength={MAX_GROUP_LENGTH}
           placeholder="e.g. Overseas experience"
           onChange={(e) => onChange({ group: e.target.value || undefined })}
-          className="mt-1 w-full border-2 border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
+          className="mt-1 w-full border border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
         />
         <datalist id="exp-group-options">
           <option value="Overseas experience" />
@@ -1769,14 +1719,14 @@ function ExperienceCard({
                 rows={2}
                 aria-label={`Bullet ${i + 1}`}
                 placeholder={i === 0 ? "e.g. Launched referral program that brought in 1,200 new users in 3 months" : ""}
-                className="w-full border-2 border-rule rounded-xl px-3 py-2 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+                className="w-full border border-rule rounded-xl px-3 py-2 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
               />
               <div className="flex flex-col gap-1 pt-9">
                 <button
                   onClick={() => polish(i)}
                   disabled={loadingBullet === i}
                   title="Rewrite with AI"
-                  className="btn-press inline-flex items-center min-h-10 px-3.5 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_3px_0_var(--brand-blue-deep)] disabled:opacity-50"
+                  className="inline-flex items-center min-h-10 px-3.5 rounded-full bg-brand-blue text-white text-sm font-bold disabled:opacity-50"
                 >
                   {loadingBullet === i ? "…" : "✦ AI"}
                 </button>
@@ -1793,7 +1743,7 @@ function ExperienceCard({
                   maxLength={300}
                   onChange={(e) => setDetails((d) => ({ ...d, [i]: e.target.value }))}
                   placeholder="A number, a time saved, a person who noticed"
-                  className="mt-1 w-full border-2 border-rule rounded-xl px-3 min-h-10 text-sm bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
+                  className="mt-1 w-full border border-rule rounded-xl px-3 min-h-10 text-sm bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
                 />
               </label>
             ) : (
@@ -1806,7 +1756,7 @@ function ExperienceCard({
               <p className="text-xs text-red-600 mt-1">
                 {bulletError[i]}{" "}
                 {bulletError[i].toLowerCase().includes("upgrade") && (
-                  <Link href="/pricing" className="underline font-medium">See Pro →</Link>
+                  <Link href="/pricing" className="underline font-medium">See Premium →</Link>
                 )}
               </p>
             )}
@@ -1964,12 +1914,12 @@ function AgentPanel({
           onChange={(e) => setInput(e.target.value)}
           aria-label="Message to the AI Resume Agent"
           placeholder="e.g. Add a bullet about leading the migration"
-          className="flex-1 min-w-0 border-2 border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+          className="flex-1 min-w-0 border border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          className="btn-press inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_3px_0_var(--brand-blue-deep)] disabled:opacity-60"
+          className="inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold disabled:opacity-60"
         >
           {loading ? "…" : "Send"}
         </button>
@@ -2023,7 +1973,7 @@ export function ScorePanel({
   /** Passed where the resume can be edited; without it no fix buttons are shown. */
   setData?: React.Dispatch<React.SetStateAction<ResumeData>>;
   guest?: boolean;
-  /** AI fixes left. Only passed on the free plan; Pro is unlimited. */
+  /** AI fixes left. Only passed on the free plan; Premium is unlimited. */
   aiFixes?: Allowance;
   period?: UsagePeriod;
 }) {
@@ -2056,7 +2006,7 @@ export function ScorePanel({
       {!isPro && (() => {
         // Free users still get the single most useful next step - a score
         // with zero guidance is frustrating. The full per-section breakdown
-        // stays Pro.
+        // stays Premium.
         const topTip = [...result.sections].sort((a, b) => a.score - b.score).find((sec) => sec.tips.length > 0);
         return (
           <>
@@ -2069,9 +2019,9 @@ export function ScorePanel({
               </div>
             )}
             <div className="bg-white border border-rule rounded-xl p-4 text-sm text-ink-soft flex items-center justify-between gap-3">
-              <span>Pro shows a section-by-section breakdown with every tip.</span>
+              <span>Premium shows a section-by-section breakdown with every tip.</span>
               <Link href="/pricing" className="text-brand-blue font-medium hover:underline shrink-0">
-                See Pro →
+                See Premium →
               </Link>
             </div>
           </>
@@ -2113,7 +2063,6 @@ export function ScorePanel({
 function CoverLetterPanel({
   data,
   plan,
-  allowance,
   period = "lifetime",
   jd,
   setJd,
@@ -2185,13 +2134,11 @@ function CoverLetterPanel({
     <div className="max-w-xl space-y-4">
       {plan === "free" && (
         <p className="text-sm text-slate bg-white border border-rule rounded-xl px-4 py-3">
-          {period === "lifetime"
-            ? `Free plan: ${allowance?.limit ?? 1} free cover letter${(allowance?.limit ?? 1) === 1 ? "" : "s"}${allowance && allowance.used >= allowance.limit ? " (used)" : ""}.`
-            : `Free plan: ${allowance?.limit ?? 3} cover letters a month.`}{" "}
+          AI cover letters are part of{" "}
           <Link href="/pricing" className="font-bold text-brand-blue underline">
-            Pro
-          </Link>{" "}
-          includes unlimited cover letters (fair-use limits apply) and uses our best writing model.
+            Premium
+          </Link>
+          : unlimited letters (fair-use limits apply) from our best writing model.
         </p>
       )}
       <Section title="Target role">
@@ -2203,14 +2150,14 @@ function CoverLetterPanel({
             onChange={(e) => setJd(e.target.value)}
             rows={8}
             placeholder="Paste the job description…"
-            className="mt-1 w-full border-2 border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+            className="mt-1 w-full border border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
           />
         </label>
         <p className="text-xs text-slate mt-1">The same job post is used on the ATS score tab, so you only paste it once.</p>
         <button
           onClick={() => generate(false)}
           disabled={loading}
-          className="btn-press mt-3 inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_4px_0_var(--brand-blue-deep)] disabled:opacity-60"
+          className="mt-3 inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold disabled:opacity-60"
         >
           {loading ? "Writing…" : "✦ Generate cover letter"}
         </button>
@@ -2219,7 +2166,7 @@ function CoverLetterPanel({
             {error}{" "}
             {upgrade && (
               <Link href="/pricing" className="font-bold underline">
-                See Pro
+                See Premium
               </Link>
             )}
           </p>
@@ -2254,7 +2201,7 @@ function CoverLetterPanel({
             <AutoGrowTextarea
               value={letter}
               onChange={setLetter}
-              className="mt-1 w-full border-2 border-rule rounded-xl px-3 py-2.5 text-sm leading-relaxed bg-white focus:outline-none focus:border-brand-blue resize-none overflow-hidden"
+              className="mt-1 w-full border border-rule rounded-xl px-3 py-2.5 text-sm leading-relaxed bg-white focus:outline-none focus:border-brand-blue resize-none overflow-hidden"
             />
           </label>
         </div>
@@ -2344,7 +2291,7 @@ function ResignationLetterPanel({ data, plan }: { data: ResumeData; plan: Plan }
               type="date"
               value={lastDay}
               onChange={(e) => setLastDay(e.target.value)}
-              className="mt-1 w-full border-2 border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+              className="mt-1 w-full border border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
             />
           </label>
           <label className="block">
@@ -2352,7 +2299,7 @@ function ResignationLetterPanel({ data, plan }: { data: ResumeData; plan: Plan }
             <select
               value={tone}
               onChange={(e) => setTone(e.target.value as typeof tone)}
-              className="mt-1 w-full border-2 border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+              className="mt-1 w-full border border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
             >
               <option value="neutral">Neutral</option>
               <option value="warm">Warm &amp; appreciative</option>
@@ -2363,7 +2310,7 @@ function ResignationLetterPanel({ data, plan }: { data: ResumeData; plan: Plan }
         <button
           onClick={() => void generate()}
           disabled={loading}
-          className="btn-press mt-4 inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold shadow-[0_4px_0_var(--brand-blue-deep)] disabled:opacity-60"
+          className="mt-4 inline-flex items-center min-h-11 px-5 rounded-full bg-brand-blue text-white text-sm font-bold disabled:opacity-60"
         >
           {loading ? "Writing…" : "✦ Generate resignation letter"}
         </button>
@@ -3376,7 +3323,7 @@ function Input({
         placeholder={placeholder}
         autoComplete={autoComplete}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full border-2 border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue invalid:border-red-400"
+        className="mt-1 w-full border border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue invalid:border-red-400"
       />
     </label>
   );
@@ -3452,7 +3399,7 @@ function MonthYearInput({
   // Keep showing a saved year that's now out of range, so it's never silently dropped.
   if (parsed?.year && !years.includes(parsed.year)) years.push(parsed.year);
   const selectCls =
-    "border-2 border-rule rounded-xl px-2 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue disabled:opacity-50";
+    "border border-rule rounded-xl px-2 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue disabled:opacity-50";
 
   if (freeText) {
     return (
@@ -3461,7 +3408,7 @@ function MonthYearInput({
         <input
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="mt-1 w-full border-2 border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
+          className="mt-1 w-full border border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white focus:outline-none focus:border-brand-blue"
         />
         <button type="button" onClick={() => { setFreeText(false); onChange(""); }} className="text-[11px] text-brand-blue hover:underline mt-0.5">
           Use month/year picker
@@ -3563,7 +3510,7 @@ function CommaListInput({
       onBlur={() => setFocused(false)}
       placeholder={placeholder}
       aria-label={label}
-      className="w-full border-2 border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
+      className="w-full border border-rule rounded-xl px-3 min-h-11 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
     />
   );
 }
@@ -3597,7 +3544,7 @@ function LineListInput({
       }}
       placeholder={placeholder}
       aria-label={label}
-      className="w-full border-2 border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
+      className="w-full border border-rule rounded-xl px-3 py-2.5 text-[15px] bg-white placeholder:text-ink-soft/50 focus:outline-none focus:border-brand-blue"
     />
   );
 }

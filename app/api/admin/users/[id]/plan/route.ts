@@ -17,8 +17,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const parsed = Schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
 
-  // Pro passes don't renew, so an admin can always change the plan (e.g.
-  // removing Pro after a refund). Pro given here has no end date.
+  // Premium passes don't renew, so an admin can always change the plan (e.g.
+  // removing Premium after a refund). Premium given here has no end date.
   await updateUserPlan({ userId: id, plan: parsed.data.plan });
 
   await logAdminAction({

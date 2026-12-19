@@ -27,7 +27,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
     <button
       type="button"
       aria-label={`Copy ${label}`}
-      className={`${BTN} border-2 border-rule bg-white text-brand-blue hover:border-ink`}
+      className={`${BTN} border border-rule bg-white text-brand-blue hover:border-ink`}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
@@ -163,7 +163,7 @@ export function LinkedInOptimizer({
               </select>
             </label>
           )}
-          <label className={`${BTN} border-2 border-rule bg-white text-brand-blue hover:border-ink cursor-pointer focus-within:ring-2 focus-within:ring-brand-blue focus-within:ring-offset-2`}>
+          <label className={`${BTN} border border-rule bg-white text-brand-blue hover:border-ink cursor-pointer focus-within:ring-2 focus-within:ring-brand-blue focus-within:ring-offset-2`}>
             Upload LinkedIn PDF
             <input type="file" accept="application/pdf,.pdf" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadPdf(f); e.target.value = ""; }} />
           </label>
@@ -206,12 +206,12 @@ export function LinkedInOptimizer({
           <button type="button" onClick={run} disabled={busy || !hasText || role.trim().length < 2 || left === 0} className={`${BTN} bg-ink text-white`}>
             {busy ? "Writing..." : "Rewrite my profile"}
           </button>
-          {left !== null && <span className="text-sm text-slate">{allowance.limit === 0 ? "Pro feature" : left === 0 ? "No tries left" : `${left} ${allowance.tier === "free" ? "free try left" : "left this month"}`}</span>}
-          {(left === 0 || allowance.limit === 0) && <Link href="/pricing" className="text-sm font-bold underline text-brand-blue">See Pro</Link>}
+          {left !== null && <span className="text-sm text-slate">{allowance.limit === 0 ? "Premium feature" : left === 0 ? "No tries left" : `${left} ${allowance.tier === "free" ? "free try left" : "left this month"}`}</span>}
+          {(left === 0 || allowance.limit === 0) && <Link href="/pricing" className="text-sm font-bold underline text-brand-blue">See Premium</Link>}
           {role.trim().length < 2 && <span className="text-sm text-slate">Add a target role.</span>}
         </div>
         {error && (
-          <p role="alert" className="text-sm text-red-700">{error.text} {error.upgrade && <Link href="/pricing" className="underline text-brand-blue">See Pro</Link>}</p>
+          <p role="alert" className="text-sm text-red-700">{error.text} {error.upgrade && <Link href="/pricing" className="underline text-brand-blue">See Premium</Link>}</p>
         )}
       </section>
 

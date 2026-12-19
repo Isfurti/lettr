@@ -49,7 +49,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
             <p className="text-ink-soft break-all">{user.email}</p>
             <p className="text-xs text-ink-soft mt-2 flex flex-wrap items-center gap-2">
               <PlanBadge plan={user.plan} paid={hasPaidPro(user)} />
-              {hasPaidPro(user) && user.pro_until && <span>Pro until {formatProDate(user.pro_until)} ·</span>}
+              {hasPaidPro(user) && user.pro_until && <span>Premium until {formatProDate(user.pro_until)} ·</span>}
               <span>Joined {formatDate(user.created_at)}</span>
               <span>·</span>
               {user.email_verified ? (

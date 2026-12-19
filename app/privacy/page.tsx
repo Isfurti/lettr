@@ -52,7 +52,7 @@ const SECTIONS: LegalSection[] = [
         <li>
           <strong>Files you upload:</strong> resumes and LinkedIn PDFs you import or check. We read the text from the file
           and don&apos;t keep the file itself. When you import, the resume we build from it is saved to your account. The
-          free checker doesn&apos;t save anything.
+          resume checker doesn&apos;t save anything.
         </li>
         <li>
           <strong>Job posts and letter details</strong> you paste in for job match, cover letters or resignation letters.
@@ -205,7 +205,7 @@ const SECTIONS: LegalSection[] = [
         <p>
           We also use cookies from <strong>Google</strong> (Google Analytics and Google Ads) and{" "}
           <strong>Meta</strong> (the Meta Pixel). They tell us which pages people visit and which ads brought them to
-          Lettr, and whether they went on to sign up, check a resume, download one or buy Pro. These companies see your
+          Lettr, and whether they went on to sign up, check a resume, download one or buy Premium. These companies see your
           browser&apos;s activity on Lettr; they don&apos;t see your resume. If you visit from the European Union, the
           rest of the EEA, the UK or Switzerland, these cookies stay off unless you choose &ldquo;Allow&rdquo; in the
           cookie banner. Elsewhere they are on by default. Wherever you are, you can switch them off at any time from
@@ -270,7 +270,7 @@ const SECTIONS: LegalSection[] = [
     title: "Children",
     body: (
       <p>
-        Lettr accounts are for people aged 18 and over. We don&apos;t knowingly collect data from children. If you think a
+        Lettr accounts are for people aged 16 and over. We don&apos;t knowingly collect data from anyone under 16. If you think a
         child has signed up, tell us and we&apos;ll delete the account.
       </p>
     ),

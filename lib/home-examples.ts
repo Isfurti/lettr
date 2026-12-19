@@ -74,7 +74,7 @@ export const CAREER_STAGES: CareerStage[] = [
     situation: "You have projects, internships and college work, but no idea how to make them look like experience.",
     helps: [
       "A projects section that turns college work into real experience.",
-      "AI rewrites that turn \"helped with\" into what you actually achieved.",
+      "AI rewrites (Premium) that turn \"helped with\" into what you actually achieved.",
       "The free plan covers your first resume and a clean PDF download.",
     ],
     cta: "Start my first resume",
@@ -103,7 +103,7 @@ export const CAREER_STAGES: CareerStage[] = [
     helps: [
       "Job match shows which skills the new role asks for, and which you already have.",
       "A summary that leads with what carries over, not your old job title.",
-      "Cover letters that explain your move in a sentence (your first one free).",
+      "Cover letters that explain your move in a sentence (Premium).",
     ],
     cta: "Start my career switch",
     resume: {
@@ -130,7 +130,7 @@ export const CAREER_STAGES: CareerStage[] = [
     situation: "You have years of wins. You just don't have hours to rewrite your resume for every opening.",
     helps: [
       "Paste a job post and see your match score and missing keywords.",
-      "The AI Resume Agent edits your resume when you ask in plain words (Pro).",
+      "The AI Resume Agent edits your resume when you ask in plain words (Premium).",
       "Keep several versions, one for each kind of role.",
     ],
     cta: "Tailor my resume",

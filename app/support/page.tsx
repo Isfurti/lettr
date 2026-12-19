@@ -88,10 +88,10 @@ export default function SupportPage() {
             </div>
           </div>
 
-          <div className="bg-white border-2 border-ink rounded-[32px] shadow-[8px_8px_0_var(--ink)] p-7 sm:p-10 lg:sticky lg:top-8">
+          <div className="bg-white border border-rule rounded-2xl p-7 sm:p-10 lg:sticky lg:top-8">
             {status === "sent" ? (
               <div className="text-center py-6">
-                <p className="mx-auto mb-4 w-14 h-14 rounded-full bg-gold text-ink text-2xl font-extrabold flex items-center justify-center shadow-[0_4px_0_var(--gold-deep)]">✓</p>
+                <p className="mx-auto mb-4 w-14 h-14 rounded-full bg-gold text-ink text-2xl font-extrabold flex items-center justify-center">✓</p>
                 <h2 className="font-brand font-extrabold text-3xl tracking-tight">Message sent</h2>
                 <p className="mt-2 text-slate">We&apos;ll get back to you at {email}.</p>
                 <button
@@ -139,7 +139,7 @@ export default function SupportPage() {
                 <button
                   type="submit"
                   disabled={status === "sending"}
-                  className="btn-press w-full min-h-12 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)] disabled:opacity-60"
+                  className="w-full min-h-12 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
                 >
                   {status === "sending" ? "Sending…" : "Send message"}
                 </button>
@@ -156,7 +156,7 @@ export default function SupportPage() {
 const HELP = [
   {
     q: "How do I download my resume?",
-    a: "Open your resume in the builder and press Download PDF. PDFs are unlimited and clean on every plan, with no watermark. Pro adds Word (.docx) and Google Drive.",
+    a: "Open your resume in the builder and press Download PDF. PDFs are unlimited and clean on every plan, with no watermark. Premium adds Word (.docx) and Google Drive.",
   },
   {
     q: "Can I import the resume I already have?",
@@ -171,8 +171,8 @@ const HELP = [
     a: "Open the ATS score tab in the builder. Lettr checks what applicant tracking systems care about: a readable layout, contact details, clear dates, numbers in your bullets and more. Paste a job post to add keyword matching, and ask the analyst for rewrites. Add only what's true for you.",
   },
   {
-    q: "How do I cancel Pro?",
-    a: "If your plan renews automatically, cancel it from your dashboard: you won't be charged again, and Pro runs until the end of the time you've paid for. One-time passes don't renew, so there's nothing to cancel; they end on the date shown on your dashboard. Either way your resumes stay saved on the free plan.",
+    q: "How do I cancel Premium?",
+    a: "If your plan renews automatically, cancel it from your dashboard: you won't be charged again, and Premium runs until the end of the time you've paid for. One-time passes don't renew, so there's nothing to cancel; they end on the date shown on your dashboard. Either way your resumes stay saved on the free plan.",
   },
   {
     q: "How do I delete my account?",

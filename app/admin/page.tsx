@@ -32,8 +32,8 @@ export default async function AdminOverviewPage() {
 
   const pct = (n: number) => (overview.totalUsers === 0 ? 0 : Math.round((n / overview.totalUsers) * 100));
   const segments = [
-    { label: "Pro · paid", count: overview.paidProUsers, color: "#15803d" },
-    { label: "Pro · comp", count: overview.compedProUsers, color: "#d97706" },
+    { label: "Premium · paid", count: overview.paidProUsers, color: "#15803d" },
+    { label: "Premium · comp", count: overview.compedProUsers, color: "#d97706" },
     { label: "Free", count: overview.freeUsers, color: "#d6d3cb" },
   ];
   const circumference = 2 * Math.PI * 34;
@@ -67,7 +67,7 @@ export default async function AdminOverviewPage() {
             sub={`+${overview.signupsLast30Days} in the last 30 days`}
           />
           <AdminStatCard
-            label="Paying Pro"
+            label="Paying Premium"
             value={overview.paidProUsers.toLocaleString()}
             sub={`${pct(overview.paidProUsers)}% of users · ${overview.compedProUsers} comped`}
           />

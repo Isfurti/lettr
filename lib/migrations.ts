@@ -317,6 +317,292 @@ CREATE INDEX IF NOT EXISTS idx_resumes_parent ON resumes(parent_id);`,
   // Interview practice: the country the person is interviewing in (IN, US, UK, EU, GULF), so the
   // questions and the answer feedback follow that country's norms. Empty means neutral.
   { id: "0004_interview_market", sql: "ALTER TABLE interview_sessions ADD COLUMN IF NOT EXISTS market TEXT;" },
+  // Job feed (release 1). Only adds tables, so the previous deployment's code is unaffected.
+  // The 'simple' text-search configuration is named because Postgres rejects a generated
+  // column built from the default configuration. skill_tokens is filled in code, because the
+  // text parser mangles skills such as C++, C#, .NET and Node.js.
+  {
+    id: "0005_jobs",
+    sql: `CREATE TABLE IF NOT EXISTS jobs (
+  id TEXT PRIMARY KEY,
+  source TEXT NOT NULL,
+  source_job_id TEXT NOT NULL,
+  company_name TEXT NOT NULL,
+  title TEXT NOT NULL,
+  location_text TEXT,
+  country_code TEXT,
+  remote BOOLEAN NOT NULL DEFAULT false,
+  salary_min INTEGER,
+  salary_max INTEGER,
+  currency TEXT,
+  description_text TEXT,
+  display TEXT NOT NULL DEFAULT 'excerpt' CHECK (display IN ('full', 'excerpt')),
+  apply_url TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'expired', 'removed', 'hidden')),
+  dedupe_key TEXT,
+  first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at TIMESTAMPTZ NOT NULL,
+  skill_tokens TEXT[] NOT NULL DEFAULT '{}',
+  hidden_reason TEXT CHECK (hidden_reason IN ('scam', 'admin')),
+  content_hash TEXT,
+  search tsvector GENERATED ALWAYS AS (
+    setweight(to_tsvector('simple', coalesce(title, '')), 'A') ||
+    setweight(to_tsvector('simple', coalesce(company_name, '')), 'B') ||
+    setweight(to_tsvector('simple', coalesce(location_text, '')), 'C') ||
+    setweight(to_tsvector('simple', coalesce(description_text, '')), 'D')
+  ) STORED,
+  UNIQUE (source, source_job_id)
+);
+CREATE INDEX IF NOT EXISTS idx_jobs_search ON jobs USING GIN (search);
+CREATE INDEX IF NOT EXISTS idx_jobs_skill_tokens ON jobs USING GIN (skill_tokens);
+CREATE INDEX IF NOT EXISTS idx_jobs_status_country_seen ON jobs (status, country_code, first_seen_at DESC);
+-- No index on expires_at on purpose: it moves every day for every job, and an indexed column that changes
+-- stops Postgres updating a row in place. Expiry runs a scan once per slice, which is cheap at this size.
+CREATE INDEX IF NOT EXISTS idx_jobs_dedupe ON jobs (dedupe_key);
+
+-- One row per ingestion run of one source; the admin source-health page reads the latest per source.
+CREATE TABLE IF NOT EXISTS job_source_runs (
+  id BIGSERIAL PRIMARY KEY,
+  source TEXT NOT NULL,
+  started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  finished_at TIMESTAMPTZ,
+  fetched INTEGER NOT NULL DEFAULT 0,
+  inserted INTEGER NOT NULL DEFAULT 0,
+  updated INTEGER NOT NULL DEFAULT 0,
+  removed INTEGER NOT NULL DEFAULT 0,
+  error TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_job_source_runs_source ON job_source_runs (source, started_at DESC);`,
+  },
+  // Release 1, members. Adds only nullable columns and an index, so the previous deployment's code is unaffected.
+  // birth_date is empty for current members until they are asked. job_id and job_snapshot let a tracker row keep
+  // the job's details after the job expires; the same job cannot be tracked twice by one member.
+  {
+    id: "0006_birth_date_and_job_link",
+    sql: `ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE;
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS job_id TEXT REFERENCES jobs(id) ON DELETE SET NULL;
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS job_snapshot JSONB;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_job_applications_user_job ON job_applications (user_id, job_id) WHERE job_id IS NOT NULL;`,
+  },
+  // Release 1, matching. Three new tables, nothing changed in existing ones. Every user_id cascades, so deleting an
+  // account removes these rows. job_matches.job_id cascades so the cleanup of old jobs can delete a job members were
+  // matched to (the tracker keeps its own copy and sets its link to null instead).
+  {
+    id: "0007_matching",
+    sql: `-- What a member is looking for, built from their resume. It never holds a skill the resume lacks.
+-- removed_skills is why a skill the member removed is never suggested again.
+CREATE TABLE IF NOT EXISTS search_profiles (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  target_titles TEXT[] NOT NULL DEFAULT '{}',
+  skills TEXT[] NOT NULL DEFAULT '{}',
+  removed_skills TEXT[] NOT NULL DEFAULT '{}',
+  locations TEXT[] NOT NULL DEFAULT '{}',
+  country_code TEXT,
+  remote_ok BOOLEAN NOT NULL DEFAULT TRUE,
+  source_resume_id TEXT REFERENCES resumes(id) ON DELETE SET NULL,
+  learning_consent_at TIMESTAMPTZ,
+  consent_version TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- One row per member and job, so a dismissed job never returns and a job saved from search is never suggested.
+CREATE TABLE IF NOT EXISTS job_matches (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+  score INTEGER NOT NULL DEFAULT 0,
+  matched_terms JSONB NOT NULL DEFAULT '[]',
+  state TEXT NOT NULL DEFAULT 'suggested',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  acted_at TIMESTAMPTZ,
+  -- The India date the job was suggested on; empty for a row made by saving a job from search. It drives
+  -- the daily limit and the 14 days a Suggested job stays visible.
+  suggested_on DATE,
+  CONSTRAINT job_matches_state_check CHECK (state IN ('suggested', 'dismissed', 'saved')),
+  CONSTRAINT job_matches_user_job_key UNIQUE (user_id, job_id)
+);
+CREATE INDEX IF NOT EXISTS idx_job_matches_user_state ON job_matches (user_id, state, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_job_matches_job ON job_matches (job_id);
+CREATE INDEX IF NOT EXISTS idx_job_matches_user_day ON job_matches (user_id, suggested_on);
+
+-- A saved search that emails new jobs. Only the hash of the unsubscribe token is stored.
+CREATE TABLE IF NOT EXISTS job_alerts (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  query JSONB NOT NULL,
+  frequency TEXT NOT NULL DEFAULT 'daily',
+  last_sent_at TIMESTAMPTZ,
+  paused_at TIMESTAMPTZ,
+  unsubscribe_token_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT job_alerts_frequency_check CHECK (frequency IN ('daily', 'weekly')),
+  CONSTRAINT job_alerts_token_key UNIQUE (unsubscribe_token_hash)
+);
+CREATE INDEX IF NOT EXISTS idx_job_alerts_user ON job_alerts (user_id);`,
+  },
+  {
+    // Numbered 0008 because billing (planned as 0008) is built later, so billing becomes 0009. Nothing here has left the dev machine.
+    id: "0008_member_profiles",
+    sql: `
+-- One row per member who has a profile page. Contact details are never stored here, so they cannot leak.
+-- The address (slug) is random, never made from the name. A profile without a resume is hidden.
+CREATE TABLE IF NOT EXISTS member_profiles (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  resume_id TEXT REFERENCES resumes(id) ON DELETE SET NULL,
+  slug TEXT NOT NULL,
+  headline TEXT NOT NULL DEFAULT '',
+  show_city BOOLEAN NOT NULL DEFAULT FALSE,
+  show_links BOOLEAN NOT NULL DEFAULT FALSE,
+  -- The member's own hide switch.
+  hidden_at TIMESTAMPTZ,
+  -- Shown to other members only from this time. Empty means not scheduled, so not shown: a profile made for a
+  -- current member stays empty until their notice email goes out, then becomes that day + 14 days.
+  visible_from TIMESTAMPTZ,
+  -- When the notice email about this profile was sent (current members only).
+  notice_sent_at TIMESTAMPTZ,
+  -- Taken down by an admin after a report.
+  disabled_at TIMESTAMPTZ,
+  disabled_reason TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_member_profiles_slug ON member_profiles (slug);
+
+-- Reports about a profile, handled in /admin/profiles. Kept when the profile goes, as a record of what was reported.
+CREATE TABLE IF NOT EXISTS member_profile_reports (
+  id TEXT PRIMARY KEY,
+  profile_user_id TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  details TEXT NOT NULL DEFAULT '',
+  reporter_email TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  handled_at TIMESTAMPTZ,
+  handled_by TEXT,
+  CONSTRAINT member_profile_reports_reason_check CHECK (reason IN ('not_me', 'private_info', 'harassment', 'spam', 'other')),
+  CONSTRAINT member_profile_reports_status_check CHECK (status IN ('open', 'actioned', 'dismissed'))
+);
+CREATE INDEX IF NOT EXISTS idx_member_profile_reports_status ON member_profile_reports (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_member_profile_reports_profile ON member_profile_reports (profile_user_id);`,
+  },
+  {
+    // Billing: failed renewals, events that arrive out of order, and refunds (task 21). Nothing here has left the dev machine.
+    id: "0009_billing",
+    sql: `
+-- When the newest status event (activated, pending, halted, cancelled, charged...) was sent by Razorpay. A status event
+-- older than this is ignored, so a late "halted" cannot undo a retry that worked.
+ALTER TABLE pro_subscriptions ADD COLUMN IF NOT EXISTS last_event_at TIMESTAMPTZ;
+
+-- Where a refund that Razorpay reports is recorded. Refunds themselves are made by hand in the Razorpay dashboard.
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS refunded_at TIMESTAMPTZ;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS refund_id TEXT;
+
+-- One row per payment event the handler has acted on. The row is written first and the work (an email, a refund
+-- record) happens only if the insert succeeded, so a repeated delivery never does it twice.
+-- event_id names the thing acted on, e.g. "renewal-failed:<payment id>" or "refund:<refund id>".
+CREATE TABLE IF NOT EXISTS billing_events (
+  event_id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  payment_id TEXT,
+  received_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_billing_events_payment ON billing_events (payment_id);`,
+  },
+  {
+    // Delete all my job data (task 18). Nothing here has left the dev machine.
+    id: "0010_job_data_choices",
+    sql: `
+-- Set when the member deletes all their job data. Suggested jobs stay off while this is set, so the tracker page does
+-- not rebuild the search profile from the resume behind their back. The member clears it by turning Suggested back on.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS suggested_off_at TIMESTAMPTZ;
+-- Set at the same moment and never cleared: the one-time profile notice (backfill) skips this member, so a profile page
+-- is not made for someone who deleted their job data.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS job_data_deleted_at TIMESTAMPTZ;`,
+  },
+  {
+    // Job pages (core jobs design): how a job is worked and how much experience it asks for. Nullable columns only, so the
+    // previous deployment's code is unaffected. They are filled from the job text when a job is next ingested.
+    id: "0011_job_mode_experience",
+    sql: `ALTER TABLE jobs ADD COLUMN IF NOT EXISTS work_mode TEXT CHECK (work_mode IN ('remote', 'hybrid', 'onsite'));
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS experience_level TEXT CHECK (experience_level IN ('internship', 'fresher', '1-3', '3-5', '5+'));`,
+  },
+  {
+    // Job alerts go out at 10:30 in the member's own time zone. Empty means India time (the existing schedule).
+    id: "0012_member_time_zone",
+    sql: `ALTER TABLE users ADD COLUMN IF NOT EXISTS time_zone TEXT;`,
+  },
+  {
+    // Settings page (member design): optional phone, a work email that can be verified, and a switch that stops all alert emails.
+    // Nullable columns only, so the previous deployment's code is unaffected. One verified work address belongs to one account.
+    id: "0013_member_settings",
+    sql: `ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS work_email TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS work_email_normalised TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS work_email_verified_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS work_email_token_hash TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS work_email_token_expiry TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS alerts_off_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS alerts_on_since TIMESTAMPTZ;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_work_email_verified ON users (work_email_normalised) WHERE work_email_verified_at IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_work_email_token ON users (work_email_token_hash) WHERE work_email_token_hash IS NOT NULL;`,
+  },
+  {
+    // Own-content profile (member design): what a member writes for their profile page, and two switches for showing their phone and
+    // email. `content` stays NULL until the member first saves or imports, and while it is NULL the page is drawn from the chosen resume
+    // exactly as before, so nobody's page changes by surprise. The switches are off for every existing and new profile.
+    id: "0014_member_profile_content",
+    sql: `ALTER TABLE member_profiles ADD COLUMN IF NOT EXISTS content JSONB;
+-- Counts saves of the content, so an editor left open in an old tab cannot overwrite newer text without being told.
+ALTER TABLE member_profiles ADD COLUMN IF NOT EXISTS content_version INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE member_profiles ADD COLUMN IF NOT EXISTS show_phone BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE member_profiles ADD COLUMN IF NOT EXISTS show_email BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE member_profiles DROP CONSTRAINT IF EXISTS member_profiles_content_size;
+ALTER TABLE member_profiles ADD CONSTRAINT member_profiles_content_size CHECK (content IS NULL OR pg_column_size(content) <= 98304);`,
+  },
+  {
+    // A contact email of its own for the profile, so the email switch never has to show the address the member signs in with.
+    // Optional; the switch shows this address and nothing else. Not confirmed by email: it is the member's own choice of what to publish.
+    id: "0015_member_profile_contact_email",
+    sql: `ALTER TABLE member_profiles ADD COLUMN IF NOT EXISTS contact_email TEXT;
+ALTER TABLE member_profiles DROP CONSTRAINT IF EXISTS member_profiles_contact_email_len;
+ALTER TABLE member_profiles ADD CONSTRAINT member_profiles_contact_email_len CHECK (contact_email IS NULL OR char_length(contact_email) <= 254);
+-- A switch that was on before this column existed was agreed for the sign-in email, which is no longer ever shown. Turn those off, so the
+-- first contact email a member adds is never published on the strength of that old yes. Runs once, when the column is first added.
+UPDATE member_profiles SET show_email = FALSE WHERE show_email AND contact_email IS NULL;`,
+  },
+  {
+    // Phone and USA filters (new pages 1): whether a job is full-time, part-time, contract or an internship. A nullable column only, so
+    // the previous deployment's code is unaffected. It is filled from the job text when a job is next ingested, and stays empty where
+    // the text does not say. The check is NOT VALID: every row is empty, so there is nothing to check, and it does not scan the table.
+    id: "0016_job_type",
+    sql: `ALTER TABLE jobs ADD COLUMN IF NOT EXISTS job_type TEXT;
+ALTER TABLE jobs DROP CONSTRAINT IF EXISTS jobs_job_type_check;
+ALTER TABLE jobs ADD CONSTRAINT jobs_job_type_check CHECK (job_type IS NULL OR job_type IN ('full-time', 'part-time', 'contract', 'internship')) NOT VALID;`,
+  },
+  {
+    // Report a job (new pages 2): a member says why a job looks wrong. One row per member and job. The member link is cleared, not the
+    // report, when an account is deleted, so a report keeps counting without pointing at anyone. A new table only, so the previous
+    // deployment's code is unaffected.
+    id: "0017_job_reports",
+    sql: `CREATE TABLE IF NOT EXISTS job_reports (
+  id BIGSERIAL PRIMARY KEY,
+  job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+  user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+  reason TEXT NOT NULL CHECK (reason IN ('fee', 'messaging', 'fake', 'closed', 'other')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT job_reports_job_user_key UNIQUE (job_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_job_reports_job ON job_reports (job_id);`,
+  },
+  {
+    // Scam warning (new pages 2, screen 9): set by an admin on a job that members reported, and shown as a banner on that job's page.
+    // A nullable column only, so the previous deployment's code is unaffected.
+    id: "0018_job_scam_warning",
+    sql: `ALTER TABLE jobs ADD COLUMN IF NOT EXISTS scam_warning_at TIMESTAMPTZ;`,
+  },
 ];
 
 export function checksum(sql: string): string {

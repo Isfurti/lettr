@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const PROMISES = [
   { t: "We never invent your experience", b: "The AI rewrites what you tell it. It doesn't make up jobs, numbers or skills, and it marks where you need to add a real detail." },
   { t: "Your data stays yours", b: "We don't sell your data or show ads. Resumes are private to your account, and you can delete everything yourself, any time." },
-  { t: "Try before you sign up", b: "Build a resume, check your ATS score and get a free AI rewrite without an account." },
+  { t: "Try before you sign up", b: "Build a resume and see its ATS score without an account." },
   { t: "Priced for where you live", b: "Prices are set for your country and include GST in India, with proper GST invoices." },
   { t: "No fake numbers", b: "You won't see made-up user counts, fake reviews or borrowed company logos on Lettr. Reviews come from real users who agreed to be shown." },
 ];
@@ -41,7 +41,7 @@ export default function AboutPage() {
               ["Learn", "39 example resumes for Indian and global roles, from campus placements to senior leaders."],
               ["Grow", "Fair prices for each country, and a free plan that's genuinely useful."],
             ].map(([t, b]) => (
-              <div key={t} className="rounded-[24px] border-2 border-rule p-5">
+              <div key={t} className="rounded-2xl border border-rule p-5">
                 <p className="font-brand font-extrabold text-xl">{t}</p>
                 <p className="text-slate mt-1">{b}</p>
               </div>
@@ -68,7 +68,7 @@ export default function AboutPage() {
       </section>
 
       <section className={`${WRAP} pb-14`}>
-        <div className="max-w-3xl bg-gold-soft rounded-[28px] p-7 sm:p-9">
+        <div className="max-w-3xl bg-gold-soft rounded-2xl p-7 sm:p-9">
           <h2 className="font-brand font-extrabold text-2xl sm:text-3xl tracking-tight">A note from the founder</h2>
           <div className="mt-4 space-y-3 text-lg leading-relaxed">
             <p>

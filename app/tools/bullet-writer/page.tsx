@@ -1,16 +1,17 @@
 import { OG_IMAGE } from "@/lib/og";
 import type { Metadata } from "next";
-import { MarketingPage, WRAP, H2, Faq, faqJsonLd, CtaBand } from "@/components/marketing/MarketingPage";
+import { serviceViewer } from "@/lib/service-viewer";
+import { faqJsonLd } from "@/components/marketing/MarketingPage";
+import { ServicePage, ServiceSection, ServiceCard, ServiceFaq, ServiceCompareLine, ServiceClose } from "@/components/marketing/ServicePage";
 import { BulletWriterTool } from "@/components/marketing/BulletWriterTool";
-import { FREE_AI_REWRITES } from "@/lib/free-plan";
 
 export const metadata: Metadata = {
-  title: "Free AI Resume Bullet Point Writer | Lettr",
+  title: "AI Resume Bullet Point Writer | Lettr",
   description:
-    "Turn rough notes into strong, achievement-focused resume bullet points in seconds. Free, no account needed. Examples for sales, marketing, tech, finance and freshers.",
+    "Turn rough notes into strong, achievement-focused resume bullet points in seconds. Part of Lettr Premium. Examples for sales, marketing, tech, finance and freshers.",
   alternates: { canonical: "/tools/bullet-writer" },
   openGraph: {
-    images: [OG_IMAGE], title: "Free AI Resume Bullet Point Writer", description: "Rough notes in, strong resume bullets out. Free.", url: "/tools/bullet-writer" },
+    images: [OG_IMAGE], title: "AI Resume Bullet Point Writer", description: "Rough notes in, strong resume bullets out. Part of Lettr Premium.", url: "/tools/bullet-writer" },
 };
 
 const EXAMPLES = [
@@ -24,49 +25,58 @@ const EXAMPLES = [
 
 const FAQ = [
   { q: "What makes a good resume bullet point?", a: "Start with a strong action verb, say what you did, and finish with the result - ideally with a number (%, ₹, time saved, people, customers). Keep it to one or two lines." },
-  { q: "Is the bullet writer really free?", a: `Yes. You get one free rewrite a day without an account, and a free Lettr account includes ${FREE_AI_REWRITES} more. Pro has unlimited rewrites (fair-use limits apply).` },
+  { q: "Is the bullet writer free?", a: "No. It uses AI, so it is part of Premium, with unlimited rewrites (fair-use limits apply). The examples on this page are free to read." },
   { q: "Will the AI invent numbers?", a: "No. It only uses the facts you give it. If a number would make the bullet stronger but you didn't give one, it leaves a blank like [X]% for you to fill in with the real figure." },
   { q: "How many bullet points should each job have?", a: "Two to six. Put your most impressive result first. Older or less relevant jobs can have fewer." },
 ];
 
-export default function BulletWriterPage() {
+export default async function BulletWriterPage() {
+  const viewer = await serviceViewer();
   return (
-    <MarketingPage
-      eyebrow="Free tool"
+    <ServicePage
+      current="/tools/bullet-writer"
+      signedIn={viewer.signedIn}
+      showPremium={viewer.showPremium}
+      eyebrow="Premium tool"
       title="Resume bullet point writer"
       intro={<p>Type what you did in plain words. Get three strong, achievement-focused bullet points you can paste into your resume.</p>}
       jsonLd={[
         faqJsonLd(FAQ),
-        { "@context": "https://schema.org", "@type": "WebApplication", name: "Lettr resume bullet point writer", applicationCategory: "BusinessApplication", operatingSystem: "Any", offers: { "@type": "Offer", price: "0", priceCurrency: "INR" } },
+        { "@context": "https://schema.org", "@type": "WebApplication", name: "Lettr resume bullet point writer", applicationCategory: "BusinessApplication", operatingSystem: "Any" },
       ]}
     >
-      <section className={`${WRAP} pb-14`}>
+      <ServiceSection>
         <BulletWriterTool />
-      </section>
+      </ServiceSection>
 
-      <section className="bg-white border-y border-rule">
-        <div className={`${WRAP} py-14`}>
-          <h2 className={H2}>The formula: verb + what you did + result</h2>
-          <p className="mt-3 text-lg text-slate max-w-2xl">Recruiters skim. A bullet that starts with what you did and ends with a number tells your story in two seconds.</p>
-          <div className="mt-8 grid md:grid-cols-2 gap-4">
-            {EXAMPLES.map((e) => (
-              <div key={e.role} className="rounded-[24px] border-2 border-rule p-5">
-                <p className="text-sm font-extrabold uppercase tracking-wide text-brand-blue">{e.role}</p>
-                <p className="mt-2 text-slate line-through decoration-red-400">{e.before}</p>
-                <p className="mt-2 font-bold">{e.after}</p>
-              </div>
-            ))}
-          </div>
-          <p className="mt-4 text-sm text-slate">Examples only. Use your own real numbers.</p>
+      <ServiceSection
+        title="The formula: verb + what you did + result"
+        intro={<p>Recruiters skim. A bullet that starts with what you did and ends with a number tells your story in two seconds.</p>}
+      >
+        <div className="grid md:grid-cols-2 gap-4">
+          {EXAMPLES.map((e) => (
+            <ServiceCard key={e.role}>
+              <p className="text-sm font-extrabold uppercase tracking-wide text-brand-blue">{e.role}</p>
+              <p className="mt-2 text-slate line-through decoration-red-400">{e.before}</p>
+              <p className="mt-2 font-bold">{e.after}</p>
+            </ServiceCard>
+          ))}
         </div>
-      </section>
+        <p className="mt-4 text-sm text-slate">Examples only. Use your own real numbers.</p>
+      </ServiceSection>
 
-      <section className={`${WRAP} py-14`}>
-        <h2 className={`${H2} mb-6`}>Questions</h2>
-        <Faq items={FAQ} />
-      </section>
+      <ServiceSection title="Questions">
+        <ServiceFaq items={FAQ} />
+      </ServiceSection>
 
-      <CtaBand title="Write the whole resume this way" text="Lettr's builder rewrites any bullet in one tap, scores your resume and checks it against the job." />
-    </MarketingPage>
+      <ServiceCompareLine />
+
+      <ServiceClose
+        title="Write the whole resume this way"
+        text="Lettr's builder rewrites any bullet in one tap, scores your resume and checks it against the job."
+        href="/builder/new"
+        label="Build my resume, free"
+      />
+    </ServicePage>
   );
 }

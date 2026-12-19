@@ -8,7 +8,7 @@ import { limitTier, PLAN_LIMITS, type LimitTier, type UsagePeriod } from "./limi
 /**
  * How much of a limited feature someone has used, and recording a new use.
  * Free plan: once per person for life, matched on the account, the email and
- * the browser. Older free accounts and Pro: per calendar month.
+ * the browser. Older free accounts and Premium: per calendar month.
  */
 
 const DEVICE_COOKIE = "lettr_did";
@@ -49,7 +49,7 @@ export async function usageContext(user: {
 }
 
 /** Features counted once per person on the free plan. */
-export type FreeFeature = "cover_letter" | "ats_analyst" | "interview" | "interview_feedback" | "rewrite" | "pdf_clean" | "fresher_bullet" | "fix" | "tailor" | "linkedin";
+export type FreeFeature = "cover_letter" | "ats_analyst" | "interview" | "interview_feedback" | "rewrite" | "pdf_clean" | "fresher_bullet" | "fix" | "tailor" | "linkedin" | "follow_up";
 
 /** Uses so far: for life on the free plan, this month otherwise. */
 export async function usedSoFar(ctx: UsageContext, feature: Exclude<FreeFeature, "rewrite" | "pdf_clean">): Promise<number> {

@@ -10,7 +10,7 @@ import type { ResumeData } from "@/lib/types";
 
 /**
  * Cover letter or resignation letter as a PDF in one of ten designs.
- * `inline: true` returns it for the preview instead of as a download. Pro
+ * `inline: true` returns it for the preview instead of as a download. Premium
  * designs are checked here too, since the design comes from the request.
  */
 export async function POST(req: Request) {
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
 
   const user = await getUserById(userId);
   const ctx = await usageContext(user ?? { id: userId, email: session.user.email });
-  // Previews of Pro designs are allowed so people can see them; downloads aren't.
+  // Previews of Premium designs are allowed so people can see them; downloads aren't.
   const check = canUseLetterTemplate(ctx.tier, design);
   if (!check.allowed && !r.inline) return NextResponse.json({ error: check.reason, upgradeRequired: true }, { status: 402 });
 

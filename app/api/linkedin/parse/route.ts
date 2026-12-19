@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   const userId = (session.user as { id: string }).id;
 
   const user = await getUserById(userId);
-  if (user?.plan !== "pro") return NextResponse.json({ error: "The LinkedIn tools are a Pro feature.", upgradeRequired: true }, { status: 402 });
+  if (user?.plan !== "pro") return NextResponse.json({ error: "The LinkedIn tools are a Premium feature.", upgradeRequired: true }, { status: 402 });
 
   const rate = await checkAndRecordRateLimit(userId, "linkedin-parse", 10, 10);
   if (!rate.allowed) {

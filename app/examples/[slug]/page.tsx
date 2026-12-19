@@ -72,7 +72,7 @@ export default async function ExamplePage({ params }: { params: Promise<{ slug: 
               </h1>
             </div>
 
-            <div className="bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-6 sm:p-7">
+            <div className="bg-white border border-rule rounded-2xl p-6 sm:p-7">
               <p className="font-extrabold text-lg">Why this works</p>
               <ul className="mt-3 flex flex-col gap-3">
                 {e.why.map((w) => (
@@ -92,14 +92,14 @@ export default async function ExamplePage({ params }: { params: Promise<{ slug: 
               </p>
             </div>
 
-            <div className="bg-brand-blue-soft rounded-[24px] p-6">
+            <div className="bg-brand-blue-soft rounded-2xl p-6">
               <p className="font-extrabold">Already have a resume?</p>
-              <p className="mt-1 text-slate">See how it compares: get a free score and the fixes that matter.</p>
+              <p className="mt-1 text-slate">See how it compares: get a score and the fixes that matter with the checker (Premium).</p>
               <Link
                 href="/resume-checker"
-                className="btn-press mt-4 inline-flex items-center min-h-11 px-5 rounded-full bg-white border-2 border-ink font-bold"
+                className="mt-4 inline-flex items-center min-h-11 px-5 rounded-full bg-white border border-ink font-bold"
               >
-                Check my resume free
+                Check my resume
               </Link>
             </div>
           </div>
@@ -111,7 +111,7 @@ export default async function ExamplePage({ params }: { params: Promise<{ slug: 
           <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {guidesForExample(e.slug).map((g) => (
               <li key={g.slug}>
-                <Link href={`/guides/${g.slug}`} className="flex items-center justify-between gap-3 min-h-14 px-5 py-3 rounded-2xl bg-white border-2 border-rule hover:border-ink font-bold transition-colors">
+                <Link href={`/guides/${g.slug}`} className="flex items-center justify-between gap-3 min-h-14 px-5 py-3 rounded-2xl bg-white border border-rule hover:border-ink font-bold transition-colors">
                   {g.title}
                   <span aria-hidden="true" className="text-brand-blue">→</span>
                 </Link>

@@ -22,7 +22,7 @@ const Schema = z.object({
 export async function POST(req: Request) {
   const session = await auth();
   const userId = (session?.user as { id?: string } | undefined)?.id;
-  if (!userId) return NextResponse.json({ error: "Create a free account to get the analyst's advice.", signup: true }, { status: 401 });
+  if (!userId) return NextResponse.json({ error: "Sign in to use the AI analyst. It is part of Premium.", signup: true }, { status: 401 });
 
   const parsed = Schema.safeParse(await req.json().catch(() => null));
   const resume = parsed.success ? (parsed.data.resume as ResumeData) : null;

@@ -89,7 +89,7 @@ function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="btn-press w-full min-h-12 rounded-full bg-brand-blue text-white font-bold shadow-[0_5px_0_var(--brand-blue-deep)] disabled:opacity-60"
+          className="w-full min-h-12 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60"
         >
           {loading ? "Signing in…" : "Sign in"}
         </button>

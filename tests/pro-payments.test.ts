@@ -66,9 +66,8 @@ function fakeRazorpay() {
 
 describe("Pro pass pricing", () => {
   it("charges the India prices in paise", () => {
-    expect(passAmountMinor(REGION_PRICES.IN, "monthly")).toBe(39900);
-    expect(passAmountMinor(REGION_PRICES.IN, "quarter")).toBe(99900);
-    expect(passAmountMinor(REGION_PRICES.IN, "yearly")).toBe(329900);
+    expect(passAmountMinor(REGION_PRICES.IN, "monthly")).toBe(146000);
+    expect(passAmountMinor(REGION_PRICES.IN, "quarter")).toBe(349000);
   });
 
   it("only takes rupees until international payments are switched on", () => {
@@ -151,6 +150,15 @@ describe("paying for Pro", () => {
 });
 
 describe("checkout routes", () => {
+  it("no longer sells the yearly plan", async () => {
+    const user = await newUser();
+    signedIn.userId = user.id;
+    const sent = fakeRazorpay();
+    const res = await checkout(json({ plan: "yearly" }));
+    expect(res.status).toBe(400);
+    expect(sent).toHaveLength(0);
+  });
+
   it("makes an order for the server's price, not one sent by the browser", async () => {
     const user = await newUser();
     signedIn.userId = user.id;
@@ -159,7 +167,7 @@ describe("checkout routes", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.keyId).toBe("rzp_test_key");
-    expect(sent[0].amount).toBe(99900);
+    expect(sent[0].amount).toBe(349000);
     expect(sent[0].currency).toBe("INR");
     expect(sent[0].notes.userId).toBe(user.id);
   });

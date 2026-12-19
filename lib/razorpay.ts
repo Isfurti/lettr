@@ -103,6 +103,7 @@ async function rzp<T>(path: string, init: { method: "GET" | "POST"; body?: unkno
       "Content-Type": "application/json",
     },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    signal: AbortSignal.timeout(15_000), // a Razorpay call that hangs must not hold a whole run until the platform kills it
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok || !body?.id) {
@@ -118,6 +119,8 @@ export type RazorpaySubscription = {
   status: string;
   /** Unix seconds; the end of the period that's been paid for. */
   current_end: number | null;
+  /** Razorpay's hosted page for this subscription. On a pending one it is where the customer pays the due amount (on a halted one it only saves a new card, without collecting the missed payment). */
+  short_url?: string | null;
   notes?: Record<string, string>;
 };
 
@@ -161,11 +164,33 @@ export async function fetchSubscription(id: string): Promise<RazorpaySubscriptio
   return rzp<RazorpaySubscription>(`/subscriptions/${encodeURIComponent(id)}`, { method: "GET" }, "load the subscription");
 }
 
-/** Stops future charges. Pro keeps running until the end of the period already paid for. */
+/**
+ * The subscription an invoice belongs to, or null. A failed renewal payment can name its invoice but not its
+ * subscription, so the webhook looks the subscription up here.
+ */
+export async function fetchInvoiceSubscriptionId(invoiceId: string): Promise<string | null> {
+  const invoice = await rzp<{ subscription_id?: string | null }>(
+    `/invoices/${encodeURIComponent(invoiceId)}`,
+    { method: "GET" },
+    "load the invoice"
+  );
+  return invoice.subscription_id ?? null;
+}
+
+/** Stops future charges. Premium keeps running until the end of the period already paid for. */
 export async function cancelSubscriptionAtCycleEnd(id: string): Promise<RazorpaySubscription> {
   return rzp<RazorpaySubscription>(
     `/subscriptions/${encodeURIComponent(id)}/cancel`,
     { method: "POST", body: { cancel_at_cycle_end: 1 } },
+    "cancel the subscription"
+  );
+}
+
+/** Stops the subscription now, with no refund. Used when the member's account is deleted, so nothing renews. */
+export async function cancelSubscriptionNow(id: string): Promise<RazorpaySubscription> {
+  return rzp<RazorpaySubscription>(
+    `/subscriptions/${encodeURIComponent(id)}/cancel`,
+    { method: "POST", body: { cancel_at_cycle_end: 0 } },
     "cancel the subscription"
   );
 }

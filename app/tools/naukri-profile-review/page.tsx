@@ -1,6 +1,8 @@
 import { OG_IMAGE } from "@/lib/og";
 import type { Metadata } from "next";
-import { MarketingPage, WRAP, H2, Faq, faqJsonLd, CtaBand } from "@/components/marketing/MarketingPage";
+import { serviceViewer } from "@/lib/service-viewer";
+import { faqJsonLd } from "@/components/marketing/MarketingPage";
+import { ServicePage, ServiceSection, ServiceFaq, ServiceCompareLine, ServiceClose } from "@/components/marketing/ServicePage";
 import { NaukriReview } from "@/components/tools/NaukriReview";
 
 export const metadata: Metadata = {
@@ -18,20 +20,31 @@ const FAQ = [
   { q: "Is this connected to Naukri?", a: "No. Lettr is not affiliated with Naukri. You copy text from your profile into the boxes." },
 ];
 
-export default function Page() {
+export default async function Page() {
+  const viewer = await serviceViewer();
   return (
-    <MarketingPage
+    <ServicePage
+      current="/tools/naukri-profile-review"
+      signedIn={viewer.signedIn}
+      showPremium={viewer.showPremium}
       eyebrow="Free tool"
       title="Naukri profile review"
       intro={<p>Paste your Naukri resume headline, summary and key skills. See what to fix first, in seconds.</p>}
       jsonLd={[faqJsonLd(FAQ)]}
     >
-      <NaukriReview />
-      <section className={`${WRAP} pb-16`}>
-        <h2 className={H2}>Questions</h2>
-        <div className="mt-6"><Faq items={FAQ} /></div>
-      </section>
-      <CtaBand title="Make the resume behind the profile impossible to skip." text="Build it free, check it for free, and apply with a resume that reads clean." />
-    </MarketingPage>
+      <ServiceSection>
+        <NaukriReview />
+      </ServiceSection>
+      <ServiceSection title="Questions">
+        <ServiceFaq items={FAQ} />
+      </ServiceSection>
+      <ServiceCompareLine />
+      <ServiceClose
+        title="Make the resume behind the profile impossible to skip."
+        text="Build it free, check it for free, and apply with a resume that reads clean."
+        href="/builder/new"
+        label="Build my resume, free"
+      />
+    </ServicePage>
   );
 }

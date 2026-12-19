@@ -77,7 +77,7 @@ export async function completeGuestExport(navigate: (path: string) => void): Pro
   // 2), don't just fail and silently discard everything they wrote - retry
   // once with a guaranteed-free template so their actual content survives.
   // They can switch templates again from the real editor once they see
-  // which ones need Pro.
+  // which ones need Premium.
   let effectiveTemplate = draft.template;
   if (createRes.status === 402) {
     effectiveTemplate = "classic";

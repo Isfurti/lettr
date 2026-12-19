@@ -23,7 +23,7 @@ export async function POST(req: Request) {
 
   const userId = (session.user as { id: string }).id;
 
-  // Pro-only - this is the most expensive AI feature by far (up to 5
+  // Premium-only - this is the most expensive AI feature by far (up to 5
   // Anthropic calls per single message), so it's the one gated by plan
   // rather than just capped, unlike bullet/summary AI.
   const user = await getUserById(userId);

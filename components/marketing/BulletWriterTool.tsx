@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { FREE_AI_REWRITES } from "@/lib/free-plan";
 
 /** The free bullet-point writer on /tools/bullet-writer. */
 export function BulletWriterTool() {
@@ -22,20 +21,19 @@ export function BulletWriterTool() {
       setError({ text: "Write what you did first, even roughly." });
       return;
     }
+    if (!signedIn) {
+      // AI is Premium only (since 18 Dec 2026): no call for visitors.
+      setError({ text: "AI rewriting is part of Premium.", signup: true, upgrade: true });
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      const res = signedIn
-        ? await fetch("/api/ai/generate-bullets", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ roughBullet: text, role: role || "professional", detail: detail.trim() || undefined }),
-          })
-        : await fetch("/api/ai/guest-rewrite", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ kind: "bullet", text, role: role || undefined, detail: detail.trim() || undefined }),
-          });
+      const res = await fetch("/api/ai/generate-bullets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roughBullet: text, role: role || "professional", detail: detail.trim() || undefined }),
+      });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError({ text: body.error ?? "Couldn't rewrite that right now.", signup: body.signup, upgrade: body.upgradeRequired });
@@ -50,7 +48,7 @@ export function BulletWriterTool() {
   }
 
   return (
-    <div className="bg-white border-2 border-ink rounded-[28px] shadow-[6px_6px_0_var(--ink)] p-5 sm:p-7">
+    <div className="bg-white border border-rule rounded-2xl p-5 sm:p-7">
       <div className="grid gap-3">
         <label className="block">
           <span className="text-sm font-bold text-slate">Your job title</span>
@@ -77,21 +75,22 @@ export function BulletWriterTool() {
           />
         </label>
       </div>
-      <button type="button" onClick={rewrite} disabled={busy} className="btn-press mt-4 inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_4px_0_var(--brand-blue-deep)] disabled:opacity-60">
+      <button type="button" onClick={rewrite} disabled={busy} className="mt-4 inline-flex items-center min-h-12 px-6 rounded-full bg-brand-blue text-white font-bold disabled:opacity-60">
         {busy ? "Writing…" : "✦ Write my bullet"}
       </button>
-      {!signedIn && <p className="text-xs text-slate mt-2">One free rewrite a day without an account. A free account gets {FREE_AI_REWRITES} more.</p>}
+      <p className="text-xs text-slate mt-2">The bullet writer uses AI, so it is part of Premium.</p>
       {error && (
         <p className="text-sm text-red-700 mt-3">
           {error.text}{" "}
           {error.signup && (
-            <Link href="/signup" className="font-bold underline">
-              Create a free account
+            <Link href="/login" className="font-bold underline">
+              Sign in
             </Link>
           )}
+          {error.signup && error.upgrade && " · "}
           {error.upgrade && (
             <Link href="/pricing" className="font-bold underline">
-              See Pro
+              See Premium
             </Link>
           )}
         </p>

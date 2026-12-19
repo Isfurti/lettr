@@ -39,7 +39,7 @@ export function pickTemplates(stage: Stage, field: Field, priority: Priority): P
     add("ribbon", "A bold accent ribbon beside your name and pill-shaped section labels.");
     add("sidebar", "Two columns with a coloured rail. Eye-catching, though a single column is safer for software.");
   }
-  // Never send someone only to Pro templates: if neither pick is free, the second becomes the free one that fits.
+  // Never send someone only to Premium templates: if neither pick is free, the second becomes the free one that fits.
   if (!picks.some((p) => isTemplateFree(p.id))) {
     picks[1] = priority === "safe"
       ? { id: "classic", reason: "Free, and plain single column that hiring software reads well." }

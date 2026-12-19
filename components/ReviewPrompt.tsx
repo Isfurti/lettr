@@ -126,7 +126,7 @@ export function ReviewPrompt() {
       aria-labelledby="review-prompt-title"
       className="fixed z-[60] inset-x-0 bottom-0 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[380px] rise"
     >
-      <div className="bg-white border-2 border-ink rounded-t-[28px] sm:rounded-[28px] shadow-[0_-8px_30px_rgba(4,22,50,0.18)] sm:shadow-[6px_6px_0_var(--ink)] p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-h-[85vh] overflow-y-auto">
+      <div className="bg-white border border-rule rounded-t-2xl sm:rounded-2xl shadow-[0_-8px_30px_rgba(4,22,50,0.18)] sm:shadow-[0_8px_30px_rgba(4,22,50,0.18)] p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-h-[85vh] overflow-y-auto">
         {thanks ? (
           <div className="text-center py-2">
             <p className="font-brand font-extrabold text-2xl">Thank you!</p>
@@ -173,7 +173,7 @@ export function ReviewPrompt() {
                     onChange={(e) => setLikes(e.target.value)}
                     rows={2}
                     maxLength={1200}
-                    className="mt-1 w-full rounded-2xl border-2 border-rule px-4 py-3 text-base focus:border-brand-blue outline-none resize-none"
+                    className="mt-1 w-full rounded-2xl border border-rule px-4 py-3 text-base focus:border-brand-blue outline-none resize-none"
                   />
                 </label>
                 <label className="block">
@@ -183,7 +183,7 @@ export function ReviewPrompt() {
                     onChange={(e) => setImprove(e.target.value)}
                     rows={2}
                     maxLength={1200}
-                    className="mt-1 w-full rounded-2xl border-2 border-rule px-4 py-3 text-base focus:border-brand-blue outline-none resize-none"
+                    className="mt-1 w-full rounded-2xl border border-rule px-4 py-3 text-base focus:border-brand-blue outline-none resize-none"
                   />
                 </label>
                 <label className="flex items-start gap-3 text-sm">
@@ -207,7 +207,7 @@ export function ReviewPrompt() {
               <button
                 type="submit"
                 disabled={sending || !rating}
-                className="btn-press inline-flex items-center min-h-11 px-6 rounded-full bg-brand-blue text-white font-bold shadow-[0_4px_0_var(--brand-blue-deep)] disabled:opacity-50"
+                className="inline-flex items-center min-h-11 px-6 rounded-full bg-brand-blue text-white font-bold disabled:opacity-50"
               >
                 {sending ? "Sending…" : "Send"}
               </button>

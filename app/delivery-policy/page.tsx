@@ -5,7 +5,7 @@ import { COMPANY, operatorName } from "@/lib/company";
 
 export const metadata: Metadata = {
   title: "Delivery Policy | Lettr",
-  description: "How and when Lettr Pro is delivered after you pay.",
+  description: "How and when Lettr Premium is delivered after you pay.",
   alternates: { canonical: "/delivery-policy" },
   robots: { index: true, follow: true },
 };
@@ -22,19 +22,19 @@ const SECTIONS: LegalSection[] = [
     title: "Online service only",
     body: (
       <p>
-        Lettr is an online resume builder. Nothing is shipped: there are no physical goods and no shipping charges. Pro is
+        Lettr is an online resume builder. Nothing is shipped: there are no physical goods and no shipping charges. Premium is
         delivered to your Lettr account at getlettr.com.
       </p>
     ),
   },
   {
     id: "when",
-    title: "When you get Pro",
+    title: "When you get Premium",
     body: (
       <p>
-        Pro switches on as soon as your payment goes through, usually within seconds. You get a confirmation email, and the
+        Premium switches on as soon as your payment goes through, usually within seconds. You get a confirmation email, and the
         GST invoice is on your dashboard. Your resumes and downloads are available straight away, on any device you sign in
-        on. When your plan renews, Pro carries on without a break and the new invoice appears on your dashboard.
+        on. When your plan renews, Premium carries on without a break and the new invoice appears on your dashboard.
       </p>
     ),
   },
@@ -43,7 +43,7 @@ const SECTIONS: LegalSection[] = [
     title: "If something goes wrong",
     body: (
       <p>
-        If you paid and Pro hasn&apos;t switched on within 30 minutes, email {mail} with the email on your account and we&apos;ll
+        If you paid and Premium hasn&apos;t switched on within 30 minutes, email {mail} with the email on your account and we&apos;ll
         sort it out, or refund you under our <Link href="/refund-policy">refund policy</Link>. Lettr is run by {operatorName()}.
       </p>
     ),
@@ -55,7 +55,7 @@ export default function DeliveryPolicyPage() {
     <LegalPage
       title="Delivery Policy"
       updated="12 November 2026"
-      intro={<p>How Lettr Pro reaches you after you pay.</p>}
+      intro={<p>How Lettr Premium reaches you after you pay.</p>}
       sections={SECTIONS}
     />
   );
