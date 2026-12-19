@@ -86,7 +86,7 @@ export default function RefundPolicyPage() {
   return (
     <LegalPage
       title="Cancellation & Refund Policy"
-      updated="12 November 2026"
+      updated="19 December 2026"
       intro={<p>Short and plain: what you pay for, when it ends, and when you get money back.</p>}
       sections={SECTIONS}
     />

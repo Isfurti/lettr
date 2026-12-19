@@ -21,7 +21,7 @@ export default async function NewResumeEntryPage({
     // ?tab=cover-letter (from the cover letter page) opens that tab; the builder checks the name.
     const tabQuery = tab && /^[a-z-]+$/.test(tab) ? `?tab=${tab}` : "";
     if (latest && !template) redirect(`/builder/${latest.id}${tabQuery}`);
-    return <StartResume template={template || "classic"} fallbackId={latest?.id} />;
+    return <StartResume template={template || "classic"} fallbackId={latest?.id} tab={tabQuery ? tab : undefined} />;
   }
 
   return <GuestResumeEditor initialTemplate={template || "classic"} />;

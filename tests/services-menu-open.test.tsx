@@ -29,7 +29,7 @@ describe("Services opened", () => {
     expect(h).toContain('id="services-menu"');
     expect(h).toContain('aria-label="Services"');
     expect(h.match(/<a /g)).toHaveLength(7);
-    expect(h.match(/>Premium</g)).toHaveLength(5);
+    expect(h.match(/>Premium</g)).toHaveLength(4);
     expect(h).toContain('href="/builder/new?tab=cover-letter"');
     expect(h).toContain('href="/dashboard/interview"');
     expect(h).not.toContain("LinkedIn");
@@ -50,13 +50,13 @@ describe("Services opened", () => {
     const free = renderToStaticMarkup(
       <MemberMenu isAdmin={false} plan="free" />,
     );
-    expect(free).toContain('id="member-menu-services"');
+    expect(free).toMatch(/aria-controls="[^"]+"/);
     expect(free).toContain('href="/builder/new?tab=tailor"');
-    expect(free.match(/>Premium</g)).toHaveLength(5);
+    expect(free.match(/>Premium</g)).toHaveLength(4);
     const paid = renderToStaticMarkup(
       <MemberMenu isAdmin={false} plan="pro" />,
     );
-    expect(paid).toContain('id="member-menu-services"');
+    expect(paid).toMatch(/aria-controls="[^"]+"/);
     expect(paid).not.toContain(">Premium<");
   });
 });

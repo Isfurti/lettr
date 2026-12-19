@@ -37,8 +37,8 @@ describe("the services list", () => {
 
   it("marks exactly the Premium services: the builder and the tracker stay free", () => {
     const premium = SERVICES.filter((s) => s.premium).map((s) => s.label);
+    // The checker is not tagged: its score and 3 keywords are free, only the AI analyst is Premium.
     expect(premium).toEqual([
-      "ATS resume checker",
       "AI resume help",
       "Cover letters",
       "Interview practice",
@@ -84,7 +84,7 @@ describe("ServicesList", () => {
     const free = renderToStaticMarkup(
       <ServicesList showPremium linkClassName={link} />,
     );
-    expect(free.match(/>Premium</g)).toHaveLength(5);
+    expect(free.match(/>Premium</g)).toHaveLength(4);
     expect(free).toContain("Rewrites, fixer, tailoring and agent");
     const paid = renderToStaticMarkup(
       <ServicesList showPremium={false} linkClassName={link} />,
@@ -147,7 +147,8 @@ describe("the Services menus in the member pages", () => {
     expect(services).toBeGreaterThan(dash);
     expect(services).toBeLessThan(apps);
     expect(h).toContain('aria-expanded="false"');
-    expect(h).toContain('aria-controls="member-menu-services"');
+    // Closed: no aria-controls pointing at a list that is not there.
+    expect(h).not.toContain("aria-controls");
     expect(h).not.toContain("Cover letters");
   });
 });

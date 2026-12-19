@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { signOut } from "next-auth/react";
 import {
   Home,
@@ -43,12 +43,14 @@ const iconClass = "w-4 h-4 shrink-0";
  */
 function ServicesGroup({ showPremium }: { showPremium: boolean }) {
   const [open, setOpen] = useState(false);
+  // The menu is rendered twice (left column and under the page on a phone), so the id is made per copy.
+  const listId = useId();
   return (
     <div>
       <button
         type="button"
         aria-expanded={open}
-        aria-controls="member-menu-services"
+        aria-controls={open ? listId : undefined}
         onClick={() => setOpen((o) => !o)}
         className={`${row} text-left`}
       >
