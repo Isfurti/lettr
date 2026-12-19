@@ -38,7 +38,9 @@ export async function FeaturePreviewPage({ page }: { page: FeaturePage }) {
 
   return (
     <ServicePage
+      current={`/${page.slug}`}
       signedIn={signedIn}
+      showPremium={user?.plan !== "pro"}
       eyebrow={page.eyebrow}
       title={page.title}
       intro={<p>{page.intro}</p>}

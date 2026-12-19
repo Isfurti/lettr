@@ -52,7 +52,9 @@ export default async function CoverLetterWriterPage() {
 
   return (
     <ServicePage
+      current="/tools/cover-letter-writer"
       signedIn={signedIn}
+      showPremium={!pro}
       eyebrow="Premium tool"
       title="Cover letter writer"
       intro={<p>Paste the job post. Lettr writes a short, specific cover letter from your own resume, ready to edit and send.</p>}
@@ -83,7 +85,7 @@ export default async function CoverLetterWriterPage() {
           </p>
         }
       >
-        <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {LETTER_TEMPLATES.map((t) => (
             <li key={t.id} className="relative">
               <Image
@@ -110,7 +112,7 @@ export default async function CoverLetterWriterPage() {
       </ServiceSection>
 
       <ServiceSection title="The four-part cover letter">
-        <div className="grid lg:grid-cols-2 gap-4">
+        <div className="grid xl:grid-cols-2 gap-4">
           <ServiceCard>
             <ol className="space-y-4">
               {STEPS.map((s, i) => (

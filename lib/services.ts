@@ -12,7 +12,7 @@ export type ServiceItem = {
 };
 
 export const SERVICES: ServiceItem[] = [
-  { href: "/builder/new", label: "Resume builder", note: "Templates, colours, PDF and Word export" },
+  { href: "/builder/new", label: "Resume builder", note: "Templates, colours and PDF export. Word export is Premium" },
   { href: "/resume-checker", label: "ATS resume checker", note: "ATS score, keywords and AI analyst", tab: "match" },
   { href: "/tools/bullet-writer", label: "AI resume help", note: "Rewrites, fixer, tailoring and agent", tab: "tailor", premium: true },
   { href: "/tools/cover-letter-writer", label: "Cover letters", note: "AI-written, with designs", tab: "cover-letter", premium: true },

@@ -1,6 +1,6 @@
 import { OG_IMAGE } from "@/lib/og";
 import type { Metadata } from "next";
-import { auth } from "@/lib/auth";
+import { serviceViewer } from "@/lib/service-viewer";
 import { faqJsonLd } from "@/components/marketing/MarketingPage";
 import { ServicePage, ServiceSection, ServiceCard, ServiceFaq, ServiceCompareLine, ServiceClose } from "@/components/marketing/ServicePage";
 import { BulletWriterTool } from "@/components/marketing/BulletWriterTool";
@@ -31,10 +31,12 @@ const FAQ = [
 ];
 
 export default async function BulletWriterPage() {
-  const session = await auth();
+  const viewer = await serviceViewer();
   return (
     <ServicePage
-      signedIn={Boolean(session?.user)}
+      current="/tools/bullet-writer"
+      signedIn={viewer.signedIn}
+      showPremium={viewer.showPremium}
       eyebrow="Premium tool"
       title="Resume bullet point writer"
       intro={<p>Type what you did in plain words. Get three strong, achievement-focused bullet points you can paste into your resume.</p>}

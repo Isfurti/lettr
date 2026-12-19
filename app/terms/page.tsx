@@ -168,10 +168,17 @@ const SECTIONS: LegalSection[] = [
     title: "Cancelling and refunds",
     body: (
       <>
-        <p>
-          Passes don&apos;t renew, so there is nothing to cancel and you won&apos;t be charged again unless you buy another
-          pass. You keep Premium until the end of the time you paid for.
-        </p>
+        {RENEWING ? (
+          <p>
+            You can cancel any time from your dashboard. You won&apos;t be charged again, and you keep Premium until the end
+            of the time you paid for. One-time passes bought earlier don&apos;t renew, so there is nothing to cancel on them.
+          </p>
+        ) : (
+          <p>
+            Passes don&apos;t renew, so there is nothing to cancel and you won&apos;t be charged again unless you buy another
+            pass. You keep Premium until the end of the time you paid for.
+          </p>
+        )}
         <p>
           Payments are not refundable for time already started, except where the law requires it or where we made a
           mistake. If you were charged twice or charged in error, contact us through {mail} within 7 days and we&apos;ll refund it.

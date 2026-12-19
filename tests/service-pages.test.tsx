@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 
-const state: { user: { id: string } | null } = { user: null };
+const state: { user: { id: string; plan?: string } | null } = { user: null };
 vi.mock("@/lib/auth", () => ({
   auth: async () => (state.user ? { user: state.user } : null),
 }));
@@ -52,6 +52,7 @@ describe("ServicePage layout", () => {
   it("shows the shared header, a navy hero with a gold pill, then the footer", () => {
     const html = renderToStaticMarkup(
       <ServicePage
+        showPremium
         signedIn
         eyebrow="Premium tool"
         title="Cover letter writer"
@@ -73,7 +74,13 @@ describe("ServicePage layout", () => {
 
   it("passes a visitor through to the header as signed out", () => {
     const html = renderToStaticMarkup(
-      <ServicePage signedIn={false} eyebrow="Free tool" title="T" intro="i">
+      <ServicePage
+        showPremium
+        signedIn={false}
+        eyebrow="Free tool"
+        title="T"
+        intro="i"
+      >
         x
       </ServicePage>,
     );
@@ -83,6 +90,7 @@ describe("ServicePage layout", () => {
   it("escapes < in JSON-LD so a page cannot close the script tag", () => {
     const html = renderToStaticMarkup(
       <ServicePage
+        showPremium
         signedIn={false}
         eyebrow="e"
         title="T"
@@ -171,6 +179,11 @@ describe("the other service pages, rendered", () => {
     expect(html).toContain('data-testid="checker-tool"');
     expect(html).toContain("Is it free?");
     expect(html).toContain("sticky");
+    expect(html).toContain("/pricing/compare");
+    expect(html).toContain("Check it, fix it, then apply");
+    expect(html).toContain(
+      "Lettr scores your resume, shows what to fix and checks it against the job.",
+    );
     expect(html).toContain("application/ld+json");
     expect(html).not.toMatch(PRICE);
   });
@@ -212,13 +225,13 @@ describe("the other service pages, rendered", () => {
 describe("member phone footer room", () => {
   it("a member gets room under the footer for the floating bar; a visitor does not", () => {
     const member = renderToStaticMarkup(
-      <ServicePage signedIn eyebrow="e" title="T" intro="i">
+      <ServicePage showPremium signedIn eyebrow="e" title="T" intro="i">
         x
       </ServicePage>,
     );
     expect(member).toContain("pb-24 sm:pb-0");
     const visitor = renderToStaticMarkup(
-      <ServicePage signedIn={false} eyebrow="e" title="T" intro="i">
+      <ServicePage showPremium signedIn={false} eyebrow="e" title="T" intro="i">
         x
       </ServicePage>,
     );
@@ -258,5 +271,77 @@ describe("every public service page uses the new layout", () => {
         "FeaturePreviewPage",
       );
     }
+  });
+});
+
+describe("the services column", () => {
+  it("lists every service, marks the current page, tags AI services for non-Premium readers", () => {
+    const h = renderToStaticMarkup(
+      <ServicePage
+        showPremium
+        signedIn={false}
+        current="/interview-practice"
+        eyebrow="e"
+        title="T"
+        intro="i"
+      >
+        x
+      </ServicePage>,
+    );
+    // Phone row and tablet column both carry the list.
+    expect(h.match(/aria-label="Services"/g)).toHaveLength(2);
+    expect(h).toContain('href="/job-tracker"');
+    expect(h).toContain('href="/tools/cover-letter-writer"');
+    expect(h).toContain('href="/builder/new"');
+    expect(h).not.toMatch(/linkedin|naukri/i);
+    // Public pages, not the member app: the interview link is the sales page.
+    expect(h).toContain('href="/interview-practice"');
+    expect(h).not.toContain('href="/dashboard/interview"');
+    expect(h.match(/aria-current="page"/g)).toHaveLength(2);
+    expect(h.match(/>Premium</g)).toHaveLength(8);
+    expect(h).toContain("hidden lg:block");
+    expect(h).toContain("lg:hidden");
+    expect(h).toContain("min-h-11");
+  });
+
+  it("a Premium member sees no tags, and a page outside the list marks nothing", () => {
+    const h = renderToStaticMarkup(
+      <ServicePage
+        signedIn
+        showPremium={false}
+        current="/tools/naukri-profile-review"
+        eyebrow="e"
+        title="T"
+        intro="i"
+      >
+        x
+      </ServicePage>,
+    );
+    expect(h).not.toContain(">Premium<");
+    expect(h).not.toContain("aria-current");
+  });
+
+  it("the phone row is a native disclosure that needs no script", () => {
+    const h = renderToStaticMarkup(
+      <ServicePage showPremium signedIn={false} eyebrow="e" title="T" intro="i">
+        x
+      </ServicePage>,
+    );
+    expect(h).toContain("<details");
+    expect(h).toContain("min-h-12");
+  });
+
+  it("the helper tells a free member from a Premium one", async () => {
+    const { serviceViewer } = await import("@/lib/service-viewer");
+    state.user = null;
+    expect(await serviceViewer()).toEqual({
+      signedIn: false,
+      showPremium: true,
+    });
+    state.user = { id: "u1" };
+    expect(await serviceViewer()).toEqual({
+      signedIn: true,
+      showPremium: true,
+    });
   });
 });

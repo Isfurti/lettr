@@ -1,6 +1,6 @@
 import { OG_IMAGE } from "@/lib/og";
 import type { Metadata } from "next";
-import { auth } from "@/lib/auth";
+import { serviceViewer } from "@/lib/service-viewer";
 import { faqJsonLd } from "@/components/marketing/MarketingPage";
 import { ServicePage, ServiceSection, ServiceFaq, ServiceCompareLine, ServiceClose } from "@/components/marketing/ServicePage";
 import { NaukriReview } from "@/components/tools/NaukriReview";
@@ -21,10 +21,12 @@ const FAQ = [
 ];
 
 export default async function Page() {
-  const session = await auth();
+  const viewer = await serviceViewer();
   return (
     <ServicePage
-      signedIn={Boolean(session?.user)}
+      current="/tools/naukri-profile-review"
+      signedIn={viewer.signedIn}
+      showPremium={viewer.showPremium}
       eyebrow="Free tool"
       title="Naukri profile review"
       intro={<p>Paste your Naukri resume headline, summary and key skills. See what to fix first, in seconds.</p>}

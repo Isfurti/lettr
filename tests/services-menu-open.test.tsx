@@ -16,6 +16,7 @@ vi.mock("next-auth/react", () => ({ signOut: vi.fn() }));
 
 import { ServicesNavItem } from "@/components/services/ServicesNavItem";
 import { MemberMenu } from "@/components/profile/MemberMenu";
+import { MeMenuList } from "@/components/profile/MeNavItem";
 
 describe("Services opened", () => {
   it("the top bar list is a labelled nav of real links, with the tag for a free member", () => {
@@ -58,5 +59,17 @@ describe("Services opened", () => {
     );
     expect(paid).toMatch(/aria-controls="[^"]+"/);
     expect(paid).not.toContain(">Premium<");
+  });
+});
+
+describe("Policies opened", () => {
+  it("lists the four policy pages as real links", () => {
+    const h = renderToStaticMarkup(<MeMenuList />);
+    expect(h).toContain('aria-expanded="true"');
+    for (const href of ["/privacy", "/terms", "/refund-policy", "/delivery-policy"]) {
+      expect(h).toContain(`href="${href}"`);
+    }
+    expect(h).toContain("Privacy policy");
+    expect(h).toContain("Delivery policy");
   });
 });

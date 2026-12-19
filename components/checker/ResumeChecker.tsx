@@ -247,7 +247,7 @@ export function ResumeChecker({ initialMode = "file" }: { initialMode?: "file" |
       {/* Results */}
       {result && (
         <div id="checker-results" className="scroll-mt-6 flex flex-col gap-6">
-          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-6">
+          <div className="grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-6">
             <div className="bg-white border border-rule rounded-2xl p-6 sm:p-8 flex flex-col gap-5">
               <div className="flex items-center gap-5">
                 {result.score ? (

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Footer } from "@/components/Footer";
 import { jsonLdString } from "@/lib/json-ld";
+import { ServicesList } from "@/components/services/ServicesList";
 
 /**
  * The layout for the public service pages (ATS checker, cover letters, interview practice, and so on).
@@ -10,8 +11,10 @@ import { jsonLdString } from "@/lib/json-ld";
  * `border-rule` edge, and a navy closing card. No prices are shown here; plan details live on /pricing.
  */
 
-const BOX = "max-w-[1000px] mx-auto w-full px-4 sm:px-8";
-const WIDE_BOX = "max-w-[1180px] mx-auto w-full px-4 sm:px-8 lg:px-14";
+// The page is a left column of services (from laptop width up) and the content beside it. The sections inside the content
+// need no side padding of their own. `wide` (the checker) lets the content use all the room the column leaves.
+const FRAME = "max-w-[1280px] mx-auto w-full px-4 sm:px-8";
+const CONTENT = "max-w-[900px]";
 
 export const SERVICE_PRIMARY =
   "inline-flex items-center justify-center min-h-12 px-7 rounded-full bg-gold text-ink font-bold";
@@ -20,7 +23,58 @@ export const SERVICE_SECONDARY =
 export const SERVICE_LINK =
   "inline-flex items-center min-h-11 font-bold text-brand-blue hover:underline";
 
-const boxFor = (wide?: boolean) => (wide ? WIDE_BOX : BOX);
+const COLUMN_LINK =
+  "block rounded-xl px-3 py-2 min-h-11 hover:bg-brand-blue-soft aria-[current=page]:bg-ink aria-[current=page]:text-white";
+
+/**
+ * The left column: every service, with the page you are on marked. From laptop width (1024px) up it sits beside the page; on a phone it
+ * collapses into a "Services" row under the header that opens in place (a native disclosure, so it needs no script).
+ * `showPremium` puts a "Premium" tag on the AI services for visitors and free members.
+ */
+export function ServicesColumn({
+  current,
+  showPremium,
+}: {
+  current?: string;
+  showPremium: boolean;
+}) {
+  const list = (
+    <ServicesList
+      showPremium={showPremium}
+      compact
+      publicLinks
+      current={current}
+      linkClassName={COLUMN_LINK}
+    />
+  );
+  return (
+    <>
+      <details className="group lg:hidden mb-4 bg-white border border-rule rounded-2xl">
+        <summary className="cursor-pointer list-none flex items-center justify-between gap-3 min-h-12 px-4 font-bold [&::-webkit-details-marker]:hidden">
+          Services
+          <span
+            aria-hidden="true"
+            className="text-brand-blue text-xl font-extrabold"
+          >
+            +
+          </span>
+        </summary>
+        <nav aria-label="Services" className="px-2 pb-3">
+          {list}
+        </nav>
+      </details>
+      <nav
+        aria-label="Services"
+        className="hidden lg:block w-56 shrink-0 self-start bg-white border border-rule rounded-2xl p-3"
+      >
+        <p className="px-3 pt-1 pb-2 text-[11px] font-extrabold uppercase tracking-wider text-ink-soft">
+          Services
+        </p>
+        {list}
+      </nav>
+    </>
+  );
+}
 
 export function ServicePage({
   signedIn,
@@ -30,6 +84,8 @@ export function ServicePage({
   actions,
   note,
   wide,
+  current,
+  showPremium,
   jsonLd,
   children,
   footer,
@@ -43,8 +99,12 @@ export function ServicePage({
   actions?: React.ReactNode;
   /** A small line inside the hero, for example what a free account can do. */
   note?: React.ReactNode;
-  /** The checker has a wide tool, so it gets the wider column. */
+  /** The checker has a wide tool, so its content uses all the room beside the column. */
   wide?: boolean;
+  /** The public path of this page, for example "/job-tracker", so the column can mark it. */
+  current?: string;
+  /** False for a Premium member: no "Premium" tags in the column. Visitors and free members see them. Required so a page cannot forget it. */
+  showPremium: boolean;
   jsonLd?: object | object[];
   children: React.ReactNode;
   /** Extra markup after the footer, for example the phone sign-up bar. */
@@ -53,31 +113,36 @@ export function ServicePage({
   return (
     <div className="flex-1 flex flex-col bg-cream text-ink">
       <SiteHeader signedIn={signedIn} />
-      <main className="flex-1 pb-14 sm:pb-20">
-        <section className={`${boxFor(wide)} pt-8 sm:pt-10`}>
-          <div className="bg-ink text-white rounded-2xl px-6 sm:px-11 py-9 sm:py-11 rise">
-            <p className="inline-block bg-gold text-ink text-[11px] font-bold px-3 py-1.5 rounded-full">
-              {eyebrow}
-            </p>
-            <h1 className="mt-4 font-brand font-extrabold text-[34px] sm:text-[48px] leading-[1.06] max-w-[720px]">
-              {title}
-            </h1>
-            <div className="mt-3 text-[#cfd8ea] text-base sm:text-lg leading-relaxed max-w-[640px]">
-              {intro}
-            </div>
-            {actions && (
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                {actions}
-              </div>
-            )}
-            {note && (
-              <p className="mt-4 text-sm text-[#cfd8ea] max-w-[620px]">
-                {note}
+      <main
+        className={`flex-1 ${FRAME} pt-6 sm:pt-10 pb-14 sm:pb-20 lg:flex lg:gap-8`}
+      >
+        <ServicesColumn current={current} showPremium={showPremium} />
+        <div className={`min-w-0 flex-1 ${wide ? "" : CONTENT}`}>
+          <section>
+            <div className="bg-ink text-white rounded-2xl px-6 sm:px-11 py-9 sm:py-11 rise">
+              <p className="inline-block bg-gold text-ink text-[11px] font-bold px-3 py-1.5 rounded-full">
+                {eyebrow}
               </p>
-            )}
-          </div>
-        </section>
-        {children}
+              <h1 className="mt-4 font-brand font-extrabold text-[34px] sm:text-[48px] leading-[1.06] max-w-[720px]">
+                {title}
+              </h1>
+              <div className="mt-3 text-[#cfd8ea] text-base sm:text-lg leading-relaxed max-w-[640px]">
+                {intro}
+              </div>
+              {actions && (
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  {actions}
+                </div>
+              )}
+              {note && (
+                <p className="mt-4 text-sm text-[#cfd8ea] max-w-[620px]">
+                  {note}
+                </p>
+              )}
+            </div>
+          </section>
+          {children}
+        </div>
       </main>
       {/* Signed in on a phone, the member bar floats over the bottom of the screen: leave it room under the footer. */}
       <div className={signedIn ? "bg-ink pb-24 sm:pb-0" : undefined}>
@@ -98,18 +163,16 @@ export function ServicePage({
 export function ServiceSection({
   title,
   intro,
-  wide,
   id,
   children,
 }: {
   title?: string;
   intro?: React.ReactNode;
-  wide?: boolean;
   id?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className={`${boxFor(wide)} mt-10 sm:mt-14 scroll-mt-6`}>
+    <section id={id} className="mt-10 sm:mt-14 scroll-mt-6">
       {title && (
         <h2 className="font-brand font-extrabold text-[26px] sm:text-[32px] leading-[1.1] tracking-tight">
           {title}
@@ -232,7 +295,7 @@ export function ServiceClose({
   label: string;
 }) {
   return (
-    <section className={`${BOX} mt-10 sm:mt-14`}>
+    <section className="mt-10 sm:mt-14">
       <div className="bg-ink text-white rounded-2xl px-6 sm:px-11 py-9 sm:py-11 text-center">
         <h2 className="font-brand font-extrabold text-[26px] sm:text-[34px] leading-[1.1]">
           {title}

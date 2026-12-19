@@ -1,8 +1,8 @@
 import { OG_IMAGE } from "@/lib/og";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { auth } from "@/lib/auth";
-import { ServicePage, ServiceSection, ServiceFaq, SERVICE_LINK } from "@/components/marketing/ServicePage";
+import { serviceViewer } from "@/lib/service-viewer";
+import { ServicePage, ServiceSection, ServiceFaq, ServiceCompareLine, ServiceClose, SERVICE_LINK } from "@/components/marketing/ServicePage";
 import { ResumeChecker } from "@/components/checker/ResumeChecker";
 import { HeroCtas, NoFileStrip, StickySignup } from "@/components/checker/LandingCtas";
 import { siteUrl } from "@/lib/site-url";
@@ -71,11 +71,13 @@ export default async function ResumeCheckerPage({ searchParams }: { searchParams
       { name: "ATS resume checker", path: "/resume-checker" },
     ]),
   ];
-  const session = await auth();
+  const viewer = await serviceViewer();
   return (
     <ServicePage
       wide
-      signedIn={Boolean(session?.user)}
+      current="/resume-checker"
+      signedIn={viewer.signedIn}
+      showPremium={viewer.showPremium}
       eyebrow="ATS resume & CV checker · Part of Premium"
       title="See what job sites see."
       intro={
@@ -89,12 +91,12 @@ export default async function ResumeCheckerPage({ searchParams }: { searchParams
       jsonLd={jsonLd}
       footer={<StickySignup />}
     >
-      <ServiceSection wide id="checker">
+      <ServiceSection id="checker">
         <ResumeChecker initialMode={from === "linkedin" ? "linkedin" : "file"} />
         <NoFileStrip />
       </ServiceSection>
 
-      <ServiceSection wide title="Good to know">
+      <ServiceSection title="Good to know">
         <div className="grid lg:grid-cols-[1fr_1.6fr] gap-8">
           <div>
             <p className="text-slate">
@@ -124,6 +126,15 @@ export default async function ResumeCheckerPage({ searchParams }: { searchParams
           <ServiceFaq items={FAQ} />
         </div>
       </ServiceSection>
+
+      <ServiceCompareLine />
+
+      <ServiceClose
+        title="Check it, fix it, then apply"
+        text="Lettr scores your resume, shows what to fix and checks it against the job."
+        href="/builder/new"
+        label="Build my resume, free"
+      />
     </ServicePage>
   );
 }

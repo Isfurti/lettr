@@ -14,7 +14,7 @@ export function NaukriReview() {
   const set = (k: keyof typeof s) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setS((p) => ({ ...p, [k]: e.target.value }));
 
   return (
-    <section className="grid lg:grid-cols-[1.1fr_1fr] gap-8 items-start">
+    <section className="grid xl:grid-cols-[1.1fr_1fr] gap-8 items-start">
       <div className="bg-white border border-rule rounded-2xl p-5 sm:p-8 flex flex-col gap-4">
         <p className="text-sm text-slate">Copy each part from your Naukri profile. Everything stays in your browser.</p>
         <label className="block"><span className="text-sm font-bold">The role you want</span>

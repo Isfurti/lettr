@@ -531,19 +531,20 @@ describe("the account list in the top bar", () => {
       "Settings",
       "Manage plan",
       "Support",
+      "Policies",
       "Admin Portal",
       "Sign out",
     ]) {
       expect(h).toContain(label);
     }
-    // Seven rows, seven icons, none of them announced.
-    expect((h.match(/<svg[^>]*aria-hidden="true"/g) ?? []).length).toBe(7);
-    expect((h.match(/<svg/g) ?? []).length).toBe(7);
+    // Eight rows, eight icons plus the Policies arrow, none of them announced.
+    expect((h.match(/<svg[^>]*aria-hidden="true"/g) ?? []).length).toBe(9);
+    expect((h.match(/<svg/g) ?? []).length).toBe(9);
   });
 
-  it("shows Admin Portal to admins only, so a member sees six rows with six icons", () => {
+  it("shows Admin Portal to admins only, so a member sees seven rows with seven icons plus the Policies arrow", () => {
     const h = html(false);
     expect(h).not.toContain("Admin Portal");
-    expect((h.match(/<svg/g) ?? []).length).toBe(6);
+    expect((h.match(/<svg/g) ?? []).length).toBe(8);
   });
 });

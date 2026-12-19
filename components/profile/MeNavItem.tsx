@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { signOut } from "next-auth/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   Bell,
+  ChevronDown,
   Crown,
+  FileText,
   LifeBuoy,
   LogOut,
   Settings,
@@ -36,7 +38,7 @@ const row =
 
 /**
  * The "Me" item of the top bar. It is a real link to Edit profile, so without JavaScript it simply goes there. With JavaScript a plain
- * click opens the account list (Edit profile, Job alerts, Settings, Manage plan, Support, Sign out) instead. Escape and a click outside close it
+ * click opens the account list (Edit profile, Job alerts, Settings, Manage plan, Support, Policies, Sign out) instead. Escape and a click outside close it
  * and the focus goes back to the item. A disclosure, not role="menu": the rows are ordinary links.
  */
 export function MeNavItem({
@@ -112,12 +114,55 @@ export function MeNavItem({
       {open && (
         <div
           id="me-menu"
-          className="absolute z-30 right-0 bottom-full mb-3 sm:bottom-auto sm:top-full sm:mt-3 sm:mb-0 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-rule bg-white p-2 text-ink shadow-[0_8px_24px_rgba(4,22,50,0.18)]"
+          className="absolute z-30 right-0 bottom-full mb-3 sm:bottom-auto sm:top-full sm:mt-3 sm:mb-0 w-72 max-w-[calc(100vw-1.5rem)] max-h-[65dvh] overflow-y-auto rounded-2xl border border-rule bg-white p-2 text-ink shadow-[0_8px_24px_rgba(4,22,50,0.18)]"
           onClick={(e) => {
             if ((e.target as HTMLElement).closest("a")) setOpen(false);
           }}
         >
           <MeMenuList info={info} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export const POLICY_LINKS = [
+  { href: "/privacy", label: "Privacy policy" },
+  { href: "/terms", label: "Terms of service" },
+  { href: "/refund-policy", label: "Refund policy" },
+  { href: "/delivery-policy", label: "Delivery policy" },
+] as const;
+
+/** "Policies" in the account list: a row that opens the four policy pages in place, so the list stays short. */
+function PoliciesGroup() {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  // On a phone the account list opens upward from the bottom bar, so the policy links open above the row: the row stays where
+  // the finger is and a second tap closes the group instead of landing on a link. From sm up the list opens downward, links below.
+  return (
+    <div className="flex flex-col">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        onClick={() => setOpen((o) => !o)}
+        className={`${row} order-2 sm:order-1`}
+      >
+        <FileText className={icon} strokeWidth={2} aria-hidden="true" />
+        <span className="flex-1">Policies</span>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-ink-soft transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <div id={listId} className="order-1 sm:order-2 ml-4 border-l border-rule pl-2">
+          {POLICY_LINKS.map((l) => (
+            <Link key={l.href} href={l.href} className={row}>
+              {l.label}
+            </Link>
+          ))}
         </div>
       )}
     </div>
@@ -177,6 +222,7 @@ export function MeMenuList({ info }: { info?: MeMenuInfo }) {
         <LifeBuoy className={icon} strokeWidth={2} aria-hidden="true" />
         Support
       </Link>
+      <PoliciesGroup />
       {info?.isAdmin && (
         <Link href="/admin" className={row}>
           <ShieldAlert className={icon} strokeWidth={2} aria-hidden="true" />
