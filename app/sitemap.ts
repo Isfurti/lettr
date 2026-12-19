@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/templates`, changeFrequency: "weekly", priority: 0.9 },
     ...publishedCategories().map((c) => ({ url: `${baseUrl}/templates/${c.slug}`, changeFrequency: "weekly" as const, priority: 0.8 })),
     { url: `${baseUrl}/pricing`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${baseUrl}/pricing/compare`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${baseUrl}/resume-checker`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${baseUrl}/examples`, changeFrequency: "weekly", priority: 0.9 },
     ...EXAMPLES.map((e) => ({ url: `${baseUrl}/examples/${e.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),

@@ -354,7 +354,7 @@ export default async function DashboardPage({
         </div>
 
         {plan === "pro" || autoSub?.status === "pending" ? (
-          <section className="mt-5 bg-white rounded-2xl border border-rule p-6 flex flex-wrap items-center justify-between gap-3">
+          <section id="plan" className="mt-5 bg-white rounded-2xl border border-rule p-6 flex flex-wrap items-center justify-between gap-3 scroll-mt-6">
             <div>
               {autoSub ? (
                 <>

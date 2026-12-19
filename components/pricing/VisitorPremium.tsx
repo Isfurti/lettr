@@ -46,6 +46,44 @@ export function billingLine(
 }
 
 /**
+ * The small print under the plan cards, the same for a visitor and a member: the currency, how long Premium lasts, the refund rule
+ * of the refund policy, and why the buttons are off when Premium is not open yet or not open in this country.
+ */
+export function PlanFootnote({
+  checkout,
+  gst,
+  currency,
+}: {
+  checkout: CheckoutState;
+  gst: boolean;
+  currency: string;
+}) {
+  return (
+    <>
+      <p className="mt-6 text-center text-sm text-slate">
+        {currency === "USD"
+          ? "Prices are in US dollars."
+          : `Prices are in ${currency}${gst ? ", including GST" : ""}.`}{" "}
+        Premium lasts until the end of the period you paid for. No refunds,
+        except a charge made twice or by mistake. Tell us within 7 days.
+      </p>
+      {checkout === "closed" && (
+        <p className="mt-2 text-center text-sm text-slate">
+          Premium opens soon. Until then, everything in the free plan is yours
+          to use.
+        </p>
+      )}
+      {checkout === "unavailable" && (
+        <p className="mt-2 text-center text-sm text-slate">
+          Premium can be bought from India for now. Everything in the free plan
+          is yours to use.
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
  * The top of /pricing for someone who is not signed in: what Premium adds, two plans priced in the visitor's own currency, and
  * what stays free. Server component, no state. Each Upgrade button is the same one the page already used, so a visitor goes to
  * sign up and then comes back here, and when payments are not open it says so instead of sending anyone to sign up.
@@ -149,25 +187,7 @@ export function VisitorPremium({
             </div>
           ))}
         </div>
-        <p className="mt-6 text-center text-sm text-slate">
-          {currency === "USD"
-            ? "Prices are in US dollars."
-            : `Prices are in ${currency}${gst ? ", including GST" : ""}.`}{" "}
-          Premium lasts until the end of the period you paid for. No refunds,
-          except a charge made twice or by mistake. Tell us within 7 days.
-        </p>
-        {checkout === "closed" && (
-          <p className="mt-2 text-center text-sm text-slate">
-            Premium opens soon. Until then, everything in the free plan is yours
-            to use.
-          </p>
-        )}
-        {checkout === "unavailable" && (
-          <p className="mt-2 text-center text-sm text-slate">
-            Premium can be bought from India for now. Everything in the free
-            plan is yours to use.
-          </p>
-        )}
+        <PlanFootnote checkout={checkout} gst={gst} currency={currency} />
         <PrivacyNote className="mt-3 text-center max-w-2xl mx-auto" />
       </section>
 
@@ -179,12 +199,12 @@ export function VisitorPremium({
           <p className="mt-2 text-slate">
             Job feed and search, {FREE_SUGGESTED_PER_DAY} suggested jobs a day,
             matching by skills, the job tracker, and job alerts.{" "}
-            <a
-              href="#compare"
-              className="font-bold text-brand-blue hover:underline"
+            <Link
+              href="/pricing/compare"
+              className="inline-flex items-center min-h-11 font-bold text-brand-blue hover:underline"
             >
               Compare plans
-            </a>
+            </Link>
           </p>
         </div>
       </section>

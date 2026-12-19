@@ -57,8 +57,8 @@ describe("the pricing page for a visitor", () => {
       expect(h).toContain(t);
     }
     expect(h).toContain(`${FREE_SUGGESTED_PER_DAY} suggested jobs a day`);
-    expect(h).toContain('href="#compare"');
-    expect(h).toContain('id="compare"');
+    expect(h).toContain('href="/pricing/compare"');
+    expect(h).not.toContain('id="compare"');
   });
 
   it("leaves out the AI fit label, which does not exist", async () => {
@@ -112,7 +112,7 @@ describe("the pricing page for a visitor", () => {
     state.country = "NG";
     let h = await html();
     expect(h).toContain("Prices are in US dollars.");
-    expect(h.split('id="compare"')[0]).not.toMatch(/GST/); // the questions further down still talk about invoices
+    expect(h.split(">Questions<")[0]).not.toMatch(/GST/); // the questions further down still talk about invoices
     state.country = "DE";
     h = await html();
     expect(h).toContain("€22.90");
@@ -141,28 +141,31 @@ describe("the pricing page for a visitor", () => {
     expect(h).toContain("Billed every 3 months. Cancel any time.");
   });
 
-  it("has a Start free button next to See plans, and the table says what Free tracks", async () => {
+  it("has a Start free button next to See plans", async () => {
     const h = await html();
     expect(h).toContain('href="/signup"');
-    expect(h).toContain("Up to 10 jobs");
   });
 
   it("has one h1", async () => {
     expect((await html()).match(/<h1[ >]/g)).toHaveLength(1);
   });
 
-  it("keeps the comparison table and the questions below", async () => {
+  it("links to the Compare plans page and keeps the questions below, with no table and no sign-up banner", async () => {
     const h = await html();
     expect(h).toContain("Compare plans");
     expect(h).toContain("Questions");
+    expect(h).not.toContain("What you get");
+    expect(h).not.toContain("Ready to write your next chapter");
   });
 
   it("does not show the visitor view to a member", async () => {
     state.session = { user: { id: "nobody", email: "m@example.com" } };
-    // A member sees the existing page. Their user row does not exist in this test, so the plain page is drawn without prices.
+    // A member sees the member view. Their user row does not exist in this test, so it is drawn with the visitor's prices.
     const h = await html();
-    expect(h).not.toContain("AI help for every application.");
-    expect(h).toContain("Start free. Upgrade when it");
+    expect(h).toContain("Choose a plan");
+    // The sign-in nav at the top has its own Start free; the visitor hero's button is the one a member must not see.
+    expect(h.slice(h.indexOf("AI help for every application."))).not.toContain("Start free");
+    expect(h).not.toContain("Priced for your country");
   });
 });
 
