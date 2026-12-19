@@ -120,7 +120,9 @@ describe("SiteHeader", () => {
     const html = renderToStaticMarkup(<SiteHeader signedIn />);
     expect(html).toContain('name="q"');
     for (const href of ["/home", "/jobs", "/dashboard/applications", "/dashboard/profile"]) expect(html).toContain(`href="${href}"`);
-    expect(html).not.toContain("Services");
+    // The member bar has its own Services button (a button, not the public menu), and none of the public header's sign-up buttons.
+    expect(html).not.toContain("Start free");
+    expect(html).not.toContain("Templates</button>");
   });
   it("shows the public header to a visitor", () => {
     const html = renderToStaticMarkup(<SiteHeader signedIn={false} />);

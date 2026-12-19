@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { signOut } from "next-auth/react";
 import {
   Home,
@@ -14,8 +15,14 @@ import {
   Download,
   Globe,
   LogOut,
+  LayoutGrid,
+  ChevronDown,
 } from "lucide-react";
 import { InstallAppButton } from "@/components/AppInstall";
+import {
+  ServicesList,
+  showsPremiumTag,
+} from "@/components/services/ServicesList";
 
 const ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
@@ -29,6 +36,45 @@ const ITEMS = [
 const row =
   "flex w-full items-center gap-2.5 px-3 min-h-11 md:min-h-10 rounded-lg text-[13px] text-ink hover:bg-brand-blue-soft";
 const iconClass = "w-4 h-4 shrink-0";
+
+/**
+ * "Services" under Dashboard: a row that opens the list of services in place (a disclosure, so the left column does not need a
+ * pop-up). The links are indented under the row. Free members get a "Premium" tag on the AI services.
+ */
+function ServicesGroup({ showPremium }: { showPremium: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="member-menu-services"
+        onClick={() => setOpen((o) => !o)}
+        className={`${row} text-left`}
+      >
+        <LayoutGrid className={iconClass} strokeWidth={2} aria-hidden="true" />
+        <span className="flex-1">Services</span>
+        <ChevronDown
+          className={`w-4 h-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <div
+          id="member-menu-services"
+          className="ml-4 mb-1 border-l border-rule pl-1"
+        >
+          <ServicesList
+            compact
+            showPremium={showPremium}
+            linkClassName="flex w-full items-center px-3 min-h-11 md:min-h-10 rounded-lg text-ink hover:bg-brand-blue-soft"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * The dashboard's options, shown under the counts card on a profile page: the same pages as the dashboard menu
@@ -50,10 +96,15 @@ export function MemberMenu({
       className="bg-white border border-rule rounded-2xl p-2"
     >
       {ITEMS.map((i) => (
-        <Link key={i.href} href={i.href} className={row}>
-          <i.icon className={iconClass} strokeWidth={2} aria-hidden="true" />
-          {i.label}
-        </Link>
+        <div key={i.href}>
+          <Link href={i.href} className={row}>
+            <i.icon className={iconClass} strokeWidth={2} aria-hidden="true" />
+            {i.label}
+          </Link>
+          {i.href === "/dashboard" && (
+            <ServicesGroup showPremium={showsPremiumTag(plan)} />
+          )}
+        </div>
       ))}
       <Link href="/pricing" className={row}>
         <Crown className={iconClass} strokeWidth={2} aria-hidden="true" />

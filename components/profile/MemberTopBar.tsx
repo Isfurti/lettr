@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { MeNavItem, type MeMenuInfo } from "@/components/profile/MeNavItem";
+import { ServicesNavItem } from "@/components/services/ServicesNavItem";
+import { showsPremiumTag } from "@/components/services/ServicesList";
 
 const icon = {
   width: 22,
@@ -44,6 +46,19 @@ const ITEMS = [
     ),
   },
   {
+    // Not a page: a button that opens the list of services (see ServicesNavItem).
+    href: "",
+    label: "Services",
+    glyph: (
+      <>
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </>
+    ),
+  },
+  {
     href: "/dashboard/profile",
     label: "Me",
     glyph: (
@@ -56,9 +71,9 @@ const ITEMS = [
 ] as const;
 
 /**
- * The top bar from the member design: logo, search, then Home, Jobs, Tracker and Me. The design's Network item is left out
+ * The top bar from the member design: logo, search, then Home, Jobs, Tracker, Services and Me. The design's Network item is left out
  * until the people features exist (release 2). Search goes to the jobs search.
- * The tab you are on is gold. On a phone it is the phone design: a centred wordmark with a search button on top, and the four items in a pill bar at
+ * The tab you are on is gold. On a phone it is the phone design: a centred wordmark with a search button on top, and the five items in a pill bar at
  * the bottom of the screen with 44px targets. From the sm width up it is one bar, like the tablet design.
  */
 export type MemberTab = "Home" | "Jobs" | "Tracker" | "Me";
@@ -126,6 +141,17 @@ export function MemberTopBar({
                 {i.label}
               </>
             );
+            if (i.label === "Services")
+              return (
+                <ServicesNavItem
+                  key={i.label}
+                  className={className}
+                  // A tag only where the plan is known and free: pages that do not pass `me` show none rather than guess.
+                  showPremium={showsPremiumTag(me?.plan)}
+                >
+                  {body}
+                </ServicesNavItem>
+              );
             return i.label === "Me" ? (
               <MeNavItem
                 key={i.label}

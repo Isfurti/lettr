@@ -9,8 +9,20 @@ describe("MemberTopBar", () => {
     const labels = [...html.matchAll(/<\/svg>([A-Za-z]+)<\/a>/g)].map(
       (m) => m[1],
     );
+    // Services is a button that opens a list, not a page, so it is not one of the links; the order is checked below.
     expect(labels).toEqual(["Home", "Jobs", "Tracker", "Me"]);
     expect(html).not.toContain("Network");
+  });
+  it("puts Services between Tracker and Me, as a button", () => {
+    const order = [
+      ...html.matchAll(
+        /<\/svg>(Home|Jobs|Tracker|Services|Me)<\/(?:a|button)>/g,
+      ),
+    ].map((m) => m[1]);
+    expect(order).toEqual(["Home", "Jobs", "Tracker", "Services", "Me"]);
+    expect(html).toMatch(
+      /<button[^>]*aria-expanded="false"[^>]*>(?:<svg.*?<\/svg>)Services<\/button>/,
+    );
   });
   it("sends the search box to the jobs search with the q parameter", () => {
     expect(html).toContain('action="/jobs"');

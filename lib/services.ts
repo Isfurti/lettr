@@ -7,17 +7,17 @@ export type ServiceItem = {
   tab?: "match" | "tailor" | "cover-letter" | "resignation-letter";
   /** Where the real feature lives, for signed-in people inside the app (href is the public page). */
   appHref?: string;
+  /** Premium only (AI help). A free member sees a "Premium" tag next to it in the member menus. */
+  premium?: boolean;
 };
 
 export const SERVICES: ServiceItem[] = [
   { href: "/builder/new", label: "Resume builder", note: "Templates, colours, PDF and Word export" },
-  { href: "/resume-checker", label: "ATS resume checker", note: "ATS score, keywords and AI analyst", tab: "match" },
-  { href: "/tools/bullet-writer", label: "AI resume help", note: "Rewrites, fixer, tailoring and agent", tab: "tailor" },
-  { href: "/tools/cover-letter-writer", label: "Cover letters", note: "AI-written, with designs", tab: "cover-letter" },
-  { href: "/linkedin-optimizer", appHref: "/dashboard/linkedin", label: "LinkedIn optimizer", note: "Rewrite your profile" },
-  { href: "/tools/naukri-profile-review", label: "Naukri profile review", note: "Free score for your headline and summary" },
-  { href: "/interview-practice", appHref: "/dashboard/interview", label: "Interview practice", note: "AI feedback on your answers" },
-  { href: "/resignation-letters", label: "Resignation letters", note: "Written from your details, with designs", tab: "resignation-letter" },
+  { href: "/resume-checker", label: "ATS resume checker", note: "ATS score, keywords and AI analyst", tab: "match", premium: true },
+  { href: "/tools/bullet-writer", label: "AI resume help", note: "Rewrites, fixer, tailoring and agent", tab: "tailor", premium: true },
+  { href: "/tools/cover-letter-writer", label: "Cover letters", note: "AI-written, with designs", tab: "cover-letter", premium: true },
+  { href: "/interview-practice", appHref: "/dashboard/interview", label: "Interview practice", note: "AI feedback on your answers", premium: true },
+  { href: "/resignation-letters", label: "Resignation letters", note: "Written from your details, with designs", tab: "resignation-letter", premium: true },
   { href: "/job-tracker", appHref: "/dashboard/applications", label: "Job tracker", note: "Follow every application" },
 ];
 
@@ -33,3 +33,13 @@ export const TEMPLATE_LINKS: ServiceItem[] = [
   { href: "/resignation-letters", label: "Resignation letter designs", note: "Pick one in your editor" },
   { href: "/examples", label: "Resume examples", note: "For jobs, freshers to senior" },
 ];
+
+/**
+ * Where a signed-in member goes from the member menus. A service with its own app page goes there. A service that lives inside the
+ * resume editor opens the member's latest resume on that tab (/builder/new carries ?tab= over), because the public page is a sales page
+ * for visitors. The editors' own Services menu does not use this: it switches tabs in place.
+ */
+export function memberServiceHref(item: ServiceItem): string {
+  if (item.tab) return `/builder/new?tab=${item.tab}`;
+  return item.appHref ?? item.href;
+}
